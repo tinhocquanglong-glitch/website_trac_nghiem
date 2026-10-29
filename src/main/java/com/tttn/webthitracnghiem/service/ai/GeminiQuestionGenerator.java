@@ -44,10 +44,10 @@ public class GeminiQuestionGenerator implements QuestionGenerator {
     @Autowired
     public GeminiQuestionGenerator(
             ObjectMapper objectMapper,
-            @Value("${GEMINI_API_KEY:}") String apiKey,
-            @Value("${GEMINI_MODEL:" + DEFAULT_MODEL + "}") String model,
-            @Value("${GEMINI_API_URL:" + DEFAULT_BASE_URL + "}") String baseUrl,
-            @Value("${GEMINI_TIMEOUT_MS:30000}") int timeoutMs) {
+            @Value("${gemini.api.key:${GEMINI_API_KEY:}}") String apiKey,
+            @Value("${gemini.model:${GEMINI_MODEL:" + DEFAULT_MODEL + "}}") String model,
+            @Value("${gemini.api.url:${GEMINI_API_URL:" + DEFAULT_BASE_URL + "}}") String baseUrl,
+            @Value("${gemini.timeout.ms:${GEMINI_TIMEOUT_MS:30000}}") int timeoutMs) {
         this(objectMapper, createRestTemplate(timeoutMs), apiKey, model, baseUrl);
     }
 

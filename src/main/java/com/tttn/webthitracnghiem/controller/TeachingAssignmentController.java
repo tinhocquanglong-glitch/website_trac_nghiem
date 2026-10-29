@@ -183,7 +183,13 @@ public class TeachingAssignmentController {
                         .thenComparing(StudentTrackingClass::getClassName,
                                 Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)))
                 .collect(Collectors.toList());
-        List<Subject> subjects = subjectService.getBySchoolOrGlobal(school.getId()).stream()
+        List<Subject> subjects;
+        if (grade != null) {
+            subjects = subjectService.findByGradeAndSchoolOrGlobal(grade, school.getId());
+        } else {
+            subjects = subjectService.getBySchoolOrGlobal(school.getId());
+        }
+        subjects = subjects.stream()
                 .sorted(Comparator.comparing(Subject::getName, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)))
                 .collect(Collectors.toList());
         List<User> teachers = userRepository.findTeachersBySchool(school.getId());
@@ -202,6 +208,17 @@ public class TeachingAssignmentController {
                 .map(StudentTrackingClass::getGrade)
                 .filter(java.util.Objects::nonNull)
                 .collect(Collectors.toCollection(TreeSet::new));
+
+        Map<Integer, Set<Integer>> applicableSubjectIdsByGrade = new HashMap<>();
+        for (Integer g : availableGrades) {
+            if (g != null) {
+                Set<Integer> subIds = subjectService.findByGradeAndSchoolOrGlobal(g, school.getId()).stream()
+                        .map(Subject::getId)
+                        .collect(Collectors.toSet());
+                applicableSubjectIdsByGrade.put(g, subIds);
+            }
+        }
+        model.addAttribute("applicableSubjectIdsByGrade", applicableSubjectIdsByGrade);
 
         model.addAttribute("targetSchool", school);
         model.addAttribute("allSchools", isAdmin ? schoolRepository.findAllByActiveTrueOrderByNameAsc() : List.of());

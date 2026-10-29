@@ -197,6 +197,14 @@ public class SubjectServiceImpl implements ISubjectService {
     }
 
     @Override
+    public List<Subject> findByGradeAndSchoolOrGlobal(Integer grade, Integer schoolId) {
+        if (grade == null) {
+            return getBySchoolOrGlobal(schoolId);
+        }
+        return subjectRepository.findByGradeAndSchoolOrGlobal(grade, schoolId);
+    }
+
+    @Override
     public void remove(Subject subject) {
         if (subject != null) {
             subject.setStatus(0);

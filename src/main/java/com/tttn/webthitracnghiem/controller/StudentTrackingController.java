@@ -513,7 +513,13 @@ public class StudentTrackingController {
             }
         }
         if (subjectService != null) {
-            model.addAttribute("allSubjects", subjectService.findAll());
+            List<Subject> classSubjects;
+            if (trackingClass.getGrade() != null) {
+                classSubjects = subjectService.findByGradeAndSchoolOrGlobal(trackingClass.getGrade(), targetSchoolId);
+            } else {
+                classSubjects = subjectService.getBySchoolOrGlobal(targetSchoolId);
+            }
+            model.addAttribute("allSubjects", classSubjects);
         }
 
         // Danh sách học sinh tự do chưa có lớp để GVCN / Admin có thể thêm vào lớp

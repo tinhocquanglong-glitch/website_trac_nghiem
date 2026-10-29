@@ -59,6 +59,17 @@ public class ClassAssignmentServiceImpl implements IClassAssignmentService {
         User teacher = userRepository.findById(teacherId)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy giáo viên"));
 
+        if (trackingClass.getGrade() != null) {
+            Integer schoolId = trackingClass.getSchool() != null ? trackingClass.getSchool().getId() : null;
+            List<Subject> validSubjects = subjectRepository.findByGradeAndSchoolOrGlobal(trackingClass.getGrade(), schoolId);
+            if (validSubjects != null) {
+                boolean isValid = validSubjects.stream().anyMatch(s -> s.getId() != null && s.getId().equals(subjectId));
+                if (!isValid) {
+                    throw new IllegalArgumentException("Môn học '" + subject.getName() + "' không áp dụng cho Khối " + trackingClass.getGrade() + "!");
+                }
+            }
+        }
+
         Optional<ClassSubjectAssignment> existing = assignmentRepository
                 .findByTrackingClassIdAndSubjectId(classId, subjectId);
 

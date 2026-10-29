@@ -22,6 +22,7 @@ public interface ISubjectService {
     Page<Subject> findBySchoolOrGlobal(Integer schoolId, Pageable pageable);
     Page<Subject> findByNameAndSchoolOrGlobal(String name, Integer schoolId, Pageable pageable);
     List<Subject> getBySchoolOrGlobal(Integer schoolId);
+    List<Subject> findByGradeAndSchoolOrGlobal(Integer grade, Integer schoolId);
     Subject copyToSchool(int subjectId, School school);
     boolean canManage(Subject subject, User currentUser, boolean isAdmin);
 }

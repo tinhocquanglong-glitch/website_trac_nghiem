@@ -68,4 +68,50 @@ class ClassAssignmentServiceImplTest {
 
         verify(assignmentRepository).delete(assignment);
     }
+
+    @Test
+    void rejectsAssignmentWhenSubjectNotApplicableToGrade() {
+        StudentTrackingClass trackingClass = new StudentTrackingClass();
+        trackingClass.setId(10);
+        trackingClass.setGrade(10);
+        Subject subject = new Subject();
+        subject.setId(18);
+        subject.setName("Huong Nghiep");
+        User teacher = new User();
+        teacher.setId("teacher01");
+
+        when(classRepository.findById(10)).thenReturn(Optional.of(trackingClass));
+        when(subjectRepository.findById(18)).thenReturn(Optional.of(subject));
+        when(userRepository.findById("teacher01")).thenReturn(Optional.of(teacher));
+        Subject otherSubject = new Subject();
+        otherSubject.setId(19);
+        when(subjectRepository.findByGradeAndSchoolOrGlobal(10, null)).thenReturn(List.of(otherSubject));
+
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class, () -> {
+            service.assignTeacher(10, 18, "teacher01");
+        });
+    }
+
+    @Test
+    void acceptsAssignmentWhenSubjectApplicableToGrade() {
+        StudentTrackingClass trackingClass = new StudentTrackingClass();
+        trackingClass.setId(10);
+        trackingClass.setGrade(10);
+        Subject subject = new Subject();
+        subject.setId(19);
+        subject.setName("Lam quen cap 3");
+        User teacher = new User();
+        teacher.setId("teacher01");
+
+        when(classRepository.findById(10)).thenReturn(Optional.of(trackingClass));
+        when(subjectRepository.findById(19)).thenReturn(Optional.of(subject));
+        when(userRepository.findById("teacher01")).thenReturn(Optional.of(teacher));
+        when(subjectRepository.findByGradeAndSchoolOrGlobal(10, null)).thenReturn(List.of(subject));
+        when(assignmentRepository.findByTrackingClassIdAndSubjectId(10, 19)).thenReturn(Optional.empty());
+        when(assignmentRepository.save(any(ClassSubjectAssignment.class))).thenAnswer(i -> i.getArgument(0));
+
+        ClassSubjectAssignment result = service.assignTeacher(10, 19, "teacher01");
+        assertThat(result).isNotNull();
+        assertThat(result.getTeacher()).isEqualTo(teacher);
+    }
 }

@@ -38,4 +38,13 @@ public interface SubjectRepository extends JpaRepository<Subject, Integer> {
     @Query(value = "SELECT s FROM Subject s LEFT JOIN s.school sch WHERE (sch.id = :schoolId OR sch.id IS NULL) AND (s.status IS NULL OR s.status != 0) AND (sch.id IS NULL OR sch.deleted = false)",
             countQuery = "SELECT COUNT(s) FROM Subject s LEFT JOIN s.school sch WHERE (sch.id = :schoolId OR sch.id IS NULL) AND (s.status IS NULL OR s.status != 0) AND (sch.id IS NULL OR sch.deleted = false)")
     Page<Subject> findAllBySchoolOrGlobal(@Param("schoolId") Integer schoolId, Pageable pageable);
+
+    @Query("SELECT DISTINCT s FROM Subject s JOIN s.subjectClasses sc JOIN sc.classes c LEFT JOIN s.school sch " +
+           "WHERE (s.status IS NULL OR s.status != 0) " +
+           "AND (:schoolId IS NULL OR sch.id IS NULL OR sch.id = :schoolId) " +
+           "AND (sch.id IS NULL OR sch.deleted = false) " +
+           "AND (:schoolId IS NULL OR sc.school.id IS NULL OR sc.school.id = :schoolId) " +
+           "AND (c.grade = :grade OR (c.grade IS NULL AND c.id = :grade)) " +
+           "ORDER BY s.name ASC")
+    List<Subject> findByGradeAndSchoolOrGlobal(@Param("grade") Integer grade, @Param("schoolId") Integer schoolId);
 }
