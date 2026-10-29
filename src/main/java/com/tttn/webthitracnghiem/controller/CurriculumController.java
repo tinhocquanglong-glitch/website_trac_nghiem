@@ -8,6 +8,7 @@ import com.tttn.webthitracnghiem.model.SubjectClasses;
 import com.tttn.webthitracnghiem.model.User;
 import com.tttn.webthitracnghiem.repository.ExamRepository;
 import com.tttn.webthitracnghiem.repository.QuestionRepository;
+import com.tttn.webthitracnghiem.repository.LessonMaterialRepository;
 import com.tttn.webthitracnghiem.repository.SchoolRepository;
 import com.tttn.webthitracnghiem.repository.SubjectClassRepository;
 import com.tttn.webthitracnghiem.service.CurriculumService;
@@ -45,6 +46,7 @@ public class CurriculumController {
     private final ExamRepository examRepository;
     private final ILessonPlanService lessonPlanService;
     private final IUserService userService;
+    private final LessonMaterialRepository lessonMaterialRepository;
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder passwordEncoder;
 
@@ -54,7 +56,8 @@ public class CurriculumController {
                                 QuestionRepository questionRepository,
                                 ExamRepository examRepository,
                                 ILessonPlanService lessonPlanService,
-                                IUserService userService) {
+                                IUserService userService,
+                                LessonMaterialRepository lessonMaterialRepository) {
         this.curriculumService = curriculumService;
         this.subjectClassRepository = subjectClassRepository;
         this.schoolRepository = schoolRepository;
@@ -62,6 +65,7 @@ public class CurriculumController {
         this.examRepository = examRepository;
         this.lessonPlanService = lessonPlanService;
         this.userService = userService;
+        this.lessonMaterialRepository = lessonMaterialRepository;
     }
 
     @GetMapping({"", "/"})
@@ -126,7 +130,8 @@ public class CurriculumController {
             for (Chapter chapter : chapters) {
                 List<LessonNode> lessons = curriculumService.lessonsOf(chapter).stream()
                         .map(lesson -> new LessonNode(lesson, questionRepository.countByLesson_Id(lesson.getId()),
-                                examRepository.countCoveringLesson(lesson.getId())))
+                                examRepository.countCoveringLesson(lesson.getId()),
+                                lessonMaterialRepository.countByLessonIdActive(lesson.getId())))
                         .collect(Collectors.toList());
                 tree.add(new ChapterNode(chapter, lessons));
             }
@@ -299,15 +304,22 @@ public class CurriculumController {
         private final Lesson lesson;
         private final long questionCount;
         private final long examCount;
+        private final long materialCount;
 
         public LessonNode(Lesson lesson, long questionCount, long examCount) {
+            this(lesson, questionCount, examCount, 0L);
+        }
+
+        public LessonNode(Lesson lesson, long questionCount, long examCount, long materialCount) {
             this.lesson = lesson;
             this.questionCount = questionCount;
             this.examCount = examCount;
+            this.materialCount = materialCount;
         }
 
         public Lesson getLesson() { return lesson; }
         public long getQuestionCount() { return questionCount; }
         public long getExamCount() { return examCount; }
+        public long getMaterialCount() { return materialCount; }
     }
 }

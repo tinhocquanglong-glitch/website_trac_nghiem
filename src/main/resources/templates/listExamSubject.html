@@ -75,6 +75,71 @@
                     <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
                 </a>
             </section>
+            <!-- Khối Bài giảng & Tài liệu bài học -->
+            <div class="card mb-4 border-0 shadow-sm" style="border-radius: 12px; border: 1px solid #e2e8f0; background: #fff;">
+                <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="mb-0 fw-bold text-primary">
+                            <i class="fa-solid fa-file-powerpoint text-danger me-2"></i>Bài giảng &amp; Tài liệu học tập
+                        </h5>
+                        <small class="text-muted">Slide bài giảng PPTX và tài liệu PDF do thầy cô bộ môn phụ trách đăng tải</small>
+                    </div>
+                    <span class="badge bg-primary text-white rounded-pill px-3 py-2" th:text="${materials != null ? materials.size() + ' file' : '0 file'}">0 file</span>
+                </div>
+                <div class="card-body pt-0">
+                    <div th:if="${materials != null and !materials.isEmpty()}" class="list-group list-group-flush">
+                        <div class="list-group-item px-0 py-3 d-flex align-items-center justify-content-between border-bottom"
+                             th:each="mat : ${materials}">
+                            <div class="d-flex align-items-center" style="min-width: 0; flex: 1;">
+                                <div class="me-3 text-center" style="width: 44px; height: 44px; line-height: 44px; border-radius: 10px; background: #f8fafc;">
+                                    <i th:if="${mat.isPptx()}" class="fa-solid fa-file-powerpoint fa-2x text-danger"></i>
+                                    <i th:if="${mat.isPdf()}" class="fa-solid fa-file-pdf fa-2x text-danger"></i>
+                                    <i th:if="${!mat.isPptx() and !mat.isPdf()}" class="fa-solid fa-file fa-2x text-secondary"></i>
+                                </div>
+                                <div style="min-width: 0; flex: 1;">
+                                    <div class="d-flex align-items-center flex-wrap gap-2">
+                                        <span class="fw-bold text-dark text-truncate" th:text="${mat.title}">Tên tài liệu</span>
+                                        <span th:if="${mat.isPptx()}" class="badge bg-warning text-dark" style="font-size: 11px;">Slide bài giảng</span>
+                                        <span th:if="${mat.isPdf()}" class="badge bg-danger text-white" style="font-size: 11px;">Tài liệu PDF</span>
+                                    </div>
+                                    <div class="small text-muted mt-1">
+                                        <span th:text="${mat.originalFileName}">ten_file.pptx</span>
+                                        <span class="mx-1">·</span>
+                                        <span th:text="${mat.formattedFileSize}">5.2 MB</span>
+                                        <span class="mx-1">·</span>
+                                        <span th:text="${#temporals.format(mat.uploadDate, 'dd/MM/yyyy')}">29/10/2026</span>
+                                        <span th:if="${mat.teacher != null}" class="ms-2 text-primary">
+                                            <i class="fa-solid fa-chalkboard-user me-1"></i>Thầy/Cô: <strong th:text="${mat.teacher.fullName}">Nguyễn Văn A</strong>
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="ms-3 d-flex align-items-center gap-2">
+                                <button type="button" class="btn btn-sm btn-outline-success"
+                                        th:data-type="${mat.fileType}"
+                                        th:data-file="${mat.storedFileName}"
+                                        th:data-title="${mat.title}"
+                                        onclick="previewMaterial(this)">
+                                    <i class="fa-solid fa-eye me-1"></i> Xem trực tiếp
+                                </button>
+                                <a th:href="@{/lesson-materials/__${mat.id}__/download}" class="btn btn-sm btn-primary">
+                                    <i class="fa-solid fa-download me-1"></i> Tải về
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    <div th:if="${materials == null or materials.isEmpty()}" class="text-center py-4 text-muted">
+                        <i class="fa-solid fa-folder-open fa-2x mb-2 d-block text-secondary"></i>
+                        <span>Hiện chưa có bài giảng hoặc tài liệu nào được đăng cho bài học này.</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tiêu đề phần Đề thi -->
+            <div class="d-flex align-items-center justify-content-between mb-3 px-1">
+                <h5 class="mb-0 fw-bold text-dark"><i class="fa-solid fa-list-check text-primary me-2"></i> Đề thi &amp; Bài kiểm tra trắc nghiệm</h5>
+                <span class="badge bg-secondary" th:text="${exams.totalElements + ' đề thi'}"></span>
+            </div>
             <div class="container-fluid">
                 <h4 class="text-danger warning" th:if="${warning}" th:text="${warning}"></h4>
                 <div class="row">
@@ -190,6 +255,71 @@
         var thi = document.getElementsByName("thi").value;
         if (thi == 'Thi') {
             document.getElementsByName("pThi").values()
+        }
+    }
+</script>
+<!-- Modal Xem trước Slide / Tài liệu -->
+<div class="modal fade" id="materialPreviewModal" tabindex="-1" aria-labelledby="previewModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered" style="max-width: 90vw;">
+        <div class="modal-content" style="height: 90vh;">
+            <div class="modal-header bg-light py-2">
+                <h6 class="modal-title font-weight-bold fw-bold mb-0" id="previewModalLabel">
+                    <i class="fa-solid fa-file-powerpoint text-danger me-2"></i><span id="previewModalTitle">Xem tài liệu</span>
+                </h6>
+                <div class="d-flex align-items-center gap-2">
+                    <a id="previewNewTab" href="#" target="_blank" class="btn btn-sm btn-outline-primary" title="Mở trong tab mới">
+                        <i class="fa-solid fa-up-right-from-square me-1"></i> Tab mới
+                    </a>
+                    <button type="button" class="btn-close close" data-bs-dismiss="modal" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+            </div>
+            <div class="modal-body p-0 d-flex flex-column" style="height: calc(100% - 55px);">
+                <div id="previewAlertNotice" class="alert alert-warning py-2 mb-0 mx-3 mt-2" style="display: none;"></div>
+                <iframe id="previewIframe" src="about:blank" style="width: 100%; height: 100%; border: none; flex: 1;"></iframe>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function previewMaterial(btn) {
+        var type = btn.getAttribute('data-type');
+        var file = btn.getAttribute('data-file');
+        var title = btn.getAttribute('data-title');
+        var isPpt = (type === 'pptx' || type === 'ppt');
+
+        $('#previewModalTitle').text(title);
+        var viewerIframe = document.getElementById('previewIframe');
+        var newTabBtn = document.getElementById('previewNewTab');
+        var alertNotice = document.getElementById('previewAlertNotice');
+
+        var fileUrl = window.location.origin + '/uploads/lectures/' + file;
+        newTabBtn.href = fileUrl;
+
+        if (isPpt) {
+            var isLocal = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+            if (isLocal) {
+                alertNotice.style.display = 'block';
+                alertNotice.className = 'alert alert-warning py-2 mb-2';
+                alertNotice.innerHTML = '<i class="fa-solid fa-triangle-exclamation me-1"></i> <strong>Lưu ý:</strong> Bạn đang mở web ở môi trường localhost nên Microsoft Office Viewer không thể kéo file để hiển thị trực tiếp. Trên server/VPS thực tế (https://schoolmanagement.edu.vn), slide sẽ hiển thị bình thường. Bạn có thể nhấn <strong>Tải về</strong> để xem!';
+                viewerIframe.src = 'about:blank';
+            } else {
+                alertNotice.style.display = 'none';
+                var officeViewerUrl = 'https://view.officeapps.live.com/op/embed.aspx?src=' + encodeURIComponent(fileUrl);
+                viewerIframe.src = officeViewerUrl;
+            }
+        } else {
+            alertNotice.style.display = 'none';
+            viewerIframe.src = fileUrl;
+        }
+
+        if (typeof bootstrap !== 'undefined' && bootstrap.Modal) {
+            var modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('materialPreviewModal'));
+            modal.show();
+        } else {
+            $('#materialPreviewModal').modal('show');
         }
     }
 </script>

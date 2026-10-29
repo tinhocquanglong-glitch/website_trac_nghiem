@@ -50,6 +50,8 @@ public class ExamController {
     @Autowired
     private ILessonPlanService lessonPlanService;
     @Autowired
+    private ILessonMaterialService lessonMaterialService;
+    @Autowired
     private com.tttn.webthitracnghiem.service.CurriculumService curriculumService;
 
     @ModelAttribute("subjects")
@@ -365,6 +367,11 @@ public class ExamController {
         model.addAttribute("subjectId", id);
         model.addAttribute("examListPath", examListPath);
         model.addAttribute("listIdExam", results);
+        User currentUserObj = !"null".equals(userName) ? userService.findById(userName) : null;
+        List<LessonMaterial> materials = (legacyLesson != null && lessonMaterialService != null)
+                ? lessonMaterialService.getMaterialsForStudent(legacyLesson.getId(), currentUserObj)
+                : Collections.emptyList();
+        model.addAttribute("materials", materials);
         model.addAttribute("lesson", legacyLesson);
         model.addAttribute("lessonPlanLesson", customLesson);
         return "listExamSubject";

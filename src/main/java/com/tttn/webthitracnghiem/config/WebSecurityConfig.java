@@ -103,7 +103,7 @@ public class WebSecurityConfig extends WebSecurityConfigurerAdapter {
                     }
                 }, SecurityContextPersistenceFilter.class)
                 .authorizeRequests()
-                .antMatchers("/role", "/api/location/**").permitAll()
+                .antMatchers("/role", "/api/location/**", "/uploads/**").permitAll()
                 .antMatchers("/chat/**", "/api/chat/**", "/ws", "/ws/**")
                     .hasAnyRole("ADMIN", "SCHOOL_ADMIN", "TEACHER")
                 .antMatchers("/school-admin/**").hasAnyRole("ADMIN", "SCHOOL_ADMIN")
@@ -129,7 +129,7 @@ public class WebSecurityConfig extends WebSecurityConfigurerAdapter {
                 .antMatchers("/practice/**").hasAnyRole("USER", "TEACHER", "SCHOOL_ADMIN", "ADMIN")
                 .antMatchers("/student/exams", "/student/statistics").hasAnyRole("USER", "TEACHER", "SCHOOL_ADMIN", "ADMIN")
                 .antMatchers("/quiz1/**", "/subject/**", "/score/**", "/history/**",
-                        "/submit1/**", "/view", "/editMember", "/editPass").hasAnyRole("USER", "TEACHER", "SCHOOL_ADMIN", "ADMIN");
+                        "/submit1/**", "/view", "/editMember", "/editPass", "/lesson-materials/**", "/api/lesson-materials/**").hasAnyRole("USER", "TEACHER", "SCHOOL_ADMIN", "ADMIN");
 //                .anyRequest().authenticated();
         http.authorizeRequests().and().rememberMe().tokenRepository(this.persistentTokenRepository()).
                 tokenValiditySeconds(60 * 60 * 24 * 30); // 30 ngày

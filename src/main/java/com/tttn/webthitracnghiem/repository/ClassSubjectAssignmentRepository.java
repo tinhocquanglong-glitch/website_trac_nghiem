@@ -16,6 +16,8 @@ public interface ClassSubjectAssignmentRepository extends JpaRepository<ClassSub
 
     List<ClassSubjectAssignment> findByTeacherId(String teacherId);
 
+    List<ClassSubjectAssignment> findByTeacherIdAndSubjectId(String teacherId, Integer subjectId);
+
     Optional<ClassSubjectAssignment> findByTrackingClassIdAndSubjectId(Integer trackingClassId, Integer subjectId);
 
     @Query("SELECT a FROM ClassSubjectAssignment a WHERE a.trackingClass.school.id = :schoolId")
