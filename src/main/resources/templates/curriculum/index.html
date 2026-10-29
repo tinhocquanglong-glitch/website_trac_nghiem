@@ -225,7 +225,7 @@
                                                 <input type="file" class="custom-file-input" id="materialFiles" name="files" multiple accept=".pptx,.ppt,.pdf" required>
                                                 <label class="custom-file-label" for="materialFiles" id="materialFilesLabel">Chọn file (.pptx, .pdf)...</label>
                                             </div>
-                                            <small class="form-text text-muted">Có thể chọn nhiều file cùng lúc (tối đa 50MB/file)</small>
+                                            <small class="form-text text-muted">Có thể chọn nhiều file cùng lúc (tối đa 100MB/file)</small>
                                         </div>
                                         <div class="col-md-4 mb-2">
                                             <input type="text" class="form-control" id="materialTitle" name="title" placeholder="Tiêu đề tài liệu (tùy chọn)">
@@ -370,6 +370,13 @@
         if (!fileInput.files || fileInput.files.length === 0) {
             alert('Vui lòng chọn ít nhất một file.');
             return;
+        }
+
+        for (var i = 0; i < fileInput.files.length; i++) {
+            if (fileInput.files[i].size > 100 * 1024 * 1024) {
+                alert('File "' + fileInput.files[i].name + '" vượt quá dung lượng tối đa 100MB.');
+                return;
+            }
         }
 
         var formData = new FormData(this);
