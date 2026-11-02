@@ -400,30 +400,42 @@ public class UserController {
     }
 
     @GetMapping("/user/editMember/{id}")
-    public String editMember(@PathVariable("id") String id, Model model, RedirectAttributes redirectAttributes) {
+    public String editMember(@PathVariable("id") String id,
+                             @RequestParam(value = "backUrl", required = false) String backUrl,
+                             Model model, RedirectAttributes redirectAttributes) {
         User user = userService.findById(id);
         String denied = editPermissionError(user);
         if (denied != null) {
             redirectAttributes.addFlashAttribute("error", denied);
-            return "redirect:" + userManagementUrl();
+            return "redirect:" + userManagementUrl(user);
         }
+        String resolvedBackUrl = (backUrl != null && backUrl.startsWith("/"))
+                ? backUrl
+                : userManagementUrl(user);
         model.addAttribute("user", user);
-        model.addAttribute("backUrl", userManagementUrl());
+        model.addAttribute("backUrl", resolvedBackUrl);
         return "user/editMember";
     }
 
+    public String editMember(String id, Model model, RedirectAttributes redirectAttributes) {
+        return editMember(id, null, model, redirectAttributes);
+    }
+
     @PostMapping("/user/update")
-    public String update(@Validated User user, BindingResult bindingResult, Model model,
+    public String update(@Validated User user, BindingResult bindingResult,
+                         @RequestParam(value = "backUrl", required = false) String backUrl,
+                         Model model,
                          RedirectAttributes redirectAttributes) {
         User user1 = userService.findById(user.getId());
         String denied = editPermissionError(user1);
+        String returnUrl = (backUrl != null && backUrl.startsWith("/")) ? backUrl : userManagementUrl(user1);
         if (denied != null) {
             redirectAttributes.addFlashAttribute("error", denied);
-            return "redirect:" + userManagementUrl();
+            return "redirect:" + returnUrl;
         }
         // The form only edits profile fields; password constraints on the entity do not apply here.
         if (bindingResult.getFieldErrors().stream().anyMatch(error -> EDITABLE_PROFILE_FIELDS.contains(error.getField()))) {
-            model.addAttribute("backUrl", userManagementUrl());
+            model.addAttribute("backUrl", returnUrl);
             return "user/editMember";
         }
         user1.setFullName(user.getFullName().trim());
@@ -432,14 +444,21 @@ public class UserController {
         user1.setPhoneNumber(user.getPhoneNumber().trim());
         userService.save(user1);
         redirectAttributes.addFlashAttribute("message", "Đã cập nhật thông tin " + user1.getFullName() + ".");
-        return "redirect:" + userManagementUrl();
+        return "redirect:" + returnUrl;
+    }
+
+    public String update(User user, BindingResult bindingResult, Model model,
+                         RedirectAttributes redirectAttributes) {
+        return update(user, bindingResult, null, model, redirectAttributes);
     }
 
     private static final Set<String> EDITABLE_PROFILE_FIELDS = Set.of("fullName", "email", "address", "phoneNumber");
 
     /**
      * Returns why the current account may not edit {@code target}, or null when it may.
-     * A principal only edits teachers and students of their own school.
+     * Admin edits anyone.
+     * School admin only edits teachers and students of their own school.
+     * Homeroom teacher only edits students in their assigned homeroom class.
      */
     private String editPermissionError(User target) {
         if (target == null) {
@@ -447,6 +466,19 @@ public class UserController {
         }
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (hasAuthority(auth, "ROLE_ADMIN")) {
+            return null;
+        }
+        if (hasAuthority(auth, "ROLE_TEACHER")) {
+            Set<String> targetRoles = target.getRoles() == null ? Set.of() : target.getRoles().stream()
+                    .map(com.tttn.webthitracnghiem.model.Role::getRoleName)
+                    .collect(Collectors.toSet());
+            if (!targetRoles.contains("ROLE_USER")) {
+                return "Giáo viên chỉ có quyền sửa thông tin học sinh trong lớp chủ nhiệm của mình.";
+            }
+            if (target.getTrackingClass() == null || target.getTrackingClass().getHomeroomTeacher() == null
+                    || !Objects.equals(auth.getName(), target.getTrackingClass().getHomeroomTeacher().getId())) {
+                return "Bạn chỉ được chỉnh sửa thông tin của học sinh thuộc lớp bạn chủ nhiệm.";
+            }
             return null;
         }
         if (!hasAuthority(auth, "ROLE_SCHOOL_ADMIN")) {
@@ -468,9 +500,25 @@ public class UserController {
         return null;
     }
 
-    private String userManagementUrl() {
+    private String userManagementUrl(User target) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        return hasAuthority(auth, "ROLE_ADMIN") ? "/user/list" : "/school-admin/users";
+        if (hasAuthority(auth, "ROLE_ADMIN")) {
+            return "/user/list";
+        }
+        if (hasAuthority(auth, "ROLE_SCHOOL_ADMIN")) {
+            return "/school-admin/users";
+        }
+        if (hasAuthority(auth, "ROLE_TEACHER")) {
+            if (target != null && target.getTrackingClass() != null) {
+                return "/teacher/homeroom?classId=" + target.getTrackingClass().getId();
+            }
+            return "/teacher/homeroom";
+        }
+        return "/";
+    }
+
+    private String userManagementUrl() {
+        return userManagementUrl(null);
     }
 
     private static boolean hasAuthority(Authentication auth, String authority) {

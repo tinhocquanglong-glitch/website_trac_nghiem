@@ -19,6 +19,9 @@ public interface LessonMaterialRepository extends JpaRepository<LessonMaterial, 
     @Query("SELECT lm FROM LessonMaterial lm WHERE lm.lesson.id = :lessonId AND lm.teacher.id = :teacherId AND (lm.status IS NULL OR lm.status != 0) ORDER BY lm.uploadDate DESC")
     List<LessonMaterial> findByLessonIdAndTeacherIdActive(@Param("lessonId") int lessonId, @Param("teacherId") String teacherId);
 
+    @Query("SELECT lm FROM LessonMaterial lm WHERE lm.lesson.id = :lessonId AND lm.teacher.id != :teacherId AND (lm.status IS NULL OR lm.status != 0) ORDER BY lm.uploadDate DESC")
+    List<LessonMaterial> findByLessonIdAndTeacherIdNotActive(@Param("lessonId") int lessonId, @Param("teacherId") String teacherId);
+
     @Query("SELECT lm FROM LessonMaterial lm WHERE lm.lesson.id = :lessonId AND lm.teacher.id IN :teacherIds AND (lm.status IS NULL OR lm.status != 0) ORDER BY lm.uploadDate DESC")
     List<LessonMaterial> findByLessonIdAndTeacherIdInActive(@Param("lessonId") int lessonId, @Param("teacherIds") Collection<String> teacherIds);
 

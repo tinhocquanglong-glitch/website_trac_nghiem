@@ -149,6 +149,50 @@ class PracticeExamControllerTest {
                 .contains("scoreType");
     }
 
+    @Test
+    void practiceTemplateRendersCorrectGradeInterpolation() throws Exception {
+        String template = Files.readString(
+                Path.of("src/main/resources/templates/practice/list.html"), StandardCharsets.UTF_8);
+
+        assertThat(template)
+                .contains("th:text=\"|Khối ${g}|\"")
+                .doesNotContain("'Khối ' + g");
+    }
+
+    @Test
+    void resolvesGradeAndSubjectFromDirectExamFieldsAndClassHierarchy() {
+        Subject math = subject(1, "Toán");
+        Exam examWithGradeLevel = new Exam();
+        examWithGradeLevel.setId(70);
+        examWithGradeLevel.setPractice(true);
+        examWithGradeLevel.setIsPublic(true);
+        examWithGradeLevel.setGradeLevel(10);
+        examWithGradeLevel.setSubject(math);
+
+        Subject history = subject(4, "Lịch sử");
+        Classes gradeEleven = new Classes(11, "Khối 11", 11, null);
+        SubjectClasses historyGrade11 = new SubjectClasses(20, gradeEleven, history, null);
+        Chapter historyChapter = new Chapter(200, "Lịch sử cận đại", 1, null, historyGrade11);
+        Lesson historyLesson = new Lesson();
+        historyLesson.setChapter(historyChapter);
+        Exam examWithLessonHierarchy = new Exam();
+        examWithLessonHierarchy.setId(71);
+        examWithLessonHierarchy.setPractice(true);
+        examWithLessonHierarchy.setIsPublic(true);
+        examWithLessonHierarchy.setLesson(historyLesson);
+
+        IExamService examService = mock(IExamService.class);
+        when(examService.getAll()).thenReturn(List.of(examWithGradeLevel, examWithLessonHierarchy));
+        PracticeExamController controller = new PracticeExamController();
+        ReflectionTestUtils.setField(controller, "examService", examService);
+
+        ExtendedModelMap model = new ExtendedModelMap();
+        controller.practice(null, null, null, null, model);
+
+        assertThat(model.get("grades")).isEqualTo(List.of(10, 11));
+        assertThat(model.get("subjects")).isEqualTo(List.of(math, history));
+    }
+
     private Subject subject(Integer id, String name) {
         Subject subject = new Subject();
         subject.setId(id);

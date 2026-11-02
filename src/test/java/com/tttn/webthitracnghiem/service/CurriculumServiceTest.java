@@ -49,9 +49,10 @@ class CurriculumServiceTest {
     private final ExamRepository examRepository = mock(ExamRepository.class);
     private final LessonPlanLessonRepository planLessonRepository = mock(LessonPlanLessonRepository.class);
     private final LessonPlanRepository planRepository = mock(LessonPlanRepository.class);
+    private final com.tttn.webthitracnghiem.repository.LessonMaterialRepository lessonMaterialRepository = mock(com.tttn.webthitracnghiem.repository.LessonMaterialRepository.class);
     private final CurriculumService service = new CurriculumService(subjectClassRepository, chapterRepository,
             lessonRepository, schoolRepository, markerRepository, assignmentRepository, questionRepository,
-            examRepository, planLessonRepository, planRepository);
+            examRepository, planLessonRepository, planRepository, lessonMaterialRepository);
 
     private final School schoolA = school(1);
     private final School schoolB = school(2);
@@ -154,6 +155,44 @@ class CurriculumServiceTest {
 
         service.deleteLesson(principal, 71);
         verify(lessonRepository).delete(unused);
+    }
+
+    @Test
+    void lessonWithMaterialsCannotBeDeleted() {
+        User principal = user("ht", "ROLE_SCHOOL_ADMIN", schoolA);
+        Chapter chapter = chapter(7, "Chủ đề 1", schoolA);
+        Lesson lessonWithMats = lesson(75, "Bài có tài liệu", chapter);
+
+        when(lessonRepository.findById(75)).thenReturn(Optional.of(lessonWithMats));
+        when(lessonMaterialRepository.countByLessonIdActive(75)).thenReturn(2L);
+
+        User teacher = user("gv1", "ROLE_TEACHER", schoolA);
+        teacher.setFullName("Thầy Nguyễn Văn Nam");
+        com.tttn.webthitracnghiem.model.LessonMaterial mat = new com.tttn.webthitracnghiem.model.LessonMaterial();
+        mat.setTeacher(teacher);
+        when(lessonMaterialRepository.findByLessonIdActive(75)).thenReturn(List.of(mat));
+
+        assertThatThrownBy(() -> service.deleteLesson(principal, 75))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("2 tài liệu bài giảng")
+                .hasMessageContaining("Thầy Nguyễn Văn Nam");
+
+        verify(lessonRepository, never()).delete(lessonWithMats);
+    }
+
+    @Test
+    void regularTeacherCannotDeleteCurriculumLesson() {
+        User teacher = user("gv1", "ROLE_TEACHER", schoolA);
+        Chapter chapter = chapter(7, "Chủ đề 1", schoolA);
+        Lesson lesson = lesson(80, "Bài 1", chapter);
+
+        when(lessonRepository.findById(80)).thenReturn(Optional.of(lesson));
+
+        assertThatThrownBy(() -> service.deleteLesson(teacher, 80))
+                .isInstanceOf(SecurityException.class)
+                .hasMessageContaining("Chỉ Quản trị viên hệ thống hoặc Hiệu trưởng");
+
+        verify(lessonRepository, never()).delete(any());
     }
 
     private static School school(int id) {

@@ -356,7 +356,7 @@
                                     <td><span th:text="${student.phoneNumber != null ? student.phoneNumber : '—'}"></span></td>
                                     <td><small class="text-muted" th:text="${student.address != null ? student.address : '—'}"></small></td>
                                     <td class="text-center">
-                                        <a th:href="@{'/user/editMember/' + ${student.id}}" class="btn btn-sm btn-outline-primary py-1 px-2" title="Chỉnh sửa thông tin">
+                                        <a th:href="@{'/user/editMember/' + ${student.id}(backUrl=@{/teacher/homeroom(classId=${selectedClass.id})})}" class="btn btn-sm btn-outline-primary py-1 px-2" title="Chỉnh sửa thông tin">
                                             <i class="fas fa-edit"></i>
                                         </a>
                                         <button type="button" class="btn btn-sm btn-outline-warning py-1 px-2 ml-1 js-reset-pass"

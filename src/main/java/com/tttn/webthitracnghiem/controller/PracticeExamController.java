@@ -86,6 +86,9 @@ public class PracticeExamController {
         if (exam == null) {
             return null;
         }
+        if (exam.getSubject() != null) {
+            return exam.getSubject();
+        }
         if (exam.getLessonPlanLesson() != null
                 && exam.getLessonPlanLesson().getChapter() != null
                 && exam.getLessonPlanLesson().getChapter().getLessonPlan() != null) {
@@ -111,9 +114,17 @@ public class PracticeExamController {
     private Integer gradeOf(Exam exam) {
         if (exam == null) return null;
         if (exam.getTargetGrade() != null) return exam.getTargetGrade();
+        if (exam.getGradeLevel() != null) return exam.getGradeLevel();
+        if (exam.getLesson() != null && exam.getLesson().getChapter() != null
+                && exam.getLesson().getChapter().getSubjectClasses() != null
+                && exam.getLesson().getChapter().getSubjectClasses().getClasses() != null
+                && exam.getLesson().getChapter().getSubjectClasses().getClasses().getGrade() != null) {
+            return exam.getLesson().getChapter().getSubjectClasses().getClasses().getGrade();
+        }
         LessonPlanLesson lesson = exam.getLessonPlanLesson();
         if (lesson != null && lesson.getChapter() != null && lesson.getChapter().getLessonPlan() != null
-                && lesson.getChapter().getLessonPlan().getGrade() != null) {
+                && lesson.getChapter().getLessonPlan().getGrade() != null
+                && lesson.getChapter().getLessonPlan().getGrade().getGrade() != null) {
             return lesson.getChapter().getLessonPlan().getGrade().getGrade();
         }
         return null;

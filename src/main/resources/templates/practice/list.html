@@ -31,7 +31,7 @@
         <div class="form-group col-md-3 mb-2"><label for="grade">Khối</label>
             <select id="grade" name="grade" class="form-control" onchange="this.form.submit()">
                 <option value="">Tất cả khối</option>
-                <option th:each="g : ${grades}" th:value="${g}" th:selected="${grade == g}" th:text="'Khối ' + g"></option>
+                <option th:each="g : ${grades}" th:value="${g}" th:selected="${grade == g}" th:text="|Khối ${g}|"></option>
             </select>
         </div>
         <div class="form-group col-md-3 mb-2"><label for="subjectId">Môn học</label>
@@ -43,7 +43,7 @@
         <div class="form-group col-md-3 mb-2"><label for="chapterId">Chủ đề</label>
             <select id="chapterId" name="chapterId" class="form-control" onchange="this.form.submit()">
                 <option value="">Tất cả chủ đề</option>
-                <option th:each="chapter : ${chapters}" th:value="${chapter.id}" th:selected="${chapterId == chapter.id}" th:text="${chapter.serial + '. ' + chapter.chapterName}"></option>
+                <option th:each="chapter : ${chapters}" th:value="${chapter.id}" th:selected="${chapterId == chapter.id}" th:text="${(chapter.serial != null ? chapter.serial + '. ' : '') + chapter.chapterName}"></option>
             </select>
         </div>
         <div class="form-group col-md-3 mb-2"><label for="scoreType">Kiểu đề</label>
@@ -60,11 +60,12 @@
     <section class="row mt-4" th:if="${!practiceExams.isEmpty()}">
         <div class="col-md-6 col-lg-4 mb-4" th:each="exam : ${practiceExams}">
             <article class="exam-card d-flex flex-column">
-                <div class="d-flex justify-content-between mb-3"><span class="badge badge-info">THI THỬ</span><span class="meta" th:text="${exam.targetGrade != null ? 'Khối ' + exam.targetGrade : (exam.lessonPlanLesson != null && exam.lessonPlanLesson.chapter.lessonPlan.grade != null ? 'Khối ' + exam.lessonPlanLesson.chapter.lessonPlan.grade.grade : 'Mọi khối')}"></span></div>
+                <div class="d-flex justify-content-between mb-3"><span class="badge badge-info">THI THỬ</span><span class="meta" th:text="${exam.targetGrade != null ? 'Khối ' + exam.targetGrade : (exam.gradeLevel != null ? 'Khối ' + exam.gradeLevel : (exam.lesson != null && exam.lesson.chapter != null && exam.lesson.chapter.subjectClasses != null && exam.lesson.chapter.subjectClasses.classes != null && exam.lesson.chapter.subjectClasses.classes.grade != null ? 'Khối ' + exam.lesson.chapter.subjectClasses.classes.grade : (exam.lessonPlanLesson != null && exam.lessonPlanLesson.chapter != null && exam.lessonPlanLesson.chapter.lessonPlan != null && exam.lessonPlanLesson.chapter.lessonPlan.grade != null && exam.lessonPlanLesson.chapter.lessonPlan.grade.grade != null ? 'Khối ' + exam.lessonPlanLesson.chapter.lessonPlan.grade.grade : 'Mọi khối')))}"></span></div>
                 <h3 th:text="${exam.nameExam}"></h3>
                 <p class="meta mb-1" th:if="${exam.lessonPlanLesson != null}"
                    th:text="${exam.lessonPlanLesson.chapter.lessonPlan.subject.name + ' · ' + exam.lessonPlanLesson.chapter.name}"></p>
                 <p class="meta mb-1" th:if="${exam.lesson != null}" th:text="${exam.lesson.chapter.subjectClasses.subject.name + ' · ' + exam.lesson.chapter.chapterName}"></p>
+                <p class="meta mb-1" th:if="${exam.lessonPlanLesson == null && exam.lesson == null && exam.subject != null}" th:text="${exam.subject.name}"></p>
                 <p class="meta mb-3" th:text="${exam.scoreType == 'REGULAR_1' ? 'ĐGTX 1' : (exam.scoreType == 'REGULAR_2' ? 'ĐGTX 2' : (exam.scoreType == 'MIDTERM' ? 'Giữa kỳ' : (exam.scoreType == 'FINAL' ? 'Cuối kỳ' : 'Tự luyện')))}"></p>
                 <a class="btn btn-primary mt-auto" th:href="@{/quiz1/{id}(id=${exam.id})}"><i class="fa-solid fa-play mr-1"></i>Bắt đầu làm bài</a>
             </article>

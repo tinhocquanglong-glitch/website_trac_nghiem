@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Controller
 public class ExamController {
@@ -79,6 +80,24 @@ public class ExamController {
         return isTeacher && !isAdmin;
     }
 
+        private List<Question> getQuestionsForExam(Exam exam, Authentication auth) {
+        List<Question> questions = questionService.findAllWithContext();
+        if (isTeacherOnly(auth)) {
+            User user = getCurrentUser(auth);
+            Integer schoolId = (user != null && user.getSchool() != null) ? user.getSchool().getId() : null;
+            Set<Integer> examQuestionIds = (exam.getQuestions() != null)
+                    ? exam.getQuestions().stream().map(Question::getQuesId).collect(Collectors.toSet())
+                    : Collections.emptySet();
+            questions = questions.stream()
+                    .filter(q -> examQuestionIds.contains(q.getQuesId())
+                            || Boolean.TRUE.equals(q.getIsPublic())
+                            || (schoolId != null && q.getSchool() != null && schoolId.equals(q.getSchool().getId()))
+                            || (q.getSchool() == null))
+                    .collect(Collectors.toList());
+        }
+        return questions;
+    }
+
     private User getCurrentUser(Authentication auth) {
         if (auth == null) return null;
         return userService.findById(auth.getName());
@@ -101,6 +120,8 @@ public class ExamController {
 
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         boolean teacherOnly = isTeacherOnly(auth);
+        model.addAttribute("isTeacherOnly", teacherOnly);
+        model.addAttribute("currentUser", getCurrentUser(auth));
 
         if (teacherOnly) {
             // Giáo viên chỉ thấy đề thi do mình tạo
@@ -178,22 +199,29 @@ public class ExamController {
             return "redirect:/exam/list";
         }
 
-        // Giáo viên chỉ edit đề của mình
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        boolean isAdmin = auth != null && auth.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_ADMIN"));
+        boolean isSchoolAdmin = auth != null && auth.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_SCHOOL_ADMIN"));
+        User currentUser = getCurrentUser(auth);
+
+        // Giáo viên chỉ edit đề của mình
         if (isTeacherOnly(auth)) {
-            User currentUser = getCurrentUser(auth);
             if (currentUser != null && (exam.getUsers() == null || !exam.getUsers().getId().equals(currentUser.getId()))) {
-                ra = null; // workaround - redirect với flash attribute qua RedirectAttributes ko inject được qua GET
+                if (ra != null) {
+                    ra.addFlashAttribute("error", "Bạn không có quyền chỉnh sửa bài thi của giáo viên khác!");
+                }
                 return "redirect:/exam/list";
             }
         }
+        model.addAttribute("isAdminOrSchoolAdmin", isAdmin || isSchoolAdmin);
+        model.addAttribute("currentUser", currentUser);
 
         // Đề tạo từ giáo án không có legacy Lesson. Tách sang template tương ứng
         // để không dereference exam.lesson và vẫn cho phép cập nhật đề.
-        if (exam.getLessonPlanLesson() != null && exam.getLesson() == null) {
+        if (exam.getLesson() == null) {
             List<Question> selectedQuestions = questionService.findByExam(id);
             model.addAttribute("exam", exam);
-            model.addAttribute("questions", questionService.findAllWithContext());
+            model.addAttribute("questions", getQuestionsForExam(exam, auth));
             model.addAttribute("selectedQuestions", selectedQuestions);
             model.addAttribute("selectedQuestionIds", selectedQuestions.stream()
                     .map(Question::getQuesId)
@@ -203,20 +231,41 @@ public class ExamController {
 
         Iterable<Subject> subjects = subjectService.findAll();
         // Only the curriculum the exam's lesson belongs to (its school's copy, or the shared one).
-        Chapter examChapter = exam.getLesson().getChapter();
-        Integer curriculumSchoolId = examChapter.getSchool() == null ? null : examChapter.getSchool().getId();
-        List<Chapter> chapters = curriculumService.readChapters(curriculumSchoolId, examChapter.getSubjectClasses());
-        exam.getLesson().getChapter().getSubjectClasses().setChapters(new LinkedHashSet<>(chapters));
-        List<Lesson> lessons = new ArrayList<>(exam.getLesson().getChapter().getLessons());
-        Collections.sort(lessons);
-        Set<Lesson> lessons1 = new LinkedHashSet<>(lessons);
-        exam.getLesson().getChapter().setLessons(lessons1);
-        model.addAttribute("exam", exam);
+        Chapter examChapter = (exam.getLesson() != null) ? exam.getLesson().getChapter() : null;
+        Integer curriculumSchoolId = (examChapter != null && examChapter.getSchool() != null) ? examChapter.getSchool().getId() : null;
+        List<Chapter> chapters = (examChapter != null) ? curriculumService.readChapters(curriculumSchoolId, examChapter.getSubjectClasses()) : Collections.emptyList();
+        if (examChapter != null && examChapter.getSubjectClasses() != null) {
+            examChapter.getSubjectClasses().setChapters(new LinkedHashSet<>(chapters));
+            List<Lesson> lessons = new ArrayList<>(examChapter.getLessons());
+            Collections.sort(lessons);
+            Set<Lesson> lessons1 = new LinkedHashSet<>(lessons);
+            examChapter.setLessons(lessons1);
+        }
+                model.addAttribute("exam", exam);
         model.addAttribute("subjects", subjects);
-        model.addAttribute("classes",classesService.
-                findAllBySubject(exam.getLesson().getChapter().getSubjectClasses().getClasses().getId()));
+        Integer subjectId = (exam.getLesson() != null && exam.getLesson().getChapter() != null
+                && exam.getLesson().getChapter().getSubjectClasses() != null
+                && exam.getLesson().getChapter().getSubjectClasses().getSubject() != null)
+                ? exam.getLesson().getChapter().getSubjectClasses().getSubject().getId()
+                : (exam.getSubject() != null ? exam.getSubject().getId() : null);
+        if (subjectId != null) {
+            model.addAttribute("classes", classesService.findAllBySubject(subjectId));
+        } else {
+            model.addAttribute("classes", classesService.findAll());
+        }
         model.addAttribute("chapters", chapters);
-        model.addAttribute("lessons",lessonService.findByChapId(exam.getLesson().getChapter().getId()));
+        model.addAttribute("lessons", lessonService.findByChapId(exam.getLesson().getChapter().getId()));
+
+        List<Question> questions = getQuestionsForExam(exam, auth);
+        model.addAttribute("questions", questions);
+
+        List<Question> selectedQuestions = exam.getQuestions() == null
+                ? Collections.emptyList()
+                : new ArrayList<>(exam.getQuestions());
+        model.addAttribute("selectedQuestions", selectedQuestions);
+        model.addAttribute("selectedQuestionIds", selectedQuestions.stream()
+                .map(Question::getQuesId)
+                .collect(Collectors.toSet()));
         return "exam/editExam";
     }
 

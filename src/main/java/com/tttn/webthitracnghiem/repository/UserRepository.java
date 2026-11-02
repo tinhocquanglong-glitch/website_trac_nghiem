@@ -48,6 +48,14 @@ public interface UserRepository extends JpaRepository<User, String> {
     void clearTrackingClass(@Param("userId") String userId);
 
     @Modifying
+    @Query(value = "UPDATE user SET class_id = NULL WHERE class_id = :classId", nativeQuery = true)
+    void clearClassForStudentsByClassId(@Param("classId") Integer classId);
+
+    @Modifying
+    @Query(value = "UPDATE user SET class_id = NULL WHERE class_id = :classId AND full_name = :fullName", nativeQuery = true)
+    void clearClassForStudentByName(@Param("classId") Integer classId, @Param("fullName") String fullName);
+
+    @Modifying
     @Query(value = "DELETE FROM class_subject_assignment WHERE teacher_id = :userId", nativeQuery = true)
     void deleteTeacherAssignments(@Param("userId") String userId);
 

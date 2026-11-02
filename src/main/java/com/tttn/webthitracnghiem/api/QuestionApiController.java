@@ -61,6 +61,16 @@ public class QuestionApiController {
         boolean admin = auth != null && auth.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_ADMIN"));
         Integer schoolId = curriculumService.schoolIdOf(author);
 
+        if (!admin) {
+            boolean schoolAdmin = auth != null && auth.getAuthorities().contains(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_SCHOOL_ADMIN"));
+            if (!schoolAdmin && question.getQuesId() > 0) {
+                Question existing = questionService.findById(question.getQuesId());
+                if (existing != null && (existing.getAuthor() == null || !auth.getName().equals(existing.getAuthor().getId()))) {
+                    return ResponseEntity.status(org.springframework.http.HttpStatus.FORBIDDEN).body("Câu hỏi này là của giáo viên khác tạo chứ không phải của bạn tạo.");
+                }
+            }
+        }
+
         question.setSource(Question.SOURCE_MANUAL);
         question.setReviewStatus(Question.REVIEW_APPROVED);
         question.setAuthor(author);

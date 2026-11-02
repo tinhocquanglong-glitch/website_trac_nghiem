@@ -8,8 +8,70 @@
     <link th:href="@{/vendors/font-awesome/css/font-awesome.min.css}" rel="stylesheet">
     <link th:href="@{/build/css/custom.min.css}" rel="stylesheet">
     <link th:href="@{/css/school-admin-operations.css}" rel="stylesheet">
+    <style>
+        .class-option {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 6px;
+            padding: 12px;
+            border: 1px solid var(--ops-line, #e2e8f0);
+            border-radius: 8px;
+            background: #fff;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+        .class-option:hover {
+            border-color: #38bdf8;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+        .class-option.has-assigned-subject {
+            background-color: #f0fdf4;
+            border-color: #86efac;
+        }
+        .class-option.needs-assigned-subject {
+            background-color: #fefce8;
+            border-color: #fde047;
+        }
+        .badge-assigned-item {
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            color: #1e293b;
+            padding: 2px 7px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .matrix-select {
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .toast-notification {
+            position: fixed;
+            top: 25px;
+            right: 25px;
+            z-index: 99999;
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-weight: 500;
+            font-size: 14px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            animation: slideIn 0.3s ease-out;
+        }
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+    </style>
 </head>
 <body class="nav-md">
+<div id="toastContainer" style="position: fixed; top: 20px; right: 20px; z-index: 99999; display: flex; flex-direction: column; gap: 10px;"></div>
+
 <div class="container body"><div class="main_container">
     <div th:insert="~{index.html :: navbarAdmin}"></div>
     <div th:insert="~{index.html :: topnavAdmin}"></div>
@@ -19,7 +81,7 @@
                 <div>
                     <span class="operations-eyebrow">QUẢN TRỊ NHÀ TRƯỜNG</span>
                     <h1>Phân công giảng dạy</h1>
-                    <p>Thiết lập giáo viên bộ môn cho nhiều lớp nhanh chóng và theo dõi toàn bộ ma trận phân công.</p>
+                    <p>Thiết lập giáo viên bộ môn cho nhiều lớp nhanh chóng và theo dõi toàn bộ ma trận phân công đồng thời.</p>
                 </div>
                 <div class="operations-hero-mark"><i class="fa fa-sitemap" aria-hidden="true"></i></div>
             </header>
@@ -39,42 +101,335 @@
             </section>
 
             <nav class="operations-tabs" aria-label="Các chế độ phân công">
-                <a href="#bulk-assignment" class="operations-tab active"><i class="fa fa-th-large" aria-hidden="true"></i><span><strong>Phân công theo nhóm lớp</strong><small>Gán một môn cho nhiều lớp</small></span></a>
-                <a href="#teaching-matrix" class="operations-tab"><i class="fa fa-table" aria-hidden="true"></i><span><strong>Ma trận giảng dạy</strong><small>Điều chỉnh nhiều môn theo lớp</small></span></a>
+                <a href="#bulk-assignment" class="operations-tab active"><i class="fa fa-th-large" aria-hidden="true"></i><span><strong>Phân công theo nhóm lớp</strong><small>Gán một môn cho nhiều lớp đồng thời</small></span></a>
+                <a href="#teaching-matrix" class="operations-tab"><i class="fa fa-table" aria-hidden="true"></i><span><strong>Ma trận giảng dạy</strong><small>Điều chỉnh nhiều môn (Lưu tự động tức thì)</small></span></a>
             </nav>
 
             <section id="bulk-assignment" class="operations-section">
-                <div class="section-heading"><div><span class="section-kicker">THAO TÁC NHANH</span><h2>Phân công theo nhóm lớp</h2><p>Chọn một môn, một giáo viên và áp dụng cho nhiều lớp cùng lúc.</p></div><span class="metric-badge"><strong th:text="${classes.size()}">0</strong> lớp trong phạm vi</span></div>
+                <div class="section-heading"><div><span class="section-kicker">THAO TÁC NHANH</span><h2>Phân công theo nhóm lớp</h2><p>Chọn môn học và giáo viên để xem ngay ai đang dạy môn đó ở từng lớp, sau đó áp dụng phân công cho các lớp được chọn.</p></div><span class="metric-badge"><strong th:text="${classes.size()}">0</strong> lớp trong phạm vi</span></div>
                 <form method="post" th:action="@{/school-admin/teaching-assignments/bulk}" id="bulkAssignmentForm">
-                    <input type="hidden" name="schoolId" th:value="${targetSchool != null ? targetSchool.id : ''}"><input type="hidden" name="grade" th:value="${grade != null ? grade : ''}"><input type="hidden" name="schoolYear" th:value="${schoolYear}"><input type="hidden" name="keyword" th:value="${keyword}">
-                    <div class="assignment-controls"><div class="field"><label for="bulkSubject">Môn học</label><select id="bulkSubject" name="subjectId" class="form-control" required><option value="">Chọn môn học</option><option th:each="subject : ${allSubjects}" th:value="${subject.id}" th:text="${subject.name}"></option></select></div><div class="field"><label for="bulkTeacher">Giáo viên phụ trách</label><select id="bulkTeacher" name="teacherId" class="form-control" required><option value="">Chọn giáo viên</option><option th:each="teacher : ${schoolTeachers}" th:value="${teacher.id}" th:text="|${teacher.fullName} (${teacher.id})|"></option></select></div><div class="bulk-action"><span id="selectedClassCount">0 lớp được chọn</span><button class="btn btn-primary" type="submit"><i class="fa fa-user-plus" aria-hidden="true"></i> Áp dụng phân công</button></div></div>
-                    <div class="class-picker-head"><div><h3>Danh sách lớp</h3><p>Chỉ các lớp thuộc phạm vi đã lọc được hiển thị.</p></div><label class="select-all"><input type="checkbox" id="selectAllClasses"> Chọn tất cả</label></div>
-                    <div class="class-picker" th:if="${!classes.isEmpty()}"><label class="class-option" th:each="item : ${classes}"><input type="checkbox" name="classIds" th:value="${item.id}" class="class-checkbox"><span><strong th:text="${item.className}">6A1</strong><small th:text="|Khối ${item.grade} · ${item.schoolYear}|">Khối 6 · 2026-2027</small></span><em th:text="|${assignmentCountByClass.get(item.id) != null ? assignmentCountByClass.get(item.id) : 0} môn đã phân công|">0 môn đã phân công</em></label></div>
+                    <input type="hidden" name="schoolId" id="bulkSchoolId" th:value="${targetSchool != null ? targetSchool.id : ''}"><input type="hidden" name="grade" th:value="${grade != null ? grade : ''}"><input type="hidden" name="schoolYear" th:value="${schoolYear}"><input type="hidden" name="keyword" th:value="${keyword}">
+                    <div class="assignment-controls">
+                        <div class="field">
+                            <label for="bulkSubject">Môn học</label>
+                            <select id="bulkSubject" name="subjectId" class="form-control" required>
+                                <option value="">-- Chọn môn học --</option>
+                                <option th:each="subject : ${allSubjects}" th:value="${subject.id}" th:text="${subject.name}"></option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="bulkTeacher">Giáo viên phụ trách</label>
+                            <select id="bulkTeacher" name="teacherId" class="form-control" required>
+                                <option value="">-- Chọn giáo viên --</option>
+                                <option th:each="teacher : ${schoolTeachers}" th:value="${teacher.id}" th:text="|${teacher.fullName} (${teacher.id})|"></option>
+                            </select>
+                        </div>
+                        <div class="bulk-action">
+                            <span id="selectedClassCount">0 lớp được chọn</span>
+                            <button class="btn btn-primary" type="submit"><i class="fa fa-user-plus" aria-hidden="true"></i> Áp dụng phân công</button>
+                        </div>
+                    </div>
+                    
+                    <div class="class-picker-head">
+                        <div>
+                            <h3>Danh sách lớp</h3>
+                            <p id="pickerHint">Chọn một môn học ở trên để xem trạng thái phân công của môn đó ở từng lớp.</p>
+                        </div>
+                        <label class="select-all"><input type="checkbox" id="selectAllClasses"> Chọn tất cả</label>
+                    </div>
+
+                    <div class="class-picker" th:if="${!classes.isEmpty()}">
+                        <label class="class-option" th:each="item : ${classes}" th:attr="data-class-id=${item.id}">
+                            <div style="display: flex; width: 100%; justify-content: space-between; align-items: flex-start; gap: 8px;">
+                                <div style="display: flex; gap: 10px; align-items: center;">
+                                    <input type="checkbox" name="classIds" th:value="${item.id}" class="class-checkbox">
+                                    <span>
+                                        <strong th:text="${item.className}">6A1</strong>
+                                        <small th:text="|Khối ${item.grade} · ${item.schoolYear}|">Khối 6 · 2026-2027</small>
+                                    </span>
+                                </div>
+                                <em class="assignment-count" th:id="|count-badge-${item.id}|" th:text="|${assignmentCountByClass.get(item.id) != null ? assignmentCountByClass.get(item.id) : 0} môn đã phân công|">0 môn đã phân công</em>
+                            </div>
+
+                            <!-- Trạng thái môn học được chọn (cập nhật đồng thời khi đổi môn trong dropdown) -->
+                            <div class="subject-status-pill" th:id="|status-pill-${item.id}|" style="display: none; width: 100%; font-size: 11px; padding: 4px 8px; border-radius: 4px;"></div>
+
+                            <!-- Danh sách chi tiết các môn & giáo viên đã phân công -->
+                            <div class="class-assignments-list" th:id="|asg-list-${item.id}|" style="width: 100%; display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px;">
+                                <span th:each="asg : ${assignmentsByClass != null ? assignmentsByClass.get(item.id) : null}"
+                                      class="badge-assigned-item"
+                                      th:attr="data-subject-id=${asg.subject != null ? asg.subject.id : ''}, data-teacher-id=${asg.teacher != null ? asg.teacher.id : ''}, data-teacher-name=${asg.teacher != null ? asg.teacher.fullName : ''}">
+                                    <b th:text="${asg.subject != null ? asg.subject.name : ''}">Môn</b>: <span th:text="${asg.teacher != null ? asg.teacher.fullName : ''}">GV</span>
+                                </span>
+                                <span th:if="${assignmentsByClass == null or assignmentsByClass.get(item.id) == null or assignmentsByClass.get(item.id).isEmpty()}"
+                                      class="text-muted no-assign-hint" style="font-size: 11px; font-style: italic;">
+                                    Chưa phân công môn nào
+                                </span>
+                            </div>
+                        </label>
+                    </div>
                     <div class="empty-state" th:if="${classes.isEmpty()}"><i class="fa fa-inbox" aria-hidden="true"></i><strong>Không có lớp phù hợp</strong><span>Hãy thay đổi bộ lọc để tiếp tục phân công.</span></div>
                 </form>
             </section>
 
             <section id="teaching-matrix" class="operations-section matrix-section">
-                <div class="section-heading"><div><span class="section-kicker">TỔNG HỢP VÀ ĐIỀU CHỈNH</span><h2>Ma trận giảng dạy</h2><p>Mỗi ô là giáo viên phụ trách một môn trong một lớp. Chọn “Chưa phân công” để bỏ phân công.</p></div><span class="metric-badge"><strong th:text="${allSubjects.size()}">0</strong> môn</span></div>
-                <form method="post" th:action="@{/school-admin/teaching-assignments/matrix}">
+                <div class="section-heading">
+                    <div>
+                        <span class="section-kicker">TỔNG HỢP VÀ ĐIỀU CHỈNH</span>
+                        <h2>Ma trận giảng dạy</h2>
+                        <p>Mỗi ô là giáo viên phụ trách một môn trong một lớp. <strong>Hệ thống tự động lưu tức thì (đồng bộ đồng thời) ngay khi bạn chọn giáo viên!</strong></p>
+                    </div>
+                    <span class="metric-badge"><strong th:text="${allSubjects.size()}">0</strong> môn</span>
+                </div>
+                <form method="post" th:action="@{/school-admin/teaching-assignments/matrix}" id="matrixForm">
                     <input type="hidden" name="schoolId" th:value="${targetSchool != null ? targetSchool.id : ''}"><input type="hidden" name="grade" th:value="${grade != null ? grade : ''}"><input type="hidden" name="schoolYear" th:value="${schoolYear}"><input type="hidden" name="keyword" th:value="${keyword}">
-                    <div class="matrix-wrap" th:if="${!classes.isEmpty() and !allSubjects.isEmpty()}"><table class="matrix-table"><thead><tr><th class="class-column">Lớp</th><th th:each="subject : ${allSubjects}" th:text="${subject.name}">Môn</th></tr></thead><tbody><tr th:each="item : ${classes}"><th><strong th:text="${item.className}">6A1</strong><small th:text="|Khối ${item.grade} · ${item.schoolYear}|">Khối 6</small></th><td th:each="subject : ${allSubjects}"><th:block th:if="${applicableSubjectIdsByGrade == null or (applicableSubjectIdsByGrade[item.grade] != null and applicableSubjectIdsByGrade[item.grade].contains(subject.id))}"><select class="matrix-select" th:name="|assignment_${item.id}_${subject.id}|"><option value="">Chưa phân công</option><option th:each="teacher : ${schoolTeachers}" th:value="${teacher.id}" th:text="${teacher.fullName}" th:selected="${assignmentByKey[item.id + '_' + subject.id] != null and assignmentByKey[item.id + '_' + subject.id].teacher != null and assignmentByKey[item.id + '_' + subject.id].teacher.id == teacher.id}"></option></select></th:block><th:block th:unless="${applicableSubjectIdsByGrade == null or (applicableSubjectIdsByGrade[item.grade] != null and applicableSubjectIdsByGrade[item.grade].contains(subject.id))}"><span class="text-muted" style="font-size: 13px;" title="Môn không áp dụng cho khối này">—</span></th:block></td></tr></tbody></table></div>
+                    <div class="matrix-wrap" th:if="${!classes.isEmpty() and !allSubjects.isEmpty()}">
+                        <table class="matrix-table">
+                            <thead>
+                                <tr>
+                                    <th class="class-column">Lớp</th>
+                                    <th th:each="subject : ${allSubjects}" th:text="${subject.name}">Môn</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="item : ${classes}">
+                                    <th>
+                                        <strong th:text="${item.className}">6A1</strong>
+                                        <small th:text="|Khối ${item.grade} · ${item.schoolYear}|">Khối 6</small>
+                                    </th>
+                                    <td th:each="subject : ${allSubjects}">
+                                        <th:block th:if="${applicableSubjectIdsByGrade == null or (applicableSubjectIdsByGrade[item.grade] != null and applicableSubjectIdsByGrade[item.grade].contains(subject.id))}">
+                                            <select class="matrix-select" th:name="|assignment_${item.id}_${subject.id}|"
+                                                    th:attr="data-class-id=${item.id}, data-subject-id=${subject.id}, data-class-name=${item.className}, data-subject-name=${subject.name}">
+                                                <option value="">Chưa phân công</option>
+                                                <option th:each="teacher : ${schoolTeachers}" th:value="${teacher.id}" th:text="${teacher.fullName}" 
+                                                        th:selected="${assignmentByKey[item.id + '_' + subject.id] != null and assignmentByKey[item.id + '_' + subject.id].teacher != null and assignmentByKey[item.id + '_' + subject.id].teacher.id == teacher.id}">
+                                                </option>
+                                            </select>
+                                        </th:block>
+                                        <th:block th:unless="${applicableSubjectIdsByGrade == null or (applicableSubjectIdsByGrade[item.grade] != null and applicableSubjectIdsByGrade[item.grade].contains(subject.id))}">
+                                            <span class="text-muted" style="font-size: 13px;" title="Môn không áp dụng cho khối này">—</span>
+                                        </th:block>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
                     <div class="empty-state" th:if="${classes.isEmpty() or allSubjects.isEmpty()}"><i class="fa fa-table" aria-hidden="true"></i><strong>Chưa đủ dữ liệu để tạo ma trận</strong><span>Cần có lớp và môn học trong phạm vi đã chọn.</span></div>
-                    <div class="matrix-footer" th:if="${!classes.isEmpty() and !allSubjects.isEmpty()}"><span><i class="fa fa-info-circle" aria-hidden="true"></i> Thay đổi chỉ được lưu sau khi bấm nút bên phải.</span><button class="btn btn-primary" type="submit"><i class="fa fa-save" aria-hidden="true"></i> Lưu ma trận</button></div>
+                    <div class="matrix-footer" th:if="${!classes.isEmpty() and !allSubjects.isEmpty()}">
+                        <span><i class="fa fa-check-circle text-success" aria-hidden="true"></i> Các thay đổi ô chọn được tự động lưu ngay lập tức. Bạn cũng có thể bấm "Lưu ma trận" để lưu lại toàn bộ.</span>
+                        <button class="btn btn-primary" type="submit"><i class="fa fa-save" aria-hidden="true"></i> Lưu ma trận</button>
+                    </div>
                 </form>
             </section>
         </div>
     </main>
 </div></div>
+
 <script>
     (function () {
+        // 1. Quản lý đếm checkbox và chọn tất cả
         const selectAll = document.getElementById('selectAllClasses');
         const boxes = Array.from(document.querySelectorAll('.class-checkbox'));
         const counter = document.getElementById('selectedClassCount');
-        function updateCount() { if (counter) counter.textContent = boxes.filter(box => box.checked).length + ' lớp được chọn'; }
-        if (selectAll) selectAll.addEventListener('change', function () { boxes.forEach(box => box.checked = selectAll.checked); updateCount(); });
-        boxes.forEach(box => box.addEventListener('change', function () { selectAll.checked = boxes.length > 0 && boxes.every(item => item.checked); updateCount(); }));
+        function updateCount() {
+            if (counter) counter.textContent = boxes.filter(box => box.checked).length + ' lớp được chọn';
+        }
+        if (selectAll) {
+            selectAll.addEventListener('change', function () {
+                boxes.forEach(box => box.checked = selectAll.checked);
+                updateCount();
+            });
+        }
+        boxes.forEach(box => {
+            box.addEventListener('change', function () {
+                if (selectAll) selectAll.checked = boxes.length > 0 && boxes.every(item => item.checked);
+                updateCount();
+            });
+        });
         updateCount();
+
+        // 2. Chuyển đổi tab Phân công theo nhóm lớp <-> Ma trận giảng dạy
+        const tabs = document.querySelectorAll('.operations-tab');
+        const secBulk = document.getElementById('bulk-assignment');
+        const secMatrix = document.getElementById('teaching-matrix');
+        tabs.forEach(tab => {
+            tab.addEventListener('click', function(e) {
+                e.preventDefault();
+                tabs.forEach(t => t.classList.remove('active'));
+                this.classList.add('active');
+                const target = this.getAttribute('href');
+                if (target === '#bulk-assignment') {
+                    if (secBulk) secBulk.style.display = 'block';
+                    if (secMatrix) secMatrix.style.display = 'block'; // Hiển thị cả 2 hoặc cuộn
+                    secBulk.scrollIntoView({ behavior: 'smooth' });
+                } else if (target === '#teaching-matrix') {
+                    if (secMatrix) secMatrix.scrollIntoView({ behavior: 'smooth' });
+                }
+            });
+        });
+
+        // 3. Hiển thị thông báo Toast nổi
+        function showToast(message, type) {
+            const container = document.getElementById('toastContainer');
+            if (!container) return;
+            const toast = document.createElement('div');
+            toast.className = 'toast-notification';
+            if (type === 'success') {
+                toast.style.background = '#065f46';
+                toast.style.color = '#ecfdf5';
+                toast.innerHTML = '<i class="fa fa-check-circle" style="font-size: 16px;"></i> ' + message;
+            } else {
+                toast.style.background = '#991b1b';
+                toast.style.color = '#fef2f2';
+                toast.innerHTML = '<i class="fa fa-exclamation-circle" style="font-size: 16px;"></i> ' + message;
+            }
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-10px)';
+                toast.style.transition = 'all 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // 4. Đồng bộ tức thời: Khi chọn Môn học trong form Phân công nhóm,
+        // lập tức cập nhật thông tin trên từng card lớp xem ai đang dạy môn đó
+        const bulkSubjectSelect = document.getElementById('bulkSubject');
+        const pickerHint = document.getElementById('pickerHint');
+        function updateSubjectStatusOnClassCards() {
+            if (!bulkSubjectSelect) return;
+            const selectedSubjectId = bulkSubjectSelect.value;
+            const selectedSubjectName = bulkSubjectSelect.options[bulkSubjectSelect.selectedIndex] ? bulkSubjectSelect.options[bulkSubjectSelect.selectedIndex].text : '';
+            
+            const classOptions = document.querySelectorAll('.class-option');
+            classOptions.forEach(opt => {
+                const classId = opt.getAttribute('data-class-id');
+                const statusPill = document.getElementById('status-pill-' + classId);
+                opt.classList.remove('has-assigned-subject', 'needs-assigned-subject');
+                
+                if (!selectedSubjectId) {
+                    if (statusPill) statusPill.style.display = 'none';
+                    if (pickerHint) pickerHint.textContent = 'Chọn một môn học ở trên để xem trạng thái phân công của môn đó ở từng lớp.';
+                    return;
+                }
+                
+                if (pickerHint) pickerHint.textContent = 'Đang xem trạng thái môn "' + selectedSubjectName + '" trên các lớp:';
+
+                // Tìm xem môn này đã có trong danh sách phân công của lớp chưa
+                const badge = opt.querySelector('.badge-assigned-item[data-subject-id="' + selectedSubjectId + '"]');
+                if (badge && statusPill) {
+                    const teacherName = badge.getAttribute('data-teacher-name') || '';
+                    statusPill.style.display = 'block';
+                    statusPill.style.background = '#dcfce7';
+                    statusPill.style.color = '#15803d';
+                    statusPill.style.border = '1px solid #86efac';
+                    statusPill.innerHTML = '<i class="fa fa-check"></i> ' + selectedSubjectName + ': Đã có GV <strong>' + teacherName + '</strong>';
+                    opt.classList.add('has-assigned-subject');
+                } else if (statusPill) {
+                    statusPill.style.display = 'block';
+                    statusPill.style.background = '#fef9c3';
+                    statusPill.style.color = '#854d0e';
+                    statusPill.style.border = '1px solid #fde047';
+                    statusPill.innerHTML = '<i class="fa fa-clock-o"></i> ' + selectedSubjectName + ': <em>Chưa phân công</em>';
+                    opt.classList.add('needs-assigned-subject');
+                }
+            });
+        }
+        if (bulkSubjectSelect) {
+            bulkSubjectSelect.addEventListener('change', updateSubjectStatusOnClassCards);
+        }
+
+        // 5. AUTO-SAVE TỨC THÌ (AJAX) CHO MA TRẬN GIẢNG DẠY
+        const matrixSelects = document.querySelectorAll('.matrix-select');
+        const schoolIdInput = document.querySelector('input[name="schoolId"]');
+        const schoolId = schoolIdInput ? schoolIdInput.value : '';
+
+        matrixSelects.forEach(select => {
+            select.addEventListener('change', function () {
+                const parts = this.name.replace('assignment_', '').split('_');
+                if (parts.length < 2) return;
+                const classId = parts[0];
+                const subjectId = parts[1];
+                const teacherId = this.value;
+                const teacherName = this.options[this.selectedIndex] ? this.options[this.selectedIndex].text : '';
+                const subjectName = this.getAttribute('data-subject-name') || '';
+                const className = this.getAttribute('data-class-name') || '';
+
+                // Phản hồi trực quan đang lưu
+                this.style.borderColor = '#3b82f6';
+                this.style.boxShadow = '0 0 6px rgba(59, 130, 246, 0.5)';
+
+                const params = new URLSearchParams();
+                params.append('classId', classId);
+                params.append('subjectId', subjectId);
+                if (teacherId) params.append('teacherId', teacherId);
+                if (schoolId) params.append('schoolId', schoolId);
+
+                fetch('/school-admin/teaching-assignments/quick-assign', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: params
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        this.style.borderColor = '#10b981';
+                        this.style.boxShadow = '0 0 6px rgba(16, 185, 129, 0.5)';
+                        showToast(data.message, 'success');
+
+                        // Cập nhật đồng bộ tức thời lên card ở phần Phân công nhóm lớp bên trên
+                        const asgList = document.getElementById('asg-list-' + classId);
+                        if (asgList) {
+                            // Xóa badge môn cũ nếu có
+                            const oldBadge = asgList.querySelector('.badge-assigned-item[data-subject-id="' + subjectId + '"]');
+                            if (oldBadge) oldBadge.remove();
+
+                            if (data.action === 'assigned') {
+                                const newBadge = document.createElement('span');
+                                newBadge.className = 'badge-assigned-item';
+                                newBadge.setAttribute('data-subject-id', subjectId);
+                                newBadge.setAttribute('data-teacher-id', teacherId);
+                                newBadge.setAttribute('data-teacher-name', teacherName);
+                                newBadge.innerHTML = '<b>' + (data.subjectName || subjectName) + '</b>: <span>' + (data.teacherName || teacherName) + '</span>';
+                                asgList.appendChild(newBadge);
+                            }
+
+                            // Ẩn/hiện dòng 'Chưa phân công môn nào'
+                            const noAssignHint = asgList.querySelector('.no-assign-hint');
+                            const currentBadges = asgList.querySelectorAll('.badge-assigned-item');
+                            if (currentBadges.length > 0 && noAssignHint) {
+                                noAssignHint.style.display = 'none';
+                            } else if (currentBadges.length === 0 && noAssignHint) {
+                                noAssignHint.style.display = 'inline';
+                            }
+
+                            // Cập nhật số lượng môn
+                            const countBadge = document.getElementById('count-badge-' + classId);
+                            if (countBadge) {
+                                countBadge.textContent = currentBadges.length + ' môn đã phân công';
+                            }
+                        }
+
+                        // Cập nhật lại status pill nếu đang chọn môn này
+                        updateSubjectStatusOnClassCards();
+
+                        setTimeout(() => {
+                            this.style.borderColor = '';
+                            this.style.boxShadow = '';
+                        }, 1800);
+                    } else {
+                        this.style.borderColor = '#ef4444';
+                        this.style.boxShadow = '0 0 6px rgba(239, 68, 68, 0.5)';
+                        showToast(data.message || 'Lỗi khi lưu phân công!', 'error');
+                    }
+                })
+                .catch(err => {
+                    this.style.borderColor = '#ef4444';
+                    showToast('Lỗi kết nối máy chủ: ' + err, 'error');
+                });
+            });
+        });
     }());
 </script>
 </body>

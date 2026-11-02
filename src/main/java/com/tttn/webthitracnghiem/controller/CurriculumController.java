@@ -113,7 +113,10 @@ public class CurriculumController {
         model.addAttribute("gradeId", grade == null ? null : grade.getId());
         model.addAttribute("subjectClasses", subjectClasses);
         model.addAttribute("subjectId", selected == null ? null : selected.getSubject().getId());
+        boolean schoolAdmin = isSchoolAdmin();
         model.addAttribute("isAdmin", admin);
+        model.addAttribute("isSchoolAdmin", schoolAdmin);
+        model.addAttribute("canDeleteCurriculum", admin || schoolAdmin);
         model.addAttribute("schools", admin ? schoolRepository.findAllByActiveTrueOrderByNameAsc() : List.of());
         model.addAttribute("schoolId", targetSchoolId);
         School targetSchool = targetSchoolId == null ? null : schoolRepository.findById(targetSchoolId).orElse(null);

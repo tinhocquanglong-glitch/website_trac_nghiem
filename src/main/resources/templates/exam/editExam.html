@@ -289,6 +289,170 @@
                                                id="author">
                                     </div>
                                 </div>
+                                <!-- Hidden schoolId and initialTargetClassId -->
+                                <input type="hidden" id="schoolId"
+                                       th:value="${currentUser != null and currentUser.school != null ? currentUser.school.id : 0}">
+                                <input type="hidden" id="initialTargetClassId"
+                                       th:value="${exam.targetClass != null ? exam.targetClass.id : ''}">
+
+                                <!-- Phạm vi giao đề (TARGET TYPE) -->
+                                <div class="form-group row">
+                                    <label class="col-sm-3 col-form-label">Phạm vi giao đề</label>
+                                    <div class="col-sm-8 pt-2">
+                                        <!-- Toàn quốc: chỉ Admin -->
+                                        <div class="form-check form-check-inline" th:if="${isAdminOrSchoolAdmin == true}">
+                                            <input class="form-check-input" type="radio" name="targetTypeRadio" id="ttPublic" value="PUBLIC"
+                                                   th:checked="${exam.targetType == null or exam.targetType == 'PUBLIC'}"
+                                                   th:disabled="${exam.turn != null and exam.turn > 0}"
+                                                   onchange="handleTargetTypeChange()">
+                                            <label class="form-check-label text-success" for="ttPublic"><i class="fa fa-globe"></i> Toàn quốc</label>
+                                        </div>
+                                        <!-- Toàn trường: chỉ Admin / School Admin -->
+                                        <div class="form-check form-check-inline" th:if="${isAdminOrSchoolAdmin == true}">
+                                            <input class="form-check-input" type="radio" name="targetTypeRadio" id="ttSchool" value="SCHOOL"
+                                                   th:checked="${exam.targetType == 'SCHOOL'}"
+                                                   th:disabled="${exam.turn != null and exam.turn > 0}"
+                                                   onchange="handleTargetTypeChange()">
+                                            <label class="form-check-label text-info" for="ttSchool"><i class="fa fa-university"></i> Toàn trường</label>
+                                        </div>
+                                        <!-- Theo khối: Admin hoặc Giáo viên -->
+                                        <div class="form-check form-check-inline">
+                                            <input class="form-check-input" type="radio" name="targetTypeRadio" id="ttGrade" value="GRADE"
+                                                   th:checked="${exam.targetType == 'GRADE' or (isAdminOrSchoolAdmin != true and exam.targetType != 'CLASS')}"
+                                                   th:disabled="${exam.turn != null and exam.turn > 0}"
+                                                   onchange="handleTargetTypeChange()">
+                                            <label class="form-check-label text-warning" for="ttGrade"><i class="fa fa-users"></i> Theo khối</label>
+                                        </div>
+                                        <!-- Theo lớp: Phổ biến nhất cho Giáo viên bộ môn / GVCN -->
+                                        <div class="form-check form-check-inline">
+                                            <input class="form-check-input" type="radio" name="targetTypeRadio" id="ttClass" value="CLASS"
+                                                   th:checked="${exam.targetType == 'CLASS'}"
+                                                   th:disabled="${exam.turn != null and exam.turn > 0}"
+                                                   onchange="handleTargetTypeChange()">
+                                            <label class="form-check-label text-danger" for="ttClass"><i class="fa fa-home"></i> Theo lớp được phụ trách</label>
+                                        </div>
+                                        <small class="text-danger font-weight-bold d-block mt-1" th:if="${exam.turn != null and exam.turn > 0}">
+                                            <i class="fa fa-lock mr-1"></i>Đề thi đã có học sinh nộp bài ([[${exam.turn}]] lượt thi). Không thể thay đổi phạm vi hay lớp giao bài!
+                                        </small>
+                                    </div>
+                                </div>
+
+                                <!-- Chọn khối -->
+                                <div class="form-group row" id="gradeRow" style="display:none;">
+                                    <label class="col-sm-3 col-form-label">Khối</label>
+                                    <div class="col-sm-8">
+                                        <select id="targetGradeSelect" class="form-control" style="max-width:220px;"
+                                                th:disabled="${exam.turn != null and exam.turn > 0}">
+                                            <option value="">-- Chọn Khối --</option>
+                                            <optgroup label="Tiểu học (Cấp 1)" th:if="${currentUser == null or currentUser.schoolLevel == null or currentUser.schoolLevel == 1}">
+                                                <option value="1" th:selected="${exam.targetGrade == 1}">Khối 1</option>
+                                                <option value="2" th:selected="${exam.targetGrade == 2}">Khối 2</option>
+                                                <option value="3" th:selected="${exam.targetGrade == 3}">Khối 3</option>
+                                                <option value="4" th:selected="${exam.targetGrade == 4}">Khối 4</option>
+                                                <option value="5" th:selected="${exam.targetGrade == 5}">Khối 5</option>
+                                            </optgroup>
+                                            <optgroup label="THCS (Cấp 2)" th:if="${currentUser == null or currentUser.schoolLevel == null or currentUser.schoolLevel == 2}">
+                                                <option value="6" th:selected="${exam.targetGrade == 6}">Khối 6</option>
+                                                <option value="7" th:selected="${exam.targetGrade == 7}">Khối 7</option>
+                                                <option value="8" th:selected="${exam.targetGrade == 8}">Khối 8</option>
+                                                <option value="9" th:selected="${exam.targetGrade == 9}">Khối 9</option>
+                                            </optgroup>
+                                            <optgroup label="THPT (Cấp 3)" th:if="${currentUser == null or currentUser.schoolLevel == null or currentUser.schoolLevel == 3}">
+                                                <option value="10" th:selected="${exam.targetGrade == 10}">Khối 10</option>
+                                                <option value="11" th:selected="${exam.targetGrade == 11}">Khối 11</option>
+                                                <option value="12" th:selected="${exam.targetGrade == 12}">Khối 12</option>
+                                            </optgroup>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <!-- Chọn lớp theo dõi -->
+                                <div class="form-group row" id="classRow" style="display:none;">
+                                    <label class="col-sm-3 col-form-label">Lớp cụ thể</label>
+                                    <div class="col-sm-8">
+                                        <select id="targetClassSelect" class="form-control" style="max-width:280px;"
+                                                th:disabled="${exam.turn != null and exam.turn > 0}">
+                                            <option value="">-- Chọn Lớp --</option>
+                                        </select>
+                                        <small class="text-muted" id="classLoadStatus"></small>
+                                    </div>
+                                </div>
+
+                                <!-- Thời gian bắt đầu / kết thúc thi -->
+                                <div class="form-group row">
+                                    <label class="col-sm-3 col-form-label">Thời gian bắt đầu thi</label>
+                                    <div class="col-sm-8">
+                                        <input type="datetime-local" id="startTimeInput" class="form-control" style="max-width:260px;"
+                                               th:value="${exam.startTime != null ? #dates.format(exam.startTime, 'yyyy-MM-dd''T''HH:mm') : ''}">
+                                        <small class="text-muted">Để trống = không giới hạn</small>
+                                    </div>
+                                </div>
+                                <div class="form-group row">
+                                    <label class="col-sm-3 col-form-label">Thời gian kết thúc thi</label>
+                                    <div class="col-sm-8">
+                                        <input type="datetime-local" id="endTimeInput" class="form-control" style="max-width:260px;"
+                                               th:value="${exam.endTime != null ? #dates.format(exam.endTime, 'yyyy-MM-dd''T''HH:mm') : ''}">
+                                        <small class="text-muted">Để trống = không giới hạn</small>
+                                    </div>
+                                </div>
+
+                                <!-- Loại điểm (sổ theo dõi) -->
+                                <div class="form-group row">
+                                    <label class="col-sm-3 col-form-label">Loại điểm (sổ theo dõi)</label>
+                                    <div class="col-sm-8 pt-2">
+                                        <div class="form-check form-check-inline">
+                                            <input class="form-check-input" type="radio" name="scoreTypeRadio" id="stNone" value=""
+                                                   th:checked="${exam.scoreType == null or exam.scoreType == ''}">
+                                            <label class="form-check-label" for="stNone">Không tự động ghi điểm</label>
+                                        </div>
+                                        <div class="form-check form-check-inline">
+                                            <input class="form-check-input" type="radio" name="scoreTypeRadio" id="stReg1" value="REGULAR_1"
+                                                   th:checked="${exam.scoreType == 'REGULAR_1'}">
+                                            <label class="form-check-label text-primary" for="stReg1">ĐGTX 1</label>
+                                        </div>
+                                        <div class="form-check form-check-inline">
+                                            <input class="form-check-input" type="radio" name="scoreTypeRadio" id="stReg2" value="REGULAR_2"
+                                                   th:checked="${exam.scoreType == 'REGULAR_2'}">
+                                            <label class="form-check-label text-primary" for="stReg2">ĐGTX 2</label>
+                                        </div>
+                                        <div class="form-check form-check-inline">
+                                            <input class="form-check-input" type="radio" name="scoreTypeRadio" id="stMid" value="MIDTERM"
+                                                   th:checked="${exam.scoreType == 'MIDTERM'}">
+                                            <label class="form-check-label text-warning" for="stMid">Giữa kỳ (ĐGK)</label>
+                                        </div>
+                                        <div class="form-check form-check-inline">
+                                            <input class="form-check-input" type="radio" name="scoreTypeRadio" id="stFinal" value="FINAL"
+                                                   th:checked="${exam.scoreType == 'FINAL'}">
+                                            <label class="form-check-label text-danger" for="stFinal">Cuối kỳ (ĐCK)</label>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="form-group row align-items-center">
+                                    <label class="col-sm-3 col-form-label">Tháng ghi điểm</label>
+                                    <div class="col-sm-8">
+                                        <select id="gradeMonth" class="form-control" style="max-width:220px;">
+                                            <option value="">-- Chọn tháng --</option>
+                                            <option th:each="month : ${#numbers.sequence(1, 12)}"
+                                                    th:value="${month}" th:text="'Tháng ' + ${month}"
+                                                    th:selected="${exam.gradeMonth != null and exam.gradeMonth == month}"></option>
+                                        </select>
+                                        <small class="text-muted">Chỉ dùng khi chọn loại điểm cho đề thi thật.</small>
+                                    </div>
+                                </div>
+                                <div class="form-group row align-items-center">
+                                    <label class="col-sm-3 col-form-label">Hình thức</label>
+                                    <div class="col-sm-8">
+                                        <div class="custom-control custom-switch">
+                                            <input type="checkbox" class="custom-control-input" id="practiceExam"
+                                                   th:checked="${exam.practice != null and exam.practice}">
+                                            <label class="custom-control-label text-primary" for="practiceExam">
+                                                <i class="fa fa-flask mr-1"></i>Đề thi thử công khai
+                                            </label>
+                                        </div>
+                                        <small class="text-muted">Học sinh mọi trường và mọi khối đều có thể làm; không ghi điểm.</small>
+                                    </div>
+                                </div>
+
                                 <button type="button" class="btn btn-primary" id="saveBtn"
                                         onclick="displayFormQuestion()">Sửa câu hỏi
                                 </button>
@@ -299,10 +463,11 @@
                             <div style="text-align: center;padding: 15px 0px;">
                                 <select id="sub-question" class="btn dropdown-toggle" data-toggle="dropdown"
                                         style="background-color: #14c4ff" onchange="getSubClass()">
-                                    <option value="" selected>--Chọn môn--</option>
+                                    <option value="">--Chọn môn--</option>
                                     <th:block class="dropdown-menu" th:each="sub : ${subjects}">
                                         <option class="dropdown-item" th:value="${sub.id}"
-                                                th:text="${sub.name}"></option>
+                                                th:text="${sub.name}"
+                                                th:selected="${exam.lesson != null && exam.lesson.chapter != null && exam.lesson.chapter.subjectClasses != null && exam.lesson.chapter.subjectClasses.subject != null && sub.id == exam.lesson.chapter.subjectClasses.subject.id}"></option>
                                     </th:block>
                                 </select>
                                 <select id="sub-class" class="btn dropdown-toggle" data-toggle="dropdown"
@@ -310,8 +475,8 @@
                                     <option value="" id="sub-default">--Chọn lớp--</option>
                                     <th:block th:each="classOJ : ${classes}">
                                         <option class="dropdown-item" th:value="${classOJ.id}"
-                                                th:text="${classOJ.nameClass}"
-                                                th:selected="${classOJ.id == exam.lesson.chapter.subjectClasses.subject.id}"></option>
+                                                th:text="${classOJ.displayName != null ? classOJ.displayName : classOJ.nameClass}"
+                                                th:selected="${exam.lesson != null && exam.lesson.chapter != null && exam.lesson.chapter.subjectClasses != null && exam.lesson.chapter.subjectClasses.classes != null && classOJ.id == exam.lesson.chapter.subjectClasses.classes.id}"></option>
                                     </th:block>
                                 </select>
                                 <select id="sub-chapter" class="btn dropdown-toggle" data-toggle="dropdown"
@@ -351,13 +516,18 @@
                                 </thead>
                                 <tbody>
 
-                                <tr th:each="question ,i: ${questions}">
+                                <tr th:each="question ,i: ${questions}"
+                                    th:data-subject-id="${question.effectiveSubject != null ? question.effectiveSubject.id : ''}"
+                                    th:data-class-id="${question.effectiveClasses != null ? question.effectiveClasses.id : ''}"
+                                    th:data-chapter-id="${question.effectiveChapterId != null ? question.effectiveChapterId : ''}"
+                                    th:data-lesson-id="${question.effectiveLessonId != null ? question.effectiveLessonId : ''}"
+                                    th:data-ques-id="${question.quesId}">
                                     <td th:text="${i.count}"></td>
                                     <td th:utext="${question.title}"></td>
-                                    <td th:text="${question.lessonPlanLesson != null && question.lessonPlanLesson.chapter.lessonPlan.subject != null ? question.lessonPlanLesson.chapter.lessonPlan.subject.name : (question.lesson != null && question.lesson.chapter.subjectClasses.subject != null ? question.lesson.chapter.subjectClasses.subject.name : '')}"></td>
-                                    <td th:text="${question.lessonPlanLesson != null && question.lessonPlanLesson.chapter.lessonPlan.grade != null ? question.lessonPlanLesson.chapter.lessonPlan.grade.displayName : (question.lesson != null && question.lesson.chapter.subjectClasses.classes != null ? question.lesson.chapter.subjectClasses.classes.displayName : '')}"></td>
-                                    <td th:text="${question.lessonPlanLesson != null ? question.lessonPlanLesson.name : (question.lesson != null ? question.lesson.nameLesson : '')}"></td>
-                                    <td style="display:none;" th:text="${question.lessonPlanLesson != null ? question.lessonPlanLesson.chapter.id : (question.lesson != null ? question.lesson.chapter.id : '')}"></td>
+                                    <td th:text="${question.effectiveSubjectName}"></td>
+                                    <td th:text="${question.effectiveClasses != null ? question.effectiveClassesDisplayName : 'Áp dụng chung'}"></td>
+                                    <td th:text="${question.effectiveLessonName != '' ? question.effectiveLessonName : 'Ngân hàng câu hỏi'}"></td>
+                                    <td style="display:none;" th:text="${question.effectiveChapterId != null ? question.effectiveChapterId : ''}"></td>
                                     <td th:text="${question.optionA}"></td>
                                     <td th:text="${question.optionB}"></td>
                                     <td th:text="${question.optionC}"></td>
@@ -365,9 +535,10 @@
                                     <td th:text="${question.ans}"></td>
                                     <td class="text-center">
                                         <div class="justify-content-center">
-                                            <input type="checkbox" name="A" class="check"
-                                                   th:value="${question.quesId}" th:field="*{questions}">
-                                            <label class="form-check-label" th:value="${question.quesId}"></label>
+                                            <input type="checkbox" name="questions" class="check question-selection"
+                                                   th:value="${question.quesId}"
+                                                   th:checked="${selectedQuestionIds != null ? selectedQuestionIds.contains(question.quesId) : (exam.questions != null && #lists.contains(exam.questions.![quesId], question.quesId))}">
+                                            <label class="form-check-label" th:text="${question.quesId}"></label>
                                             <div th:if="${#fields.hasErrors('questions')}" th:errors="*{questions}"
                                                  style="color: red"></div>
                                         </div>
@@ -378,11 +549,12 @@
                             </div>
                             <div class="text-center">
                                 <button type="button" id="saveExam" class="btn m-2" style="background-color: #3bceff">
-                                    Cập
-                                    nhập
+                                    Cập nhật đề thi
                                 </button>
-                                <a href="/exam/list" class="btn btn-secondary m-2"
-                                   style="background-color: #3bceff">Hủy</a>
+                                <button type="button" onclick="displayFormExam()" class="btn btn-outline-info m-2">
+                                    Quay lại thông tin đề
+                                </button>
+                                <a href="/exam/list" class="btn btn-secondary m-2">Hủy</a>
                             </div>
 
                         </div>
@@ -483,12 +655,59 @@
         }
     });
 
-    $('#sub-question').on('change', function () {
-        if (this.value === '') {
-            table.search("").draw();
-        } else {
-            table.columns(2).search($("#sub-question option:selected").text()).draw();
+    $.fn.dataTable.ext.search.push(function (settings, data, dataIndex) {
+        if (settings.nTable.id !== 'questForm') {
+            return true;
         }
+        var row = settings.aoData && settings.aoData[dataIndex] ? settings.aoData[dataIndex].nTr : null;
+        if (!row) return true;
+
+        var selSub = $('#sub-question').val();
+        var selClass = $('#sub-class').val();
+        var selChap = $('#sub-chapter').val();
+        var selLesson = $('#sub-lesson').val();
+
+        var rowSub = row.getAttribute('data-subject-id');
+        var rowClass = row.getAttribute('data-class-id');
+        var rowChap = row.getAttribute('data-chapter-id');
+        var rowLesson = row.getAttribute('data-lesson-id');
+        var checkbox = row.querySelector('input[type="checkbox"]');
+        var isChecked = checkbox ? checkbox.checked : false;
+
+        // If the question is currently selected/checked in the exam, always keep it visible
+        if (isChecked) {
+            return true;
+        }
+
+        // 1. Filter by Subject
+        if (selSub && selSub !== '') {
+            if (!rowSub || String(rowSub) !== String(selSub)) {
+                return false;
+            }
+        }
+
+        // 2. Filter by Class / Grade
+        if (selClass && selClass !== '') {
+            if (rowClass && rowClass !== '' && String(rowClass) !== String(selClass)) {
+                return false;
+            }
+        }
+
+        // 3. Filter by Chapter
+        if (selChap && selChap !== '') {
+            if (!rowChap || String(rowChap) !== String(selChap)) {
+                return false;
+            }
+        }
+
+        // 4. Filter by Lesson
+        if (selLesson && selLesson !== '') {
+            if (!rowLesson || String(rowLesson) !== String(selLesson)) {
+                return false;
+            }
+        }
+
+        return true;
     });
 
     function a() {
@@ -498,55 +717,40 @@
     function displayFormExam() {
         document.getElementById("wrapFormExam").style.display = "block";
         document.getElementById("wrapFormQuestion").style.display = "none";
+        document.getElementById("de").innerText = "Sửa đề thi";
     }
 
     displayFormExam();
+
     $('#sub-question').on('change', function () {
-        if (this.value === '') {
-            table.columns(2).search("").draw();
-        } else {
-            table.columns(2).search($("#sub-question option:selected").text()).draw();
-        }
-        table.columns(3).search("").draw();
-        table.columns(5).search("").draw();
-        table.columns(4).search("").draw();
+        getSubClass();
+        table.draw();
     });
     $('#sub-class').on('change', function () {
-        if (this.value === '') {
-            $("#random").css("display", "none");
-            table.columns(3).search("").draw();
-        } else {
-            $("#random").css("display", "initial");
-            table.columns(3).search($("#sub-class option:selected").text()).draw();
-        }
-        table.columns(5).search("").draw();
-        table.columns(4).search("").draw();
+        getSubChapter();
+        table.draw();
     });
     $('#sub-chapter').on('change', function () {
-        if (this.value === '') {
-            getSubChapter();
-            table.columns(5).search("").draw();
-        } else {
-            table.columns(5).search($("#sub-chapter option:selected").val()).draw();
-        }
-        table.columns(4).search("").draw();
+        getSubLesson();
+        table.draw();
     });
     $('#sub-lesson').on('change', function () {
-        if (this.value === '') {
-            getSubLesson();
-            table.columns(4).search("").draw();
-        } else {
-            table.columns(4).search($("#sub-lesson option:selected").text()).draw();
-        }
+        table.draw();
     });
 
     function displayFormQuestion() {
-        document.getElementById("sub-question").value = $("#subject").val();
-        table.columns(2).search($("#sub-question option:selected").text()).draw()
-        table.columns(3).search($("#sub-class option:selected").text()).draw();
+        var examSubId = $("#subject").val();
+        if (examSubId) {
+            $("#sub-question").val(examSubId);
+        }
+        var examClassId = $("#class").val();
+        if (examClassId) {
+            $("#sub-class").val(examClassId);
+        }
         document.getElementById("de").innerText = "Bước 2: Sửa câu hỏi đề thi!";
         document.getElementById("wrapFormExam").style.display = "none";
         document.getElementById("wrapFormQuestion").style.display = "block";
+        table.draw();
         getSubChapter();
     }
 
@@ -600,6 +804,25 @@
         exam.append("users", users);
         exam.append("view", view);
         exam.append("turn", turn);
+
+        var targetTypeVal = $("input[name=targetTypeRadio]:checked").val() || "PUBLIC";
+        var targetGradeVal = $("#targetGradeSelect").val();
+        var targetClassIdVal = $("#targetClassSelect").val();
+        var scoreTypeVal = $("input[name=scoreTypeRadio]:checked").val() || "";
+        var gradeMonthVal = $("#gradeMonth").val();
+        var startTimeVal = $("#startTimeInput").val() || "";
+        var endTimeVal = $("#endTimeInput").val() || "";
+        var practiceVal = $("#practiceExam").is(":checked");
+
+        exam.append("isPublic", targetTypeVal === 'PUBLIC');
+        exam.append("targetType", targetTypeVal);
+        if (targetGradeVal) exam.append("targetGrade", targetGradeVal);
+        if (targetClassIdVal) exam.append("targetClassId", targetClassIdVal);
+        if (scoreTypeVal) exam.append("scoreType", scoreTypeVal);
+        if (gradeMonthVal) exam.append("gradeMonth", gradeMonthVal);
+        if (startTimeVal) exam.append("startTimeStr", startTimeVal);
+        if (endTimeVal) exam.append("endTimeStr", endTimeVal);
+        exam.append("practice", practiceVal);
         $.ajax({
             type: 'POST',
             url: '/api/exam',
@@ -610,6 +833,8 @@
             contentType: false,
             error: function (error) {
                 console.log(error);
+                var msg = (error && error.responseText) ? error.responseText : 'Có lỗi xảy ra khi lưu đề thi!';
+                alert(msg);
             },
             success: function () {
                 window.location.replace('/exam/list?update=' + true);
@@ -766,9 +991,16 @@
         $('#sub-class').find('option:not(:first)').remove();
         $("#sub-chapter").find('option:not(:first)').remove();
         $("#sub-lesson").find('option:not(:first)').remove();
-        document.getElementById("default").selected = true;
-        document.getElementById("sub-chapter-default").selected = true;
-        document.getElementById("sub-lesson-default").selected = true;
+        var subDef = document.getElementById("sub-default");
+        if (subDef) subDef.selected = true;
+        var chapDef = document.getElementById("sub-chapter-default");
+        if (chapDef) chapDef.selected = true;
+        var lesDef = document.getElementById("sub-lesson-default");
+        if (lesDef) lesDef.selected = true;
+        if (!subId) {
+            table.draw();
+            return;
+        }
         $.ajax({
             type: 'GET',
             url: '/api/class/' + subId,
@@ -783,11 +1015,12 @@
                 for (let i = 0; i < response.length; i++) {
                     var x = document.getElementById("sub-class");
                     var option = document.createElement("option");
-                    option.text = response[i].nameClass;
+                    option.text = response[i].displayName || response[i].nameClass;
                     option.value = response[i].id;
                     option.setAttribute("class", "dropdown-item");
                     x.add(option);
                 }
+                table.draw();
             }
         });
     }
@@ -797,8 +1030,14 @@
         var classId = $("#sub-class").val();
         $('#sub-chapter').find('option:not(:first)').remove();
         $('#sub-lesson').find('option:not(:first)').remove();
-        document.getElementById("sub-chapter-default").selected = true;
-        document.getElementById("sub-lesson-default").selected = true;
+        var chapDef = document.getElementById("sub-chapter-default");
+        if (chapDef) chapDef.selected = true;
+        var lesDef = document.getElementById("sub-lesson-default");
+        if (lesDef) lesDef.selected = true;
+        if (!subId || !classId) {
+            table.draw();
+            return;
+        }
         $.ajax({
             type: 'GET',
             url: '/api/chapter/' + subId + '/' + classId,
@@ -814,18 +1053,18 @@
                 var x = document.getElementById("sub-chapter");
                 for (let i = 0; i < response.length; i++) {
                     var option = document.createElement("option");
-                    option.text = 'Chủ đề ' + (i + 1);
+                    option.text = response[i].chapterName || ('Chủ đề ' + (i + 1));
                     option.value = response[i].id;
                     x.add(option);
-                    // response[i].lessons.sort(function (it1, it2) {
-                    //     let a = it1.serial;
-                    //     let b = it2.serial;
-                    //     return a === b ? 0 : a > b ? 1 : -1;
-                    // });
-                    for (let j = 0; j < response[i].lessons.length; j++) {
-                        questions = questions.concat(response[i].lessons[j].questions);
+                    if (response[i].lessons) {
+                        for (let j = 0; j < response[i].lessons.length; j++) {
+                            if (response[i].lessons[j].questions) {
+                                questions = questions.concat(response[i].lessons[j].questions);
+                            }
+                        }
                     }
                 }
+                table.draw();
                 customQuestion();
             }
         });
@@ -834,7 +1073,12 @@
     function getSubLesson() {
         var chapId = $("#sub-chapter").val();
         $('#sub-lesson').find('option:not(:first)').remove();
-        document.getElementById("sub-lesson-default").selected = true;
+        var lesDef = document.getElementById("sub-lesson-default");
+        if (lesDef) lesDef.selected = true;
+        if (!chapId) {
+            table.draw();
+            return;
+        }
         $.ajax({
             type: 'GET',
             url: '/api/lesson/' + chapId,
@@ -853,8 +1097,11 @@
                     option.text = response[i].nameLesson;
                     option.value = response[i].id;
                     x.add(option);
-                    questions = questions.concat(response[i].questions);
+                    if (response[i].questions) {
+                        questions = questions.concat(response[i].questions);
+                    }
                 }
+                table.draw();
                 customQuestion();
             }
         });
@@ -870,6 +1117,7 @@
         if (id === '') {
             getSubLesson();
         } else {
+            table.draw();
             $.ajax({
                 type: 'GET',
                 url: '/api/question/' + id,
@@ -1001,6 +1249,80 @@
             data[i].checked = false;
         }
     }
+
+    function handleTargetTypeChange() {
+        var tt = $("input[name=targetTypeRadio]:checked").val();
+        $("#gradeRow").toggle(tt === 'GRADE' || $("#practiceExam").is(":checked"));
+        $("#classRow").toggle(tt === 'CLASS');
+        if (tt === 'CLASS' && $("#targetClassSelect option").length <= 1) {
+            loadTrackingClasses();
+        }
+    }
+
+    $("#practiceExam").on("change", function () {
+        if (this.checked) {
+            $("#ttPublic").prop("checked", true);
+            $("#gradeRow").show();
+            $("#classRow").hide();
+        } else {
+            handleTargetTypeChange();
+        }
+        updateGradeMonth();
+    });
+
+    function updateGradeMonth() {
+        var hasScoreType = $("input[name=scoreTypeRadio]:checked").val() !== "";
+        $("#gradeMonth").prop("disabled", !hasScoreType || $("#practiceExam").is(":checked"));
+    }
+
+    $("input[name=scoreTypeRadio]").on("change", updateGradeMonth);
+
+    function loadTrackingClasses(callback) {
+        $("#classLoadStatus").text("Đang tải danh sách lớp...");
+        $.ajax({
+            url: '/api/tracking-classes',
+            type: 'GET',
+            success: function(data) {
+                var sel = $("#targetClassSelect");
+                sel.find('option:not(:first)').remove();
+                if (data && data.length > 0) {
+                    $.each(data, function(i, cls) {
+                        sel.append($('<option>').val(cls.id).text(cls.className + ' - ' + cls.schoolYear + (cls.grade ? ' (Khối ' + cls.grade + ')' : '')));
+                    });
+                    var initClassId = $("#initialTargetClassId").val();
+                    if (initClassId) {
+                        sel.val(initClassId);
+                    }
+                    var turn = parseInt($("#turn-exam").val()) || 0;
+                    if (turn > 0) {
+                        sel.prop("disabled", true);
+                    }
+                    $("#classLoadStatus").text("Đã tải " + data.length + " lớp");
+                } else {
+                    $("#classLoadStatus").text("Chưa có lớp nào");
+                }
+                if (callback) callback();
+            },
+            error: function() {
+                $("#classLoadStatus").text("Không thể tải danh sách lớp");
+            }
+        });
+    }
+
+    $(document).ready(function() {
+        handleTargetTypeChange();
+        updateGradeMonth();
+        var tt = $("input[name=targetTypeRadio]:checked").val();
+        if (tt === 'CLASS') {
+            loadTrackingClasses();
+        }
+        var turn = parseInt($("#turn-exam").val()) || 0;
+        if (turn > 0) {
+            $("input[name=targetTypeRadio]").prop("disabled", true);
+            $("#targetGradeSelect").prop("disabled", true);
+            $("#targetClassSelect").prop("disabled", true);
+        }
+    });
 </script>
 </body>
 </html>

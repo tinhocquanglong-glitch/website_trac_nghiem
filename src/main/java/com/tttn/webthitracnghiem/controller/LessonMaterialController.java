@@ -102,12 +102,16 @@ public class LessonMaterialController {
     @ResponseBody
     public ResponseEntity<?> getMaterials(@PathVariable int lessonId) {
         User user = currentUser();
+        boolean admin = isAdmin();
         List<LessonMaterial> materials = lessonMaterialService.getMaterialsForLesson(lessonId);
         List<String> assignedClasses = user != null
                 ? lessonMaterialService.getAssignedClassNamesForTeacher(lessonId, user.getId())
                 : List.of();
 
-        List<Map<String, Object>> list = new ArrayList<>();
+        List<Map<String, Object>> allList = new ArrayList<>();
+        List<Map<String, Object>> myList = new ArrayList<>();
+        List<Map<String, Object>> sharedList = new ArrayList<>();
+
         for (LessonMaterial mat : materials) {
             Map<String, Object> map = new HashMap<>();
             map.put("id", mat.getId());
@@ -120,15 +124,30 @@ public class LessonMaterialController {
             map.put("teacherId", mat.getTeacher() != null ? mat.getTeacher().getId() : "");
             map.put("teacherName", mat.getTeacher() != null ? mat.getTeacher().getFullName() : "");
             map.put("uploadDate", mat.getUploadDate() != null ? mat.getUploadDate().toString() : "");
-            map.put("canDelete", isAdmin() || (user != null && mat.getTeacher() != null && user.getId().equals(mat.getTeacher().getId())));
-            list.add(map);
+
+            boolean isMine = (user != null && mat.getTeacher() != null && user.getId().equals(mat.getTeacher().getId()));
+            boolean canDelete = admin || isMine;
+            map.put("isMine", isMine);
+            map.put("canDelete", canDelete);
+
+            allList.add(map);
+            if (isMine) {
+                myList.add(map);
+            } else {
+                sharedList.add(map);
+            }
         }
 
-        return ResponseEntity.ok(Map.of(
-                "materials", list,
-                "assignedClasses", assignedClasses,
-                "currentUserId", user != null ? user.getId() : ""
-        ));
+        Map<String, Object> response = new HashMap<>();
+        response.put("materials", allList);
+        response.put("myMaterials", myList);
+        response.put("sharedMaterials", sharedList);
+        response.put("assignedClasses", assignedClasses);
+        response.put("currentUserId", user != null ? user.getId() : "");
+        response.put("currentUserName", user != null ? user.getFullName() : "");
+        response.put("isAdmin", admin);
+
+        return ResponseEntity.ok(response);
     }
 
     @PostMapping("/curriculum/lessons/materials/{materialId}/delete")

@@ -38,7 +38,7 @@
                     <input type="hidden" name="view" th:value="*{view}">
                     <input type="hidden" name="turn" th:value="*{turn}">
                     <input type="hidden" name="lessonPlanLessonId"
-                           th:value="${exam.lessonPlanLesson.id}">
+                           th:if="${exam.lessonPlanLesson != null}" th:value="${exam.lessonPlanLesson.id}">
                     <input type="hidden" name="school" th:if="${exam.school != null}"
                            th:value="${exam.school.id}">
                     <input type="hidden" name="targetClassId" th:if="${exam.targetClass != null}"
@@ -76,7 +76,7 @@
                                 </div>
                                 <div class="form-group col-md-3">
                                     <label for="targetType">Pham vi giao de</label>
-                                    <select id="targetType" name="targetType" class="form-control">
+                                    <select id="targetType" name="targetType" class="form-control" th:disabled="${exam.turn != null and exam.turn > 0}">
                                         <option value="PUBLIC" th:selected="${exam.targetType == 'PUBLIC'}">Cong khai</option>
                                         <option value="GRADE" th:selected="${exam.targetType == 'GRADE'}">Theo khoi</option>
                                         <option value="CLASS" th:selected="${exam.targetType == 'CLASS'}">Theo lop</option>
@@ -84,7 +84,7 @@
                                 </div>
                                 <div class="form-group col-md-3">
                                     <label for="targetGrade">Khoi</label>
-                                    <input id="targetGrade" name="targetGrade" type="number" min="1" max="12"
+                                    <input id="targetGrade" name="targetGrade" type="number" th:disabled="${exam.turn != null and exam.turn > 0}" min="1" max="12"
                                            class="form-control" th:value="*{targetGrade}">
                                 </div>
                                 <div class="form-group col-md-3">
@@ -97,6 +97,18 @@
                                         <option value="FINAL" th:selected="${exam.scoreType == 'FINAL'}">Cuoi ky</option>
                                     </select>
                                 </div>
+                                <div class="form-group col-md-3">
+                                    <label for="gradeMonth">Thang ghi diem</label>
+                                    <select id="gradeMonth" name="gradeMonth" class="form-control">
+                                        <option value="">-- Khong chon --</option>
+                                        <option th:each="month : ${#numbers.sequence(1, 12)}"
+                                                th:value="${month}" th:text="'Thang ' + ${month}"
+                                                th:selected="${exam.gradeMonth != null and exam.gradeMonth == month}"></option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div th:if="${exam.turn != null and exam.turn > 0}" class="alert alert-warning py-1 small">
+                                <i class="fa fa-lock mr-1"></i>De thi da co hoc sinh lam bai ([[${exam.turn}]] luot thi). Khong the thay doi pham vi giao de!
                             </div>
                             <div class="form-check">
                                 <input id="practice" name="practice" class="form-check-input" type="checkbox"
@@ -106,7 +118,7 @@
                         </div>
                     </div>
 
-                    <div class="card mb-3 lesson-context">
+                    <div class="card mb-3 lesson-context" th:if="${exam.lessonPlanLesson != null}">
                         <div class="card-body">
                             <div class="small text-uppercase text-muted">Giao an dang su dung</div>
                             <h4 class="mb-2" th:text="${exam.lessonPlanLesson.chapter.lessonPlan.name}"></h4>

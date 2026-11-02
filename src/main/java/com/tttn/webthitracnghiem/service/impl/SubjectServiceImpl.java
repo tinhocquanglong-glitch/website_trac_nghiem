@@ -114,7 +114,7 @@ public class SubjectServiceImpl implements ISubjectService {
         String realUrl = new File(".").getAbsolutePath().replace('\\', File.separatorChar).replace('/', File.separatorChar);
         if (subjectRequest.getImage() != null && subjectRequest.getImage().getOriginalFilename() != null
                 && !subjectRequest.getImage().getOriginalFilename().isEmpty()) {
-            if (oldUrl != null && !oldUrl.equals("/img/default.jpg")) {
+            if (oldUrl != null && !oldUrl.equals("/img/default.jpg") && !oldUrl.contains("default")) {
                 try {
                     String oldFileName = oldUrl.substring(oldUrl.lastIndexOf("/") + 1);
                     File file = new File(realUrl + File.separator + "src" + File.separator + "main" + File.separator + "resources" + File.separator + "static" + File.separator + "img" + File.separator + oldFileName);

@@ -149,6 +149,69 @@ class LessonMaterialServiceTest {
     }
 
     @Test
+    void getMaterialsForStudent_whenAssignedTeacherHasNoMaterials_returnsEmptyList_neverFallsBackToOtherTeacher() {
+        User assignedTeacher = new User();
+        assignedTeacher.setId("teacher_math_assigned");
+
+        StudentTrackingClass trackingClass = new StudentTrackingClass();
+        trackingClass.setId(1);
+        trackingClass.setClassName("10A1");
+
+        User student = new User();
+        student.setId("student1");
+        student.setTrackingClass(trackingClass);
+
+        Subject subject = new Subject();
+        subject.setId(10);
+        subject.setName("Toán");
+
+        SubjectClasses sc = new SubjectClasses();
+        sc.setSubject(subject);
+
+        Chapter chapter = new Chapter();
+        chapter.setSubjectClasses(sc);
+
+        Lesson lesson = new Lesson();
+        lesson.setId(5);
+        lesson.setChapter(chapter);
+
+        when(lessonRepository.findById(5)).thenReturn(Optional.of(lesson));
+
+        ClassSubjectAssignment assignment = new ClassSubjectAssignment();
+        assignment.setTeacher(assignedTeacher);
+        assignment.setSubject(subject);
+        assignment.setTrackingClass(trackingClass);
+
+        when(classSubjectAssignmentRepository.findByTrackingClassIdAndSubjectId(1, 10))
+                .thenReturn(Optional.of(assignment));
+
+        // GV của lớp chưa up tài liệu nào
+        when(lessonMaterialRepository.findByLessonIdAndTeacherIdActive(5, "teacher_math_assigned"))
+                .thenReturn(Collections.emptyList());
+
+        List<LessonMaterial> result = service.getMaterialsForStudent(5, student);
+
+        assertTrue(result.isEmpty(), "Khi GV bộ môn chưa tải bài giảng, học sinh phải nhận danh sách rỗng, không được lấy tài liệu GV khác");
+        verify(lessonMaterialRepository, never()).findByLessonIdActive(anyInt());
+    }
+
+    @Test
+    void getSharedMaterialsForTeacher_returnsColleagueMaterials() {
+        LessonMaterial matOfTeacherB = new LessonMaterial();
+        matOfTeacherB.setId(2);
+        matOfTeacherB.setTitle("Slide bài giảng của Thầy B");
+
+        when(lessonMaterialRepository.findByLessonIdAndTeacherIdNotActive(5, "teacher_A"))
+                .thenReturn(List.of(matOfTeacherB));
+
+        List<LessonMaterial> shared = service.getSharedMaterialsForTeacher(5, "teacher_A");
+
+        assertEquals(1, shared.size());
+        assertEquals("Slide bài giảng của Thầy B", shared.get(0).getTitle());
+        verify(lessonMaterialRepository).findByLessonIdAndTeacherIdNotActive(5, "teacher_A");
+    }
+
+    @Test
     void getAssignedClassNamesForTeacher_returnsClassList() {
         Subject subject = new Subject();
         subject.setId(10);

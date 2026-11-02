@@ -237,7 +237,7 @@ class StudentTrackingTemplateTest {
                 .contains("name=\"subjectId\" value=\"5\"")
                 .contains("Sổ chủ nhiệm", "Môn Toán")
                 .contains("/student-tracking/classes/1?semester=1&amp;month=11&amp;subjectId=5")
-                .doesNotContain("name=\"rows[0].attendanceStatus\" aria-label")
+                .contains("name=\"rows[0].attendanceStatus\" aria-label")
                 .doesNotContain("aria-label=\"Họ và tên\"");
     }
 

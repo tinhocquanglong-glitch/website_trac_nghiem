@@ -398,7 +398,7 @@
                                 <i class="fas fa-key mr-1"></i>Cấp lại MK
                             </button>
                             <button type="button" class="btn btn-outline-danger btn-sm" title="Xóa tài khoản"
-                                    th:onclick="|openDeleteUserModal('${teacher.id}', '${teacher.fullName}', '@{/school-admin/users(schoolId=${targetSchool != null ? targetSchool.id : \'\'}, activeTab=\'teacher\')}')|">
+                                    th:attr="data-user-id=${teacher.id},data-user-name=${teacher.fullName},data-return-url=@{/school-admin/users(schoolId=${targetSchool != null ? targetSchool.id : ''}, activeTab='teacher')}" onclick="openDeleteUserModal(this.getAttribute('data-user-id'), this.getAttribute('data-user-name'), this.getAttribute('data-return-url'))">
                                 <i class="fas fa-trash mr-1"></i>Xóa
                             </button>
                         </div>
@@ -530,7 +530,7 @@
                                                         </button>
                                                         <button type="button" class="btn btn-outline-danger btn-sm py-1 px-2 ml-1"
                                                                 title="Xóa tài khoản" style="font-size:.72rem;"
-                                                                th:onclick="|openDeleteUserModal('${student.id}', '${student.fullName}', '@{/school-admin/users(schoolId=${targetSchool != null ? targetSchool.id : \'\'}, activeTab=\'student\')}')|">
+                                                                th:attr="data-user-id=${student.id},data-user-name=${student.fullName},data-return-url=@{/school-admin/users(schoolId=${targetSchool != null ? targetSchool.id : ''}, activeTab='student')}" onclick="openDeleteUserModal(this.getAttribute('data-user-id'), this.getAttribute('data-user-name'), this.getAttribute('data-return-url'))">
                                                             <i class="fas fa-trash"></i>
                                                         </button>
                                                     </td>

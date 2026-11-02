@@ -10,6 +10,7 @@ import java.util.List;
 public interface ILessonMaterialService {
     LessonMaterial uploadMaterial(int lessonId, User currentUser, MultipartFile file, String title, String materialType);
     List<LessonMaterial> getMaterialsForTeacher(int lessonId, String teacherId);
+    List<LessonMaterial> getSharedMaterialsForTeacher(int lessonId, String teacherId);
     List<LessonMaterial> getMaterialsForLesson(int lessonId);
     List<LessonMaterial> getMaterialsForStudent(int lessonId, User student);
     void deleteMaterial(int materialId, User currentUser, boolean isAdmin);

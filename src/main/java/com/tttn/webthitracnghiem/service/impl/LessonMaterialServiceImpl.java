@@ -128,6 +128,15 @@ public class LessonMaterialServiceImpl implements ILessonMaterialService {
 
     @Override
     @Transactional(readOnly = true)
+    public List<LessonMaterial> getSharedMaterialsForTeacher(int lessonId, String teacherId) {
+        if (teacherId == null || teacherId.isBlank()) {
+            return lessonMaterialRepository.findByLessonIdActive(lessonId);
+        }
+        return lessonMaterialRepository.findByLessonIdAndTeacherIdNotActive(lessonId, teacherId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<LessonMaterial> getMaterialsForLesson(int lessonId) {
         return lessonMaterialRepository.findByLessonIdActive(lessonId);
     }
@@ -136,7 +145,7 @@ public class LessonMaterialServiceImpl implements ILessonMaterialService {
     @Transactional(readOnly = true)
     public List<LessonMaterial> getMaterialsForStudent(int lessonId, User student) {
         if (student == null) {
-            return lessonMaterialRepository.findByLessonIdActive(lessonId);
+            return Collections.emptyList();
         }
 
         boolean isStaff = student.getRoles() != null && student.getRoles().stream()
@@ -149,10 +158,14 @@ public class LessonMaterialServiceImpl implements ILessonMaterialService {
                 .anyMatch(r -> "ROLE_TEACHER".equals(r.getRoleName()));
         if (isTeacher) {
             List<LessonMaterial> teacherMaterials = lessonMaterialRepository.findByLessonIdAndTeacherIdActive(lessonId, student.getId());
-            if (!teacherMaterials.isEmpty()) {
-                return teacherMaterials;
+            if (teacherMaterials.isEmpty()) {
+                Lesson lesson = lessonRepository.findById(lessonId).orElse(null);
+                if (lesson != null && lesson.getTemplateLesson() != null) {
+                    teacherMaterials = lessonMaterialRepository
+                            .findByLessonIdAndTeacherIdActive(lesson.getTemplateLesson().getId(), student.getId());
+                }
             }
-            return lessonMaterialRepository.findByLessonIdActive(lessonId);
+            return teacherMaterials;
         }
 
         StudentTrackingClass trackingClass = student.getTrackingClass();
@@ -171,15 +184,14 @@ public class LessonMaterialServiceImpl implements ILessonMaterialService {
                             materials = lessonMaterialRepository
                                     .findByLessonIdAndTeacherIdActive(lesson.getTemplateLesson().getId(), assignedTeacherId);
                         }
-                        if (!materials.isEmpty()) {
-                            return materials;
-                        }
+                        return materials;
                     }
                 }
             }
+            return Collections.emptyList();
         }
 
-        return lessonMaterialRepository.findByLessonIdActive(lessonId);
+        return Collections.emptyList();
     }
 
     @Override

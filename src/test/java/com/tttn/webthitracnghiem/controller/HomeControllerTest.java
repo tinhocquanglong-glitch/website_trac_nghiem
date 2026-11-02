@@ -66,4 +66,16 @@ class HomeControllerTest {
 
         assertThat(plans).extracting(LessonPlan::getId).containsExactly(9);
     }
+
+    @Test
+    void studyProgramTemplateDoesNotRenderInlineExamListsUnderLessons() throws Exception {
+        String template = java.nio.file.Files.readString(
+                java.nio.file.Path.of("src/main/resources/templates/studyProgramSubject.html"),
+                java.nio.charset.StandardCharsets.UTF_8);
+
+        assertThat(template)
+                .contains("/listExamSubject/__${lesson.id}__")
+                .doesNotContain("Bai kiem tra trong bai hoc")
+                .doesNotContain("studentLessonPlanExams[lesson.id]");
+    }
 }

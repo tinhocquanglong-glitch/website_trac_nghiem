@@ -130,7 +130,7 @@
                     </div>
                     <div th:if="${materials == null or materials.isEmpty()}" class="text-center py-4 text-muted">
                         <i class="fa-solid fa-folder-open fa-2x mb-2 d-block text-secondary"></i>
-                        <span>Hiện chưa có bài giảng hoặc tài liệu nào được đăng cho bài học này.</span>
+                        <span>Thầy/cô bộ môn chưa đăng tài liệu hoặc bài giảng cho bài học này.</span>
                     </div>
                 </div>
             </div>
@@ -236,16 +236,8 @@
 <div th:replace="~{default-page :: footer}"></div>
 <!-- Footer -->
 
-<!-- Bootstrap JS -->
-<script type="text/javascript" th:src="@{//code.jquery.com/jquery-1.11.0.min.js}"></script>
-<script type="text/javascript" th:src="@{//code.jquery.com/jquery-migrate-1.2.1.min.js}"></script>
+<!-- Essential Scripts (không ghi đè jQuery/Bootstrap 5 trong head) -->
 <script type="text/javascript" th:src="@{//cdn.jsdelivr.net/npm/slick-carousel@1.8.1/slick/slick.min.js}"></script>
-<script th:src="@{https://cdn.jsdelivr.net/npm/popper.js@1.12.9/dist/umd/popper.min.js}"
-        integrity="sha384-ApNbgh9B+Y1QKtv3Rn7W3mgPxhU9K/ScQsAP7hUibX39j7fakFPskvXusvfa0b4Q"
-        crossorigin="anonymous"></script>
-<script th:src="@{https://cdn.jsdelivr.net/npm/bootstrap@4.0.0/dist/js/bootstrap.min.js}"
-        integrity="sha384-JZR6Spejh4U02d8jOt6vLEHfe/JQGiRRSQQxSfFWpi1MquVdAyjUar5+76PVCmYl"
-        crossorigin="anonymous"></script>
 <script type="module" th:src="@{https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.esm.js}"></script>
 <script nomodule th:src="@{https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.js}"></script>
 <script th:src="@{/js/loader.js}"></script>
@@ -254,73 +246,191 @@
     function chekkthi() {
         var thi = document.getElementsByName("thi").value;
         if (thi == 'Thi') {
-            document.getElementsByName("pThi").values()
+            document.getElementsByName("pThi").values();
         }
     }
 </script>
-<!-- Modal Xem trước Slide / Tài liệu -->
-<div class="modal fade" id="materialPreviewModal" tabindex="-1" aria-labelledby="previewModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-xl modal-dialog-centered" style="max-width: 90vw;">
-        <div class="modal-content" style="height: 90vh;">
-            <div class="modal-header bg-light py-2">
-                <h6 class="modal-title font-weight-bold fw-bold mb-0" id="previewModalLabel">
-                    <i class="fa-solid fa-file-powerpoint text-danger me-2"></i><span id="previewModalTitle">Xem tài liệu</span>
-                </h6>
-                <div class="d-flex align-items-center gap-2">
-                    <a id="previewNewTab" href="#" target="_blank" class="btn btn-sm btn-outline-primary" title="Mở trong tab mới">
+
+<!-- Modal Xem trước Slide / Tài liệu Nâng Cao -->
+<div class="modal fade" id="materialPreviewModal" tabindex="-1" aria-labelledby="previewModalLabel" aria-hidden="true" style="z-index: 1055;">
+    <div class="modal-dialog modal-xl modal-dialog-centered" style="max-width: 92vw; width: 92vw;">
+        <div class="modal-content border-0 shadow-lg" style="height: 90vh; border-radius: 16px; overflow: hidden;">
+            <div class="modal-header bg-dark text-white py-2 px-3 d-flex align-items-center justify-content-between">
+                <div class="d-flex align-items-center gap-2 text-truncate me-2" style="max-width: 45%;">
+                    <i id="previewModalIcon" class="fa-solid fa-file-powerpoint text-danger fs-5"></i>
+                    <h6 class="modal-title font-weight-bold fw-bold mb-0 text-white text-truncate" id="previewModalTitle">Xem tài liệu</h6>
+                </div>
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <!-- Engine switcher for PPTX -->
+                    <div id="viewerEngineToggle" class="btn-group btn-group-sm me-1" role="group" style="display: none;">
+                        <button type="button" class="btn btn-primary btn-sm" id="btnEngineOffice" onclick="switchViewerEngine('office')" title="Trình xem gốc PowerPoint của Microsoft">
+                            <i class="fa-solid fa-file-powerpoint me-1 text-warning"></i>MS Office
+                        </button>
+                        <button type="button" class="btn btn-outline-light btn-sm" id="btnEngineGoogle" onclick="switchViewerEngine('google')" title="Trình xem Google Docs Viewer dự phòng">
+                            <i class="fa-brands fa-google me-1"></i>Google Docs
+                        </button>
+                    </div>
+
+                    <a id="previewNewTab" href="#" target="_blank" class="btn btn-sm btn-outline-light" title="Mở trong tab mới">
                         <i class="fa-solid fa-up-right-from-square me-1"></i> Tab mới
                     </a>
-                    <button type="button" class="btn-close close" data-bs-dismiss="modal" data-dismiss="modal" aria-label="Close">
-                        <span aria-hidden="true">&times;</span>
+                    <a id="previewDownloadBtn" href="#" class="btn btn-sm btn-success" title="Tải file về máy">
+                        <i class="fa-solid fa-download me-1"></i> Tải về
+                    </a>
+                    <button type="button" class="btn btn-sm btn-outline-danger ms-1" onclick="closePreviewModal()" aria-label="Close">
+                        <i class="fa-solid fa-xmark"></i>
                     </button>
                 </div>
             </div>
-            <div class="modal-body p-0 d-flex flex-column" style="height: calc(100% - 55px);">
+            <div class="modal-body p-0 position-relative bg-light d-flex flex-column" style="height: calc(100% - 52px);">
+                <!-- Loading indicator với hiệu ứng mờ bán trong suốt, tự động tắt sau max 2.5s để không bị treo -->
+                <div id="previewLoading" class="position-absolute w-100 h-100 d-flex flex-column align-items-center justify-content-center"
+                     style="z-index: 5; background: rgba(248, 249, 250, 0.88); backdrop-filter: blur(2px); pointer-events: none; transition: opacity 0.4s ease;">
+                    <div class="spinner-border text-primary mb-3" style="width: 3rem; height: 3rem;" role="status"></div>
+                    <h6 class="fw-bold text-dark mb-1">Đang nạp dữ liệu bài giảng...</h6>
+                    <small class="text-muted">Vui lòng chờ trong giây lát (hoặc có thể bấm nút Tab mới / Tải về ở góc phải)</small>
+                </div>
+
                 <div id="previewAlertNotice" class="alert alert-warning py-2 mb-0 mx-3 mt-2" style="display: none;"></div>
-                <iframe id="previewIframe" src="about:blank" style="width: 100%; height: 100%; border: none; flex: 1;"></iframe>
+                <iframe id="previewIframe" src="about:blank" style="width: 100%; height: 100%; border: none; flex: 1;" onload="onPreviewIframeLoaded()" onerror="onPreviewIframeLoaded()"></iframe>
             </div>
         </div>
     </div>
 </div>
 
 <script>
+    var currentPreviewFileUrl = '';
+    var currentPreviewFileType = '';
+    var currentPreviewEngine = 'office';
+    var previewLoadingTimer = null;
+
     function previewMaterial(btn) {
-        var type = btn.getAttribute('data-type');
-        var file = btn.getAttribute('data-file');
-        var title = btn.getAttribute('data-title');
+        var type = btn.getAttribute('data-type') || '';
+        var file = btn.getAttribute('data-file') || '';
+        var title = btn.getAttribute('data-title') || 'Xem tài liệu';
         var isPpt = (type === 'pptx' || type === 'ppt');
 
-        $('#previewModalTitle').text(title);
-        var viewerIframe = document.getElementById('previewIframe');
-        var newTabBtn = document.getElementById('previewNewTab');
-        var alertNotice = document.getElementById('previewAlertNotice');
-
+        currentPreviewFileType = type;
         var fileUrl = window.location.origin + '/uploads/lectures/' + file;
-        newTabBtn.href = fileUrl;
+        currentPreviewFileUrl = fileUrl;
+
+        document.getElementById('previewModalTitle').innerText = title;
+        var iconEl = document.getElementById('previewModalIcon');
+        if (iconEl) {
+            iconEl.className = isPpt ? 'fa-solid fa-file-powerpoint text-danger fs-5' : 'fa-solid fa-file-pdf text-danger fs-5';
+        }
+
+        document.getElementById('previewNewTab').href = fileUrl;
+        var dlBtn = btn.parentElement.querySelector('a[href*="/download"]');
+        document.getElementById('previewDownloadBtn').href = dlBtn ? dlBtn.href : fileUrl;
+
+        var toggleGroup = document.getElementById('viewerEngineToggle');
+        var alertNotice = document.getElementById('previewAlertNotice');
+        alertNotice.style.display = 'none';
+
+        startPreviewLoading();
 
         if (isPpt) {
-            var isLocal = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
-            if (isLocal) {
-                alertNotice.style.display = 'block';
-                alertNotice.className = 'alert alert-warning py-2 mb-2';
-                alertNotice.innerHTML = '<i class="fa-solid fa-triangle-exclamation me-1"></i> <strong>Lưu ý:</strong> Bạn đang mở web ở môi trường localhost nên Microsoft Office Viewer không thể kéo file để hiển thị trực tiếp. Trên server/VPS thực tế (https://schoolmanagement.edu.vn), slide sẽ hiển thị bình thường. Bạn có thể nhấn <strong>Tải về</strong> để xem!';
-                viewerIframe.src = 'about:blank';
-            } else {
-                alertNotice.style.display = 'none';
-                var officeViewerUrl = 'https://view.officeapps.live.com/op/embed.aspx?src=' + encodeURIComponent(fileUrl);
-                viewerIframe.src = officeViewerUrl;
-            }
+            toggleGroup.style.display = 'inline-flex';
+            switchViewerEngine('office');
         } else {
-            alertNotice.style.display = 'none';
+            toggleGroup.style.display = 'none';
+            var viewerIframe = document.getElementById('previewIframe');
             viewerIframe.src = fileUrl;
         }
 
-        if (typeof bootstrap !== 'undefined' && bootstrap.Modal) {
-            var modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('materialPreviewModal'));
-            modal.show();
-        } else {
-            $('#materialPreviewModal').modal('show');
+        openPreviewModal();
+    }
+
+    function startPreviewLoading() {
+        var loader = document.getElementById('previewLoading');
+        if (loader) {
+            loader.style.display = 'flex';
+            loader.style.opacity = '1';
         }
+        if (previewLoadingTimer) clearTimeout(previewLoadingTimer);
+        // Tối đa 2.5 giây tự động ẩn overlay để người dùng xem iframe trực tiếp
+        previewLoadingTimer = setTimeout(onPreviewIframeLoaded, 2500);
+    }
+
+    function switchViewerEngine(engine) {
+        currentPreviewEngine = engine;
+        var btnGoogle = document.getElementById('btnEngineGoogle');
+        var btnOffice = document.getElementById('btnEngineOffice');
+        var viewerIframe = document.getElementById('previewIframe');
+        var alertNotice = document.getElementById('previewAlertNotice');
+        startPreviewLoading();
+
+        if (engine === 'google') {
+            btnGoogle.className = 'btn btn-primary btn-sm';
+            btnOffice.className = 'btn btn-outline-light btn-sm';
+            alertNotice.style.display = 'none';
+            viewerIframe.src = 'https://docs.google.com/viewer?url=' + encodeURIComponent(currentPreviewFileUrl) + '&embedded=true';
+        } else {
+            btnOffice.className = 'btn btn-primary btn-sm';
+            btnGoogle.className = 'btn btn-outline-light btn-sm';
+            var isLocal = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+            if (isLocal) {
+                alertNotice.style.display = 'block';
+                alertNotice.className = 'alert alert-warning py-2 mb-2 mx-3';
+                alertNotice.innerHTML = '<i class="fa-solid fa-triangle-exclamation me-1"></i> MS Office Viewer cần domain công khai để tải file. Trên localhost vui lòng dùng <strong>Google Docs</strong> hoặc <strong>Tải về</strong>.';
+            } else {
+                alertNotice.style.display = 'none';
+            }
+            viewerIframe.src = 'https://view.officeapps.live.com/op/embed.aspx?src=' + encodeURIComponent(currentPreviewFileUrl);
+        }
+    }
+
+    function onPreviewIframeLoaded() {
+        if (previewLoadingTimer) clearTimeout(previewLoadingTimer);
+        var loader = document.getElementById('previewLoading');
+        if (loader) {
+            loader.style.opacity = '0';
+            setTimeout(function() {
+                loader.style.display = 'none';
+            }, 300);
+        }
+    }
+
+    function openPreviewModal() {
+        var el = document.getElementById('materialPreviewModal');
+        if (!el) return;
+        try {
+            if (typeof bootstrap !== 'undefined' && bootstrap.Modal) {
+                var inst = bootstrap.Modal.getOrCreateInstance(el);
+                inst.show();
+                return;
+            }
+        } catch (e) {}
+        if (window.jQuery && typeof window.jQuery.fn.modal === 'function') {
+            window.jQuery('#materialPreviewModal').modal('show');
+            return;
+        }
+        el.classList.add('show');
+        el.style.display = 'block';
+        el.removeAttribute('aria-hidden');
+        document.body.classList.add('modal-open');
+    }
+
+    function closePreviewModal() {
+        if (previewLoadingTimer) clearTimeout(previewLoadingTimer);
+        var el = document.getElementById('materialPreviewModal');
+        if (!el) return;
+        try {
+            if (typeof bootstrap !== 'undefined' && bootstrap.Modal) {
+                var inst = bootstrap.Modal.getInstance(el);
+                if (inst) inst.hide();
+            }
+        } catch (e) {}
+        if (window.jQuery && typeof window.jQuery.fn.modal === 'function') {
+            window.jQuery('#materialPreviewModal').modal('hide');
+        }
+        el.classList.remove('show');
+        el.style.display = 'none';
+        el.setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('modal-open');
+        var ifr = document.getElementById('previewIframe');
+        if (ifr) ifr.src = 'about:blank';
     }
 </script>
 </body>

@@ -48,6 +48,7 @@ public interface QuestionRepository extends JpaRepository<Question, Integer> {
     @Query("select distinct q from Question q "
             + "left join fetch q.subject qsubject "
             + "left join fetch q.classes qclass "
+            + "left join fetch q.school qschool  "
             + "left join fetch q.lesson l "
             + "left join fetch l.chapter lc "
             + "left join fetch lc.subjectClasses lsc "
@@ -252,4 +253,35 @@ public interface QuestionRepository extends JpaRepository<Question, Integer> {
     Page<Question> findByFiltersAndSchool(@Param("subjectId") Integer subjectId, @Param("classId") Integer classId,
                                            @Param("chapterId") Integer chapterId, @Param("title") String title,
                                            @Param("schoolId") int schoolId, Pageable pageable);
+
+    @Query(value = "select distinct q.* from question q "
+            + "left join lesson l on q.lesson_id = l.id "
+            + "left join chapter c on c.id = l.chapter_id "
+            + "left join subject_classes sc on sc.id = c.subject_class_id "
+            + "left join lesson_plan_custom_lesson pll on q.lesson_plan_lesson_id = pll.id "
+            + "left join lesson_plan_custom_chapter plc on plc.id = pll.chapter_id "
+            + "left join lesson_plan lp on lp.id = plc.lesson_plan_id "
+            + "where (q.status IS NULL OR q.status = 1) "
+            + "and q.author_id = :authorId "
+            + "and (:subjectId is null or sc.subject_id = :subjectId or lp.subject_id = :subjectId or q.subject_id = :subjectId) "
+            + "and (:classId is null or sc.class_id = :classId or lp.grade_id = :classId or q.class_id = :classId) "
+            + "and (:chapterId is null or c.id = :chapterId or plc.id = :chapterId) "
+            + "and (:title is null or q.title like concat('%', :title, '%'))",
+            countQuery = "select count(distinct q.ques_id) from question q "
+            + "left join lesson l on q.lesson_id = l.id "
+            + "left join chapter c on c.id = l.chapter_id "
+            + "left join subject_classes sc on sc.id = c.subject_class_id "
+            + "left join lesson_plan_custom_lesson pll on q.lesson_plan_lesson_id = pll.id "
+            + "left join lesson_plan_custom_chapter plc on plc.id = pll.chapter_id "
+            + "left join lesson_plan lp on lp.id = plc.lesson_plan_id "
+            + "where (q.status IS NULL OR q.status = 1) "
+            + "and q.author_id = :authorId "
+            + "and (:subjectId is null or sc.subject_id = :subjectId or lp.subject_id = :subjectId or q.subject_id = :subjectId) "
+            + "and (:classId is null or sc.class_id = :classId or lp.grade_id = :classId or q.class_id = :classId) "
+            + "and (:chapterId is null or c.id = :chapterId or plc.id = :chapterId) "
+            + "and (:title is null or q.title like concat('%', :title, '%'))",
+            nativeQuery = true)
+    Page<Question> findByFiltersAndAuthor(@Param("subjectId") Integer subjectId, @Param("classId") Integer classId,
+                                          @Param("chapterId") Integer chapterId, @Param("title") String title,
+                                          @Param("authorId") String authorId, Pageable pageable);
 }

@@ -148,13 +148,13 @@
                                     <strong th:text="${asg.subject != null ? asg.subject.name : 'Môn học'}"></strong>:
                                     <span th:text="${asg.teacher != null ? asg.teacher.fullName : 'Chưa rõ'}"></span>
                                     <!-- Nút xem nhanh sổ môn -->
-                                    <a th:href="@{/student-tracking/classes/{id}(id=${trackingClass.id},semester=${semester},month=${month},subjectId=${asg.subject.id})}"
+                                    <a th:if="${asg.subject != null}" th:href="@{/student-tracking/classes/{id}(id=${trackingClass.id},semester=${semester},month=${month},subjectId=${asg.subject.id})}"
                                        class="btn btn-xs btn-outline-primary" style="padding: 1px 6px; font-size: 11px; margin-left: 2px;" title="Xem sổ theo dõi môn này">
                                         <i class="fa fa-book"></i> Xem sổ
                                     </a>
                                     <!-- Nút xóa phân công CHỈ ADMIN / SCHOOL ADMIN MỚI THẤY (GVCN không có quyền này) -->
                                     <button th:if="${isAdminOrSchoolAdmin == true}" type="button" class="btn btn-link text-danger p-0 m-0" style="font-size: 12px; line-height: 1;" title="Hủy phân công giáo viên bộ môn"
-                                            th:onclick="|openDeleteAssignmentModal(${asg.id}, '${asg.subject != null ? asg.subject.name : \'\'}', '${asg.teacher != null ? asg.teacher.fullName : \'\'}')|">
+                                            th:attr="data-id=${asg.id},data-subject=${asg.subject != null ? asg.subject.name : ''},data-teacher=${asg.teacher != null ? asg.teacher.fullName : ''}" onclick="openDeleteAssignmentModal(this.getAttribute('data-id'), this.getAttribute('data-subject'), this.getAttribute('data-teacher'))">
                                         <i class="fa fa-times"></i>
                                     </button>
                                 </div>
@@ -191,19 +191,42 @@
                         <th:block th:with="booksList=${availableBooks != null ? availableBooks : myAssignments}">
                             <nav class="semester-tabs" aria-label="Chọn sổ" style="display: flex; flex-wrap: wrap; gap: 4px;"
                                  th:if="${(canManage == true ? 1 : 0) + (booksList != null ? booksList.size() : 0) > 1}">
-                                <a th:if="${canManage == true}" th:classappend="${homeroomBook} ? 'active'"
-                                   th:href="@{/student-tracking/classes/{id}(id=${trackingClass.id},semester=${semester},month=${month})}">
+                                <a th:classappend="${homeroomBook} ? 'active'"
+                                   th:href="@{/student-tracking/classes/{id}(id=${trackingClass.id},semester=${semester},month=${month},subjectId=0)}">
                                     <i class="fa fa-bookmark"></i> Sổ chủ nhiệm
+                                    <span th:if="${isHomeroom == true}" class="badge badge-success ml-1" style="font-size: 10px;">Của bạn</span>
+                                    <span th:unless="${canManage == true}" class="badge badge-light text-muted ml-1" style="font-size: 10px;"><i class="fa fa-eye"></i> Xem</span>
                                 </a>
                                 <a th:each="asg : ${booksList}"
                                    th:classappend="${asg.subject != null and asg.subject.id == bookSubjectId} ? 'active'"
                                    th:href="@{/student-tracking/classes/{id}(id=${trackingClass.id},semester=${semester},month=${month},subjectId=${asg.subject.id})}">
                                     <span th:text="|Môn ${asg.subject != null ? asg.subject.name : ''}|"></span>
-                                    <span th:if="${canManage == true and asg.teacher != null}" class="small" th:text="|(${asg.teacher.fullName})|"></span>
+                                    <span th:if="${asg.teacher != null}" class="small text-muted" th:text="|(${asg.teacher.fullName})|"></span>
+                                    <span th:if="${currentUser != null and asg.teacher != null and asg.teacher.id == currentUser.id}" class="badge badge-success ml-1" style="font-size: 10px;">Của bạn</span>
+                                    <span th:unless="${(currentUser != null and asg.teacher != null and asg.teacher.id == currentUser.id) or isAdminOrSchoolAdmin == true}" class="badge badge-light text-muted ml-1" style="font-size: 10px;"><i class="fa fa-eye"></i> Xem</span>
                                 </a>
                             </nav>
                         </th:block>
                     </div>
+                </div>
+
+                <!-- Thông báo Chế độ Chỉ xem nếu không phải sổ của giáo viên đang đăng nhập -->
+                <div th:if="${canEditThisBook != null and canEditThisBook == false}"
+                     class="alert alert-warning py-2 px-3 mb-3 d-flex align-items-center justify-content-between rounded shadow-sm" style="font-size: 14px;">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="fa fa-lock text-warning" style="font-size: 18px;"></i>
+                        <div>
+                            <strong class="text-dark">Chế độ Chỉ Xem (Read-only):</strong>
+                            <span th:if="${homeroomBook}">
+                                Sổ chủ nhiệm do GVCN <strong th:text="${trackingClass.homeroomTeacher != null ? trackingClass.homeroomTeacher.fullName : 'Chưa phân công'}"></strong> quản lý.
+                            </span>
+                            <span th:unless="${homeroomBook}">
+                                Sổ môn <strong th:text="${bookSubjectName}"></strong> do GVBM <strong th:text="${bookTeacherName != null ? bookTeacherName : 'Chưa phân công'}"></strong> phụ trách.
+                            </span>
+                            <span class="text-muted">Bạn không phụ trách sổ này nên chỉ có quyền theo dõi, không được chỉnh sửa.</span>
+                        </div>
+                    </div>
+                    <span class="badge badge-secondary px-2 py-1"><i class="fa fa-eye mr-1"></i>Chỉ xem</span>
                 </div>
 
                 <div class="tracking-toolbar" th:with="bookQuery=${bookSubjectId != null ? '&subjectId=' + bookSubjectId : ''}">
@@ -268,7 +291,7 @@
                 </div>
 
                 <form method="post" th:action="@{/student-tracking/classes/{id}/records(id=${trackingClass.id})}"
-                      th:with="editRoster=${canManage == true and homeroomBook == true}">
+                      th:with="canEdit=${canEditThisBook == true or (canEditThisBook == null and (homeroomBook == true ? canManage == true : (isAssignedTeacherOfBook == true or (myAssignments != null and !#lists.isEmpty(myAssignments)))))}, editRoster=${canManage == true and homeroomBook == true}">
                     <input type="hidden" name="semester" th:value="${semester}">
                     <input type="hidden" name="month" th:value="${month}">
                     <input th:if="${bookSubjectId != null}" type="hidden" name="subjectId" th:value="${bookSubjectId}">
@@ -292,48 +315,69 @@
                                 <td class="cell-order" th:text="${stat.count}"></td>
                                 <td class="cell-name">
                                     <input type="hidden" th:name="|rows[${stat.index}].studentId|" th:value="${row.studentId}">
-                                    <input th:if="${editRoster}" th:name="|rows[${stat.index}].fullName|" th:value="${row.fullName}" maxlength="150" required aria-label="Họ và tên">
-                                    <th:block th:unless="${editRoster}">
+                                    <input th:if="${editRoster and canEdit}" th:name="|rows[${stat.index}].fullName|" th:value="${row.fullName}" maxlength="150" required aria-label="Họ và tên">
+                                    <th:block th:unless="${editRoster and canEdit}">
                                         <input type="hidden" th:name="|rows[${stat.index}].fullName|" th:value="${row.fullName}">
                                         <strong th:text="${row.fullName}"></strong>
                                     </th:block>
                                 </td>
-                                <td class="cell-score"><input type="number" min="0" max="10" step="0.01" th:name="|rows[${stat.index}].regularScore1|" th:value="${row.regularScore1}" aria-label="ĐGTX 1"></td>
-                                <td class="cell-score"><input type="number" min="0" max="10" step="0.01" th:name="|rows[${stat.index}].regularScore2|" th:value="${row.regularScore2}" aria-label="ĐGTX 2"></td>
-                                <td class="cell-score"><input type="number" min="0" max="10" step="0.01" th:name="|rows[${stat.index}].midtermScore|" th:value="${row.midtermScore}" aria-label="Điểm giữa kỳ"></td>
-                                <td class="cell-score"><input type="number" min="0" max="10" step="0.01" th:name="|rows[${stat.index}].finalScore|" th:value="${row.finalScore}" aria-label="Điểm cuối kỳ"></td>
-                                <td class="cell-score"><input type="number" min="0" max="10" step="0.01" th:name="|rows[${stat.index}].averageScore|" th:value="${row.averageScore}" aria-label="Điểm trung bình môn"></td>
-                                <td class="cell-comment"><textarea th:name="|rows[${stat.index}].progressComment|" th:text="${row.progressComment}" maxlength="2000" aria-label="Nhận xét sự tiến bộ"></textarea></td>
+                                <td class="cell-score">
+                                    <input th:if="${canEdit}" type="number" min="0" max="10" step="0.01" th:name="|rows[${stat.index}].regularScore1|" th:value="${row.regularScore1}" aria-label="ĐGTX 1">
+                                    <span th:unless="${canEdit}" class="font-weight-bold" th:text="${row.regularScore1 != null ? row.regularScore1 : '-'}">-</span>
+                                </td>
+                                <td class="cell-score">
+                                    <input th:if="${canEdit}" type="number" min="0" max="10" step="0.01" th:name="|rows[${stat.index}].regularScore2|" th:value="${row.regularScore2}" aria-label="ĐGTX 2">
+                                    <span th:unless="${canEdit}" class="font-weight-bold" th:text="${row.regularScore2 != null ? row.regularScore2 : '-'}">-</span>
+                                </td>
+                                <td class="cell-score">
+                                    <input th:if="${canEdit}" type="number" min="0" max="10" step="0.01" th:name="|rows[${stat.index}].midtermScore|" th:value="${row.midtermScore}" aria-label="Điểm giữa kỳ">
+                                    <span th:unless="${canEdit}" class="font-weight-bold" th:text="${row.midtermScore != null ? row.midtermScore : '-'}">-</span>
+                                </td>
+                                <td class="cell-score">
+                                    <input th:if="${canEdit}" type="number" min="0" max="10" step="0.01" th:name="|rows[${stat.index}].finalScore|" th:value="${row.finalScore}" aria-label="Điểm cuối kỳ">
+                                    <span th:unless="${canEdit}" class="font-weight-bold" th:text="${row.finalScore != null ? row.finalScore : '-'}">-</span>
+                                </td>
+                                <td class="cell-score">
+                                    <input th:if="${canEdit}" type="number" min="0" max="10" step="0.01" th:name="|rows[${stat.index}].averageScore|" th:value="${row.averageScore}" aria-label="Điểm trung bình môn">
+                                    <span th:unless="${canEdit}" class="font-weight-bold text-primary" th:text="${row.averageScore != null ? row.averageScore : '-'}">-</span>
+                                </td>
+                                <td class="cell-comment">
+                                    <textarea th:if="${canEdit}" th:name="|rows[${stat.index}].progressComment|" th:text="${row.progressComment}" maxlength="2000" aria-label="Nhận xét sự tiến bộ"></textarea>
+                                    <span th:unless="${canEdit}" class="small text-secondary" th:text="${row.progressComment != null and !row.progressComment.isEmpty() ? row.progressComment : '—'}">—</span>
+                                </td>
                                 <td class="cell-evaluation">
-                                    <select th:name="|rows[${stat.index}].resultEvaluation|" aria-label="Đánh giá KQ">
+                                    <select th:if="${canEdit}" th:name="|rows[${stat.index}].resultEvaluation|" aria-label="Đánh giá KQ">
                                         <option value="">-- Chọn --</option>
                                         <option value="Tốt" th:selected="${row.resultEvaluation == 'Tốt'}">Tốt</option>
                                         <option value="Khá" th:selected="${row.resultEvaluation == 'Khá'}">Khá</option>
                                         <option value="Đạt" th:selected="${row.resultEvaluation == 'Đạt'}">Đạt</option>
                                         <option value="Chưa đạt" th:selected="${row.resultEvaluation == 'Chưa đạt'}">Chưa đạt</option>
                                     </select>
+                                    <th:block th:unless="${canEdit}">
+                                        <span class="badge" th:classappend="${row.resultEvaluation == 'Tốt' ? 'badge-success' : (row.resultEvaluation == 'Khá' ? 'badge-primary' : (row.resultEvaluation == 'Đạt' ? 'badge-info' : (row.resultEvaluation == 'Chưa đạt' ? 'badge-danger' : 'badge-light text-muted')))}" th:text="${row.resultEvaluation != null and !row.resultEvaluation.isEmpty() ? row.resultEvaluation : '—'}">—</span>
+                                    </th:block>
                                 </td>
                                 <td class="cell-status">
-                                    <select th:if="${editRoster}" th:name="|rows[${stat.index}].attendanceStatus|" aria-label="Điểm danh">
+                                    <select th:if="${canEdit}" th:name="|rows[${stat.index}].attendanceStatus|" aria-label="Điểm danh">
                                         <option th:each="status : ${attendanceStatuses}" th:value="${status}" th:text="${status.displayName}"
                                                 th:selected="${status == row.attendanceStatus or (row.attendanceStatus == null and status.name() == 'NONE')}"></option>
                                     </select>
-                                    <th:block th:unless="${editRoster}">
+                                    <th:block th:unless="${canEdit}">
                                         <input type="hidden" th:name="|rows[${stat.index}].attendanceStatus|" th:value="${row.attendanceStatus != null ? row.attendanceStatus : 'NONE'}">
                                         <span class="badge badge-light" th:text="${row.attendanceStatus != null ? row.attendanceStatus.displayName : 'Chưa điểm danh'}"></span>
                                     </th:block>
                                 </td>
                                 <td class="cell-days">
-                                    <input th:if="${editRoster}" th:name="|rows[${stat.index}].attendanceDates|" th:value="${row.attendanceDates}"
+                                    <input th:if="${canEdit}" th:name="|rows[${stat.index}].attendanceDates|" th:value="${row.attendanceDates}"
                                            maxlength="500" placeholder="Ghi chú tùy ý" aria-label="Ghi chú số ngày">
-                                    <th:block th:unless="${editRoster}">
+                                    <th:block th:unless="${canEdit}">
                                         <input type="hidden" th:name="|rows[${stat.index}].attendanceDates|" th:value="${row.attendanceDates}">
                                         <span class="text-muted" th:text="${row.attendanceDates}"></span>
                                     </th:block>
                                 </td>
                                 <td th:if="${editRoster}" class="cell-order">
                                     <!-- Nút xóa học sinh: Chỉ Admin hoặc School Admin mới có quyền -->
-                                    <button th:if="${isAdminOrSchoolAdmin == true}"
+                                    <button th:if="${isAdminOrSchoolAdmin == true and canEdit}"
                                             type="button" class="btn btn-sm btn-outline-danger"
                                             data-toggle="modal"
                                             data-target="#deleteStudentModal"
@@ -347,8 +391,12 @@
                             </tbody>
                         </table>
                     </div>
-                    <div class="tracking-save-bar"><button class="btn btn-success" type="submit"><i class="fa fa-save" aria-hidden="true"></i>
-                        <span th:text="${homeroomBook} ? 'Lưu sổ chủ nhiệm' : |Lưu sổ môn ${bookSubjectName}|">Lưu sổ theo dõi</span></button></div>
+                    <!-- Thanh Lưu sổ theo dõi: CHỈ hiển thị khi người dùng có quyền chỉnh sửa sổ này -->
+                    <div class="tracking-save-bar" th:if="${canEdit}">
+                        <button class="btn btn-success" type="submit"><i class="fa fa-save" aria-hidden="true"></i>
+                            <span th:text="${homeroomBook} ? 'Lưu sổ chủ nhiệm' : |Lưu sổ môn ${bookSubjectName}|">Lưu sổ theo dõi</span>
+                        </button>
+                    </div>
                 </form>
 
                 <!-- Modal xác nhận xóa (ẩn) học sinh khỏi lớp -->

@@ -37,6 +37,9 @@ public class ExamApiController {
     private IExamService examService;
 
     @Autowired
+    private com.tttn.webthitracnghiem.repository.ExamRepository examRepository;
+
+    @Autowired
     private SchoolRepository schoolRepository;
 
     @Autowired
@@ -62,6 +65,9 @@ public class ExamApiController {
     @Autowired
     private com.tttn.webthitracnghiem.service.ExamScopeService examScopeService;
 
+    @Autowired(required = false)
+    private com.tttn.webthitracnghiem.service.StudentTrackingService studentTrackingService;
+
     /**
      * Older edit forms submit empty optional fields. Convert those values to
      * null before Spring tries to bind them to typed properties such as dates.
@@ -85,6 +91,19 @@ public class ExamApiController {
                 .map(ExamSummary::new)
                 .collect(Collectors.toList());
         return ResponseEntity.ok(exams);
+    }
+
+    @GetMapping("/check-id")
+    public ResponseEntity<?> checkIdName(@RequestParam("idName") String idName,
+                                         @RequestParam(value = "id", required = false, defaultValue = "0") int id) {
+        if (idName == null || idName.trim().isEmpty()) {
+            return ResponseEntity.ok(Map.of("exists", false));
+        }
+        String trimmed = idName.trim();
+        boolean exists = id > 0
+                ? examRepository.existsByIdNameAndIdNot(trimmed, id)
+                : examRepository.existsByIdName(trimmed);
+        return ResponseEntity.ok(Map.of("exists", exists));
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -117,11 +136,39 @@ public class ExamApiController {
             }
         }
 
-        // Khi sua de, form co the khong gui lai cac quan he khong hien thi.
-        // Giu lai cac lien ket hien co de khong lam mat chu de, truong hoac nguoi tao.
+        // Khi sua de, form co the khong gui lai cac quan he khong hien thi hoac disabled field nhu idName.
+        // Giu lai cac lien ket hien co de khong lam mat chu de, truong, ma de hoac nguoi tao.
+        Exam existingExam = null;
+        String oldScoreType = null;
+        Integer oldGradeMonth = null;
         if (exam.getId() > 0) {
-            Exam existingExam = examService.findById(exam.getId());
+            existingExam = examService.findById(exam.getId());
             if (existingExam != null) {
+                // Phân quyền: Giáo viên chỉ được chỉnh sửa đề thi do mình tạo
+                if (!isAdmin && !isSchoolAdmin && currentUser != null) {
+                    if (existingExam.getUsers() != null && !existingExam.getUsers().getId().equals(currentUser.getId())) {
+                        return ResponseEntity.status(403).body("Bạn không có quyền chỉnh sửa bài thi của giáo viên khác!");
+                    }
+                }
+
+                // Nếu đề thi đã có học sinh làm bài (turn > 0): Khóa không cho thay đổi lớp phân công
+                if (existingExam.getTurn() > 0) {
+                    Integer oldClassId = existingExam.getTargetClass() != null ? existingExam.getTargetClass().getId() : null;
+                    String oldTargetType = existingExam.getTargetType() != null ? existingExam.getTargetType() : "PUBLIC";
+                    if (targetClassId != null && !targetClassId.equals(oldClassId)) {
+                        return ResponseEntity.badRequest().body("Bài thi đã có học sinh nộp bài, không thể thay đổi lớp giao bài!");
+                    }
+                    if (targetType != null && !targetType.equalsIgnoreCase(oldTargetType)) {
+                        return ResponseEntity.badRequest().body("Bài thi đã có học sinh nộp bài, không thể thay đổi phạm vi giao bài!");
+                    }
+                }
+
+                oldScoreType = existingExam.getScoreType();
+                oldGradeMonth = existingExam.getGradeMonth();
+
+                if (exam.getIdName() == null || exam.getIdName().trim().isEmpty()) {
+                    exam.setIdName(existingExam.getIdName());
+                }
                 if (scope == null) {
                     exam.setSubject(existingExam.getSubject());
                     exam.setGradeLevel(existingExam.getGradeLevel());
@@ -134,6 +181,29 @@ public class ExamApiController {
                 if (exam.getGradeMonth() == null) exam.setGradeMonth(existingExam.getGradeMonth());
                 if (exam.getCreateDate() == null) exam.setCreateDate(existingExam.getCreateDate());
                 if (exam.getLastModify() == null) exam.setLastModify(existingExam.getLastModify());
+                if (exam.getTurn() <= 0 && existingExam.getTurn() > 0) exam.setTurn(existingExam.getTurn());
+                if (exam.getView() <= 0 && existingExam.getView() > 0) exam.setView(existingExam.getView());
+                if (exam.getLesson() == null) exam.setLesson(existingExam.getLesson());
+                if (exam.getLessonPlanLesson() == null) exam.setLessonPlanLesson(existingExam.getLessonPlanLesson());
+            }
+        }
+
+        // Kiểm tra tính hợp lệ và chống trùng lặp mã đề thi
+        if (exam.getId() <= 0 && (exam.getIdName() == null || exam.getIdName().trim().isEmpty())) {
+            return ResponseEntity.badRequest().body("Vui lòng điền mã đề thi!");
+        }
+
+        if (exam.getIdName() != null && !exam.getIdName().trim().isEmpty()) {
+            String trimmedIdName = exam.getIdName().trim();
+            exam.setIdName(trimmedIdName);
+
+            if (examRepository != null) {
+                boolean duplicateId = exam.getId() > 0
+                        ? examRepository.existsByIdNameAndIdNot(trimmedIdName, exam.getId())
+                        : examRepository.existsByIdName(trimmedIdName);
+                if (duplicateId) {
+                    return ResponseEntity.badRequest().body("Mã đề thi [" + trimmedIdName + "] đã tồn tại. Vui lòng nhập mã đề khác!");
+                }
             }
         }
 
@@ -251,6 +321,16 @@ public class ExamApiController {
 
         examService.save(exam);
         createNotifications(exam);
+
+        // Tự động đồng bộ điểm số vào sổ theo dõi nếu cột điểm hoặc tháng ghi điểm bị thay đổi
+        if (existingExam != null && existingExam.getTurn() > 0 && studentTrackingService != null) {
+            boolean scoreTypeChanged = !java.util.Objects.equals(oldScoreType, exam.getScoreType());
+            boolean monthChanged = !java.util.Objects.equals(oldGradeMonth, exam.getGradeMonth());
+            if (scoreTypeChanged || monthChanged) {
+                studentTrackingService.syncExamScoresAfterEdit(exam, oldScoreType, oldGradeMonth, exam.getScoreType(), exam.getGradeMonth());
+            }
+        }
+
         return ResponseEntity.ok(Map.of("id", exam.getId()));
     }
 
@@ -266,6 +346,23 @@ public class ExamApiController {
     @PostMapping(value = "/excel", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<?> save(@RequestBody ExamRequest examRequest){
         System.out.println(examRequest);
+        if (examRequest.getId() <= 0 && (examRequest.getIdName() == null || examRequest.getIdName().trim().isEmpty())) {
+            return ResponseEntity.badRequest().body("Vui lòng điền mã đề thi!");
+        }
+        if (examRequest.getIdName() != null && !examRequest.getIdName().trim().isEmpty()) {
+            String trimmedReqIdName = examRequest.getIdName().trim();
+            examRequest.setIdName(trimmedReqIdName);
+
+            if (examRepository != null) {
+                boolean duplicateReqId = examRequest.getId() > 0
+                        ? examRepository.existsByIdNameAndIdNot(trimmedReqIdName, examRequest.getId())
+                        : examRepository.existsByIdName(trimmedReqIdName);
+                if (duplicateReqId) {
+                    return ResponseEntity.badRequest().body("Mã đề thi [" + trimmedReqIdName + "] đã tồn tại. Vui lòng nhập mã đề khác!");
+                }
+            }
+        }
+
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         boolean isAdmin = auth != null && auth.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_ADMIN"));
         boolean isSchoolAdmin = auth != null && auth.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_SCHOOL_ADMIN"));

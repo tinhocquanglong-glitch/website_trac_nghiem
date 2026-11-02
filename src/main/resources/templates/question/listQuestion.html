@@ -121,14 +121,15 @@
                             <span aria-hidden="true">&times;</span>
                         </button>
                     </div>
-                    <div class="btn-group mb-3 d-flex justify-content-between">
-                        <div class="d-inline-flex">
-                            <form class="d-inline-flex mr-5 gap-10" action="/question/list" method="get">
+                    <div class="btn-group mb-3 d-flex justify-content-between align-items-center">
+                        <div class="d-inline-flex align-items-center flex-wrap" style="gap: 10px;">
+                            <form class="d-inline-flex gap-10 align-items-center" action="/question/list" method="get">
+                                <input type="hidden" name="myQuestions" th:value="${myQuestions}" th:if="${myQuestions == true}">
                                 <div class="d-flex gap-10">
                                     <input type="text" class="form-control" autocomplete="off" name="keyword"
-                                           placeholder="Tìm kiếm theo tên môn học" th:value="${keyword}">
+                                           placeholder="Tìm kiếm nội dung câu hỏi" th:value="${keyword}">
                                     <button type="submit" class="btn btn-default"
-                                            style="white-space: nowrap;white-space: nowrap;border: 1px solid olivedrab;color: olivedrab;">
+                                            style="white-space: nowrap;border: 1px solid olivedrab;color: olivedrab;">
                                         Tìm kiếm
                                     </button>
                                 </div>
@@ -145,7 +146,8 @@
                                     </select>
                                 </div>
                             </form>
-                            <form class="d-inline-flex ml-2" action="/question/list" method="get">
+                            <form class="d-inline-flex align-items-center gap-10" action="/question/list" method="get">
+                                <input type="hidden" name="myQuestions" th:value="${myQuestions}" th:if="${myQuestions == true}">
                                 <input type="hidden" name="keyword" th:value="${keyword}">
                                 <input type="hidden" name="subjectId" th:value="${subjectId}">
                                 <select class="btn dropdown-toggle" style="background-color:#b8f0ff" name="classId" onchange="this.form.submit()">
@@ -157,8 +159,23 @@
                                     <option th:each="item : ${chapters}" th:value="${item.id}" th:selected="${selectedChapterId == item.id}" th:text="${item.serial + '. ' + item.chapterName}"></option>
                                 </select>
                             </form>
+                            <!-- Nút lọc Câu hỏi do tôi tạo -->
+                            <div class="d-inline-flex ml-2">
+                                <a th:if="${myQuestions != true}"
+                                   th:href="@{/question/list(myQuestions=true, subjectId=${subjectId}, classId=${selectedClassId}, chapterId=${selectedChapterId}, keyword=${keyword})}"
+                                   class="btn btn-outline-info font-weight-bold"
+                                   title="Lọc các câu hỏi do chính tôi tạo">
+                                    <i class="fas fa-user-edit mr-1"></i> Câu hỏi do tôi tạo
+                                </a>
+                                <a th:if="${myQuestions == true}"
+                                   th:href="@{/question/list(myQuestions=false, subjectId=${subjectId}, classId=${selectedClassId}, chapterId=${selectedChapterId}, keyword=${keyword})}"
+                                   class="btn btn-info font-weight-bold text-white shadow-sm"
+                                   title="Bỏ lọc câu hỏi của tôi, xem tất cả câu hỏi">
+                                    <i class="fas fa-check-circle mr-1"></i> Đang xem: Câu hỏi của tôi <span class="badge badge-light ml-1 text-info">✕ Bỏ lọc</span>
+                                </a>
+                            </div>
                         </div>
-                        <div style="display: flex;gap: 15px;">
+                        <div style="display: flex;gap: 15px;align-items: center;">
                             <a href="/question/ai-generate-from-file" class="btn btn-success" title="Sinh câu hỏi tự động từ file KHBD bằng AI"><i class="fas fa-robot mr-1"></i> Sinh từ file KHBD (AI)</a>
                             <a href="/question/review" class="btn btn-outline-warning"
                                th:classappend="${pendingCount != null and pendingCount > 0} ? 'btn-warning text-dark'">
@@ -195,7 +212,10 @@
                             </td>
                         </tr>
                         <tr th:each="question: ${questions}">
-                            <td th:text="${question.quesId}"></td>
+                            <td>
+                                <span th:text="${question.quesId}"></span>
+                                <span th:if="${question.author != null and question.author.id == #authentication.name}" class="badge badge-primary ml-1" style="font-size: 0.72rem;" title="Câu hỏi do tôi tạo"><i class="fas fa-user-check"></i> Của tôi</span>
+                            </td>
                             <td style="text-transform: uppercase"
                                 th:text="${question.lessonPlanLesson != null ? (question.lessonPlanLesson.chapter.lessonPlan.subject.name + ' ' + question.lessonPlanLesson.chapter.lessonPlan.grade.displayName + ': ' + question.lessonPlanLesson.name) : (question.lesson != null ? question.lesson.chapter.subjectClasses.subject.name + ' ' + question.lesson.chapter.subjectClasses.classes.displayName + ': ' + question.lesson.nameLesson : (question.subject != null ? (question.subject.name + (question.classes != null ? ' ' + question.classes.displayName : '')) : ''))}"></td>
                             <td th:utext="${question.title}"></td>
@@ -219,8 +239,20 @@
                                 </span>
                             </td>
                             <td class="text-center wt-nowrap">
-                                <a th:href="@{/question/editQuest/{id}(id=${question.quesId})}" title="Chỉnh sửa câu hỏi"><i
-                                        class="fas fa-edit text-primary mr-2"></i></a>
+                                <th:block sec:authorize="hasAnyRole('ADMIN', 'SCHOOL_ADMIN')">
+                                    <a th:href="@{/question/editQuest/{id}(id=${question.quesId})}" title="Chỉnh sửa câu hỏi"><i
+                                            class="fas fa-edit text-primary mr-2"></i></a>
+                                </th:block>
+                                <th:block sec:authorize="!hasAnyRole('ADMIN', 'SCHOOL_ADMIN')">
+                                    <a th:if="${question.author != null and question.author.id == #authentication.name}"
+                                       th:href="@{/question/editQuest/{id}(id=${question.quesId})}" title="Chỉnh sửa câu hỏi"><i
+                                            class="fas fa-edit text-primary mr-2"></i></a>
+                                    <a th:unless="${question.author != null and question.author.id == #authentication.name}"
+                                       href="javascript:void(0)"
+                                       onclick="alert('Câu hỏi này là của giáo viên khác tạo chứ không phải của bạn tạo.');"
+                                       title="Chỉnh sửa câu hỏi"><i
+                                            class="fas fa-edit text-secondary mr-2" style="opacity: 0.5; cursor: pointer;"></i></a>
+                                </th:block>
                                 <th:block sec:authorize="hasAnyRole('ADMIN', 'SCHOOL_ADMIN')">
                                     <a type="button" href="javascript:void(0)" th:onclick="|openDeleteModal(${question.quesId})|" title="Xóa (ẩn) câu hỏi"><i
                                             class="far fa-trash-alt text-danger"></i></a>
@@ -236,31 +268,31 @@
                     <ul class="pagination">
                         <li class="page-item">
                             <a class="page-link"
-                               th:href="@{'/question/list'(keyword = ${keyword},subjectId = ${subjectId},page=${questions.number - 1})}"
+                               th:href="@{'/question/list'(keyword = ${keyword}, subjectId = ${subjectId}, classId = ${selectedClassId}, chapterId = ${selectedChapterId}, myQuestions = ${myQuestions}, page=${questions.number - 1})}"
                                th:if="${questions.hasPrevious()}" aria-label="Previous">
                                 <span aria-hidden="true">Trước</span>
                             </a>
                         </li>
                         <li class="page-item">
                             <a class="page-link" th:text="${questions.number}" th:if="${questions.hasPrevious()}"
-                               th:href="@{'/question/list'(keyword = ${keyword},subjectId = ${subjectId},page=${questions.number - 1})}">
+                               th:href="@{'/question/list'(keyword = ${keyword}, subjectId = ${subjectId}, classId = ${selectedClassId}, chapterId = ${selectedChapterId}, myQuestions = ${myQuestions}, page=${questions.number - 1})}">
 
                             </a>
                         </li>
                         <li class="page-item active">
                             <a class="page-link" th:text="${questions.number + 1}"
-                               th:href="@{'/question/list'(keyword = ${keyword},subjectId = ${subjectId},page=${questions.number})}">
+                               th:href="@{'/question/list'(keyword = ${keyword}, subjectId = ${subjectId}, classId = ${selectedClassId}, chapterId = ${selectedChapterId}, myQuestions = ${myQuestions}, page=${questions.number})}">
 
                             </a>
                         </li>
                         <li class="page-item">
                             <a class="page-link" th:text="${questions.number + 2}" th:if="${questions.hasNext()}"
-                               th:href="@{'/question/list'(keyword = ${keyword},subjectId = ${subjectId},page=${questions.number + 1})}">
+                               th:href="@{'/question/list'(keyword = ${keyword}, subjectId = ${subjectId}, classId = ${selectedClassId}, chapterId = ${selectedChapterId}, myQuestions = ${myQuestions}, page=${questions.number + 1})}">
                             </a>
                         </li>
                         <li class="page-item">
                             <a class="page-link"
-                               th:href="@{'/question/list'(keyword = ${keyword},subjectId = ${subjectId},page=${questions.number + 1})}"
+                               th:href="@{'/question/list'(keyword = ${keyword}, subjectId = ${subjectId}, classId = ${selectedClassId}, chapterId = ${selectedChapterId}, myQuestions = ${myQuestions}, page=${questions.number + 1})}"
                                th:if="${questions.hasNext()}" aria-label="Next">
                                 <span aria-hidden="true">Sau</span>
                             </a>

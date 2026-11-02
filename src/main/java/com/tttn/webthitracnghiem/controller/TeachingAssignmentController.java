@@ -170,6 +170,53 @@ public class TeachingAssignmentController {
         return redirectWithFilters(school.getId(), grade, schoolYear, keyword);
     }
 
+    @PostMapping("/quick-assign")
+    @org.springframework.web.bind.annotation.ResponseBody
+    public Map<String, Object> quickAssign(
+            @RequestParam Integer classId,
+            @RequestParam Integer subjectId,
+            @RequestParam(required = false) String teacherId,
+            @RequestParam(required = false) Integer schoolId) {
+        Map<String, Object> response = new HashMap<>();
+        School school = resolveSchool(schoolId);
+        if (school == null) {
+            response.put("success", false);
+            response.put("message", "Không tìm thấy trường học.");
+            return response;
+        }
+        try {
+            if (teacherId == null || teacherId.trim().isEmpty()) {
+                assignmentService.removeAssignment(classId, subjectId);
+                response.put("success", true);
+                response.put("action", "removed");
+                response.put("classId", classId);
+                response.put("subjectId", subjectId);
+                response.put("message", "Đã hủy phân công môn học thành công.");
+            } else {
+                User teacher = findTeacherInSchool(teacherId, school.getId());
+                if (teacher == null) {
+                    response.put("success", false);
+                    response.put("message", "Giáo viên không thuộc trường đang chọn.");
+                    return response;
+                }
+                ClassSubjectAssignment asg = assignmentService.assignTeacher(classId, subjectId, teacherId);
+                response.put("success", true);
+                response.put("action", "assigned");
+                response.put("teacherId", teacher.getId());
+                response.put("teacherName", teacher.getFullName());
+                response.put("subjectId", subjectId);
+                response.put("subjectName", asg.getSubject() != null ? asg.getSubject().getName() : "");
+                response.put("classId", classId);
+                response.put("className", asg.getTrackingClass() != null ? asg.getTrackingClass().getClassName() : "");
+                response.put("message", "Đã phân công " + teacher.getFullName() + " phụ trách môn " + (asg.getSubject() != null ? asg.getSubject().getName() : "") + " thành công!");
+            }
+        } catch (Exception ex) {
+            response.put("success", false);
+            response.put("message", ex.getMessage());
+        }
+        return response;
+    }
+
     private void populate(Model model, School school, Integer grade, String schoolYear, String keyword) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         boolean isAdmin = hasRole(authentication, "ROLE_ADMIN");
@@ -196,6 +243,7 @@ public class TeachingAssignmentController {
         List<ClassSubjectAssignment> assignments = assignmentService.findBySchoolId(school.getId());
         Map<String, ClassSubjectAssignment> assignmentByKey = new HashMap<>();
         Map<Integer, Integer> assignmentCountByClass = new HashMap<>();
+        Map<Integer, List<ClassSubjectAssignment>> assignmentsByClass = new HashMap<>();
         for (ClassSubjectAssignment assignment : assignments) {
             if (assignment.getTrackingClass() == null || assignment.getSubject() == null) {
                 continue;
@@ -203,7 +251,10 @@ public class TeachingAssignmentController {
             String key = assignment.getTrackingClass().getId() + "_" + assignment.getSubject().getId();
             assignmentByKey.put(key, assignment);
             assignmentCountByClass.merge(assignment.getTrackingClass().getId(), 1, Integer::sum);
+            assignmentsByClass.computeIfAbsent(assignment.getTrackingClass().getId(), k -> new ArrayList<>())
+                    .add(assignment);
         }
+        model.addAttribute("assignmentsByClass", assignmentsByClass);
         Set<Integer> availableGrades = classRepository.findBySchoolId(school.getId()).stream()
                 .map(StudentTrackingClass::getGrade)
                 .filter(java.util.Objects::nonNull)

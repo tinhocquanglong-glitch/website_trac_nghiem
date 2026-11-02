@@ -311,8 +311,8 @@
                                     <label class="col-sm-3 col-form-label">Mã đề thi</label>
                                     <div class="col-sm-8">
                                         <input type="text" class="form-control" autocomplete="off" th:field="*{idName}"
-                                               name="idName"
-                                               id="idName" onchange="return checkId()" required>
+                                               name="idName" placeholder="Nhập mã đề (Ví dụ: DE01, TOAN10, MD-0001...)"
+                                               id="idName" oninput="return checkId()" onchange="return checkId()" required>
                                         <div th:if="${#fields.hasErrors('idName')}" th:errors="*{idName}"
                                              style="color: red"></div>
                                         <span id="idNameError" style="color: red"></span>
@@ -712,9 +712,10 @@
     });
 
     function checkContainsIdName(obj) {
+        var currentVal = (obj.val() || "").trim().toLowerCase();
         for (var i = 0; i < listExam.length; i++) {
-            if (listExam[i].idName === obj.val()) {
-                document.getElementById("idNameError").innerHTML = "Mã đề thi đã tồn tại. Vui lòng nhập mã đề khác!"
+            if (listExam[i].idName && listExam[i].idName.trim().toLowerCase() === currentVal) {
+                document.getElementById("idNameError").innerHTML = "Mã đề thi đã tồn tại. Vui lòng nhập mã đề khác!";
                 return false;
             }
         }
@@ -1145,22 +1146,16 @@
 
     function checkId() {
         var obj = $("#idName");
-        var result = true;
-        result = checkEmpty(obj);
-        if (!result) {
+        var val = (obj.val() || "").trim();
+        if (val === "") {
             document.getElementById("idNameError").innerHTML = "Vui lòng điền mã đề thi!";
             return false;
         }
-
-        var email_regex = /^MD-[\d]{4}$/;
-        result = email_regex.test($(obj).val());
-
-        if (!result) {
-            document.getElementById("idNameError").innerHTML = "Mã đề thi phải là định dạng MD-XXXX (XXXX là số)";
+        if (val.length > 50) {
+            document.getElementById("idNameError").innerHTML = "Mã đề thi không được vượt quá 50 ký tự!";
             return false;
-        } else {
-            return checkContainsIdName(obj);
         }
+        return checkContainsIdName(obj);
     }
 
     // displayFormExam();

@@ -48,6 +48,7 @@ public class WebSecurityConfig extends WebSecurityConfigurerAdapter {
 
     @Override
     protected void configure(HttpSecurity http) throws Exception {
+        http.headers().frameOptions().sameOrigin();
         http.csrf().disable()
                 .formLogin().loginPage("/login")
                 .failureHandler((request, response, exception) -> {
@@ -109,7 +110,8 @@ public class WebSecurityConfig extends WebSecurityConfigurerAdapter {
                 .antMatchers("/school-admin/**").hasAnyRole("ADMIN", "SCHOOL_ADMIN")
                 .antMatchers("/user/create-teacher").hasAnyRole("ADMIN", "SCHOOL_ADMIN")
                 .antMatchers("/user/delete/**").hasAnyRole("ADMIN", "SCHOOL_ADMIN")
-                .antMatchers("/user/editMember/**", "/user/update").hasAnyRole("ADMIN", "SCHOOL_ADMIN")
+                .antMatchers("/user/editMember/**", "/user/update")
+                    .hasAnyRole("ADMIN", "SCHOOL_ADMIN", "TEACHER")
                 .antMatchers("/user/reset-password", "/user/editPass/**", "/user/updatePass")
                     .hasAnyRole("ADMIN", "SCHOOL_ADMIN", "TEACHER")
                 .antMatchers("/user/update-role").hasRole("ADMIN")

@@ -265,8 +265,24 @@
                                 <span class="text-muted" th:if="${item.grade == null}">-</span>
                             </td>
                             <td>
-                                <span th:if="${item.homeroomTeacher != null}" th:text="${item.homeroomTeacher.fullName}"></span>
-                                <span class="text-muted font-italic" th:if="${item.homeroomTeacher == null}">Chưa phân công</span>
+                                <div>
+                                    <strong th:if="${item.homeroomTeacher != null}" th:text="${item.homeroomTeacher.fullName}"></strong>
+                                    <span class="text-muted font-italic" th:if="${item.homeroomTeacher == null}">Chưa phân công GVCN</span>
+                                </div>
+                                <!-- Chi tiết GVBM đã phân công -->
+                                <div th:if="${assignmentsByClass != null and assignmentsByClass.get(item.id) != null and !assignmentsByClass.get(item.id).isEmpty()}" style="margin-top: 5px;">
+                                    <details style="font-size: 11px;">
+                                        <summary class="text-primary font-weight-bold" style="cursor: pointer; outline: none;">
+                                            <i class="fa fa-book"></i> <span th:text="|${assignmentsByClass.get(item.id).size()} môn đã phân công|"></span>
+                                        </summary>
+                                        <div style="margin-top: 4px; padding: 4px 8px; background: #f8fafc; border-radius: 4px; border: 1px solid #e2e8f0; max-height: 120px; overflow-y: auto;">
+                                            <div th:each="asg : ${assignmentsByClass.get(item.id)}" style="padding: 2px 0;">
+                                                <span class="font-weight-bold" th:text="${asg.subject != null ? asg.subject.name : ''}"></span>:
+                                                <span th:text="${asg.teacher != null ? asg.teacher.fullName : ''}"></span>
+                                            </div>
+                                        </div>
+                                    </details>
+                                </div>
                             </td>
                             <td th:text="${item.schoolYear}"></td>
                             <td class="text-center">

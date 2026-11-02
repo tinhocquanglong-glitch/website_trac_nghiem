@@ -300,7 +300,7 @@
                                 <a th:href="@{/user/editMember/{id}(id=${user.id})}" title="Chỉnh sửa"><i class="fas fa-edit text-primary"></i></a>
                                 <span>&nbsp;&nbsp;</span>
                                 <a href="javascript:void(0)" title="Xóa (vô hiệu hóa) tài khoản"
-                                   th:onclick="|openDeleteUserModal('${user.id}', '${user.fullName}', '@{/user/list(viewMode=\'all\', page=${users.number}, size=${users.size})}')|"><i class="far fa-trash-alt text-danger"></i></a>
+                                   th:attr="data-user-id=${user.id},data-user-name=${user.fullName},data-return-url=@{/user/list(viewMode='all', page=${users.number}, size=${users.size})}" onclick="openDeleteUserModal(this.getAttribute('data-user-id'), this.getAttribute('data-user-name'), this.getAttribute('data-return-url'))"><i class="far fa-trash-alt text-danger"></i></a>
                                 <span>&nbsp;&nbsp;</span>
                                 <a th:href="@{/user/editPass/{id}(id=${user.id})}" title="Cấp lại mật khẩu"
                                    data-toggle="modal" data-target="#resetPasswordModal"

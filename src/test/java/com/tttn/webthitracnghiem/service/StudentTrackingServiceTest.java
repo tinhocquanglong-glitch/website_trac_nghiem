@@ -379,7 +379,7 @@ class StudentTrackingServiceTest {
         assertThat(saved.getTeacherId()).isEqualTo("gvbm");
         assertThat(saved.getSubjectId()).isEqualTo(5);
         assertThat(saved.getRegularScore1()).isEqualByComparingTo("9");
-        assertThat(saved.getAttendanceStatus()).isNull();
+        assertThat(saved.getAttendanceStatus()).isEqualTo(AttendanceStatus.ABSENT);
         assertThat(homeroomRecord.getRegularScore1()).isEqualByComparingTo("6");
         assertThat(student.getFullName()).isEqualTo("Nguyen Van A");
         verify(studentRepository, never()).saveAll(any());

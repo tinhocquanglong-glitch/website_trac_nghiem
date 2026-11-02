@@ -10,6 +10,11 @@ import org.springframework.data.repository.query.Param;
 import java.util.List;
 
 public interface ExamRepository extends JpaRepository<Exam, Integer> {
+    boolean existsByIdName(String idName);
+
+    boolean existsByIdNameAndIdNot(String idName, int id);
+
+    java.util.Optional<Exam> findByIdName(String idName);
     /** Exams whose primary lesson or curriculum scope includes the lesson. */
     @Query("SELECT COUNT(DISTINCT e) FROM Exam e LEFT JOIN e.scopeLessons s WHERE (e.status IS NULL OR e.status = 1) AND (e.lesson.id = :lessonId OR s.id = :lessonId)")
     long countCoveringLesson(@Param("lessonId") int lessonId);

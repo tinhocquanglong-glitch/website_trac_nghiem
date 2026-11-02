@@ -391,6 +391,36 @@ class StudentTrackingControllerTest {
     }
 
     @Test
+    void homeroomTeacherCannotWriteSubjectBookOfAnotherTeacher() throws Exception {
+        StudentTrackingService service = mock(StudentTrackingService.class);
+        IUserService userService = mock(IUserService.class);
+        IClassAssignmentService assignmentService = mock(IClassAssignmentService.class);
+        User gvcn = user("gvcn");
+        User gvbm = user("gvbm");
+        StudentTrackingClass trackingClass = new StudentTrackingClass();
+        trackingClass.setId(7);
+        trackingClass.setHomeroomTeacher(gvcn);
+        when(service.findClass(7)).thenReturn(trackingClass);
+        when(service.defaultMonth(1)).thenReturn(9);
+        when(userService.findById("gvcn")).thenReturn(gvcn);
+        when(assignmentService.findByClassId(7)).thenReturn(List.of(assignment(trackingClass, 5, "Toán", gvbm)));
+
+        MockMvc mvc = MockMvcBuilders.standaloneSetup(
+                trackingController(service, userService, assignmentService)).build();
+
+        authenticate("gvcn", "ROLE_TEACHER");
+        try {
+            mvc.perform(post("/student-tracking/classes/7/records")
+                            .param("semester", "1").param("month", "9").param("subjectId", "5")
+                            .param("rows[0].studentId", "10").param("rows[0].fullName", "Nguyen Van A"))
+                    .andExpect(status().is3xxRedirection());
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
+        verify(service, never()).saveSheet(any(), any(TrackingSheetForm.class), any(), any());
+    }
+
+    @Test
     void schoolAdminImportOnlyMatchesClassesOfTheirSchool() throws Exception {
         StudentTrackingService service = mock(StudentTrackingService.class);
         IUserService userService = mock(IUserService.class);

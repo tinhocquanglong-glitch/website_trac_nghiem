@@ -99,4 +99,19 @@ class ExamTemplateTest {
                 .contains("th:if=\"${exam.createDate != null}\"")
                 .contains("th:if=\"${exam.lastModify != null}\"");
     }
+
+    @Test
+    void editExamTemplateHasProperScopeDataAttributesAndFiltering() throws Exception {
+        String legacyTemplate = Files.readString(
+                Path.of("src/main/resources/templates/exam/editExam.html"),
+                StandardCharsets.UTF_8);
+
+        assertThat(legacyTemplate)
+                .contains("th:data-subject-id")
+                .contains("th:data-class-id")
+                .contains("question.effectiveSubjectName")
+                .contains("question.effectiveClassesDisplayName")
+                .contains("$.fn.dataTable.ext.search.push")
+                .contains("selectedQuestionIds");
+    }
 }

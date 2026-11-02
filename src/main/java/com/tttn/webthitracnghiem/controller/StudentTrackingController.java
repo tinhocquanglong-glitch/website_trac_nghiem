@@ -36,6 +36,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.io.IOException;
 import java.text.Normalizer;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -214,6 +215,19 @@ public class StudentTrackingController {
             } else if (isAdmin) {
                 model.addAttribute("schoolTeachers", userRepository.findAllTeachers());
             }
+        }
+
+        if (assignmentService != null && classes != null && !classes.isEmpty()) {
+            Map<Integer, List<ClassSubjectAssignment>> assignmentsByClass = new HashMap<>();
+            for (StudentTrackingClass c : classes) {
+                if (c.getId() != null) {
+                    List<ClassSubjectAssignment> asgs = assignmentService.findByClassId(c.getId());
+                    if (asgs != null && !asgs.isEmpty()) {
+                        assignmentsByClass.put(c.getId(), asgs);
+                    }
+                }
+            }
+            model.addAttribute("assignmentsByClass", assignmentsByClass);
         }
 
         return "student-tracking/list";
@@ -431,13 +445,11 @@ public class StudentTrackingController {
         }
         List<ClassSubjectAssignment> myAssignments = assignmentsOf(currentUser, classId);
 
-        // Danh sách sổ môn khả dụng:
-        // Quản lý (Admin, BGH, GVCN) được xem tất cả các môn đã phân công của lớp.
-        // GVBM chỉ được xem các môn mà mình được phân công dạy ở lớp này.
-        List<ClassSubjectAssignment> availableBooks = canManage ? classAssignments : myAssignments;
+        // Danh sách sổ môn khả dụng: hiển thị tất cả các môn đã được phân công của lớp để thầy cô có thể xem
+        List<ClassSubjectAssignment> availableBooks = classAssignments;
 
         ClassSubjectAssignment bookAssignment = null;
-        if (subjectId != null) {
+        if (subjectId != null && subjectId > 0) {
             bookAssignment = availableBooks.stream()
                     .filter(a -> a.getSubject() != null && subjectId.equals(a.getSubject().getId()))
                     .findFirst()
@@ -446,14 +458,12 @@ public class StudentTrackingController {
                 redirectAttributes.addFlashAttribute("error", "Môn học này chưa được phân công hoặc bạn không có quyền xem sổ môn này.");
                 return "redirect:/student-tracking/classes/" + classId + "?semester=" + semester + "&month=" + selectedMonth;
             }
-        } else if (!canManage) {
-            if (!myAssignments.isEmpty()) {
-                bookAssignment = myAssignments.get(0);
-            } else {
-                redirectAttributes.addFlashAttribute("error", "Bạn chưa được phân công dạy môn nào ở lớp "
-                        + trackingClass.getClassName() + " nên không thể mở sổ theo dõi của lớp này.");
-                return "redirect:/student-tracking";
-            }
+        } else if (subjectId == null && !canManage && !myAssignments.isEmpty()) {
+            // Nếu là GVBM mở lớp lần đầu chưa chọn sổ, tự động mở sổ môn mình phụ trách
+            bookAssignment = myAssignments.get(0);
+        } else {
+            // Xem sổ chủ nhiệm
+            bookAssignment = null;
         }
 
         Integer bookSubjectId = bookAssignment == null ? null : bookAssignment.getSubject().getId();
@@ -461,6 +471,16 @@ public class StudentTrackingController {
         String bookTeacherId = bookAssignment == null ? null : (bookAssignment.getTeacher() != null ? bookAssignment.getTeacher().getId() : null);
         String bookTeacherName = bookAssignment == null ? null : (bookAssignment.getTeacher() != null ? bookAssignment.getTeacher().getFullName() : null);
         boolean isAssignedTeacherOfBook = (currentUser != null && bookTeacherId != null && bookTeacherId.equals(currentUser.getId()));
+
+        // Phân quyền chỉnh sửa sổ:
+        // - Sổ chủ nhiệm: CHỈ GVCN hoặc Ban giám hiệu / Admin mới có quyền sửa
+        // - Sổ bộ môn: CHỈ giáo viên được phân công dạy môn đó hoặc Ban giám hiệu / Admin mới có quyền sửa (GVCN và GV khác CHỈ ĐƯỢC XEM)
+        boolean canEditThisBook;
+        if (bookAssignment == null) {
+            canEditThisBook = isAdmin || isSchoolAdmin || isHomeroom;
+        } else {
+            canEditThisBook = isAdmin || isSchoolAdmin || isAssignedTeacherOfBook;
+        }
 
         model.addAttribute("trackingClass", trackingClass);
         model.addAttribute("trackingClasses", trackingService.listClasses());
@@ -478,7 +498,7 @@ public class StudentTrackingController {
         model.addAttribute("bookTeacherId", bookTeacherId);
         model.addAttribute("bookTeacherName", bookTeacherName);
         model.addAttribute("isAssignedTeacherOfBook", isAssignedTeacherOfBook);
-        model.addAttribute("canEditThisBook", (bookAssignment == null ? canManage : (isAssignedTeacherOfBook || canManage)));
+        model.addAttribute("canEditThisBook", canEditThisBook);
 
         model.addAttribute("currentUser", currentUser);
         model.addAttribute("isHomeroom", isHomeroom);
@@ -817,17 +837,27 @@ public class StudentTrackingController {
         int semester = sheetForm.getSemester() == null ? 1 : sheetForm.getSemester();
         int month = safeMonth(semester, sheetForm.getMonth());
         try {
-            if (subjectId == null) {
-                if (!checkCanManageClass(classId)) {
+            Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+            User currentUser = auth != null && userService != null ? userService.findById(auth.getName()) : null;
+            boolean isAdmin = auth != null && auth.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_ADMIN"));
+            boolean isSchoolAdmin = auth != null && auth.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_SCHOOL_ADMIN"));
+            StudentTrackingClass trackingClass = trackingService.findClass(classId);
+            boolean isHomeroom = (currentUser != null && trackingClass != null && trackingClass.getHomeroomTeacher() != null
+                    && trackingClass.getHomeroomTeacher().getId().equals(currentUser.getId()));
+            boolean isBghOrAdmin = isAdmin || (isSchoolAdmin && currentUser != null && currentUser.getSchool() != null
+                    && trackingClass != null && trackingClass.getSchool() != null
+                    && currentUser.getSchool().getId().equals(trackingClass.getSchool().getId()));
+
+            if (subjectId == null || subjectId <= 0) {
+                // Sổ chủ nhiệm: Chỉ GVCN hoặc Ban giám hiệu / Admin trường mới có quyền chỉnh sửa
+                if (!isHomeroom && !isBghOrAdmin) {
                     redirectAttributes.addFlashAttribute("error",
-                            "Chỉ GVCN hoặc Ban giám hiệu mới được ghi sổ chủ nhiệm của lớp.");
+                            "Bạn không phải GVCN của lớp này nên chỉ có quyền xem sổ chủ nhiệm, không được chỉnh sửa.");
                     return redirectToSheet(classId, semester, month);
                 }
                 trackingService.saveSheet(classId, sheetForm);
                 redirectAttributes.addFlashAttribute("message", "Đã lưu sổ chủ nhiệm tháng " + month + ".");
             } else {
-                Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-                User currentUser = auth != null && userService != null ? userService.findById(auth.getName()) : null;
                 List<ClassSubjectAssignment> classAssignments = (assignmentService != null)
                         ? assignmentService.findByClassId(classId) : List.of();
                 if (classAssignments == null) {
@@ -843,9 +873,13 @@ public class StudentTrackingController {
                 }
                 String targetTeacherId = assignment.getTeacher() != null ? assignment.getTeacher().getId() : null;
                 boolean isAssignedTeacher = currentUser != null && targetTeacherId != null && targetTeacherId.equals(currentUser.getId());
-                boolean canManage = checkCanManageClass(classId);
-                if (!isAssignedTeacher && !canManage) {
-                    redirectAttributes.addFlashAttribute("error", "Bạn không có quyền chỉnh sửa sổ môn học này.");
+
+                // Sổ bộ môn: Chỉ giáo viên được phân công dạy môn này hoặc Ban giám hiệu / Admin mới có quyền sửa!
+                // GVCN và các giáo viên khác KHÔNG được sửa sổ môn của đồng nghiệp!
+                if (!isAssignedTeacher && !isBghOrAdmin) {
+                    redirectAttributes.addFlashAttribute("error", "Bạn không phải giáo viên phụ trách môn "
+                            + (assignment.getSubject() != null ? assignment.getSubject().getName() : "")
+                            + " của lớp này nên chỉ có quyền xem, không được chỉnh sửa sổ.");
                     return redirectToSheet(classId, semester, month, subjectId);
                 }
                 trackingService.saveSheet(classId, sheetForm, targetTeacherId, subjectId);

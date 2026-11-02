@@ -43,4 +43,7 @@ public interface IQuestionService {
 
     Page<Question> findByFiltersAndSchool(Integer subjectId, Integer classId, Integer chapterId, String title,
                                           int schoolId, Pageable pageable);
+
+    Page<Question> findByFiltersAndAuthor(Integer subjectId, Integer classId, Integer chapterId, String title,
+                                          String authorId, Pageable pageable);
 }

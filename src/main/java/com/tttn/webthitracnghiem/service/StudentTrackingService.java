@@ -48,6 +48,9 @@ public class StudentTrackingService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.tttn.webthitracnghiem.repository.UserRepository userRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.tttn.webthitracnghiem.repository.ResultRepository resultRepository;
+
     public StudentTrackingService(StudentTrackingClassRepository classRepository,
                                   TrackedStudentRepository studentRepository,
                                   StudentSemesterRecordRepository recordRepository,
@@ -211,6 +214,11 @@ public class StudentTrackingService {
         StudentTrackingClass trackingClass = findClass(classId);
         trackingClass.setStatus(0);
         classRepository.save(trackingClass);
+
+        // Giải phóng học sinh trong lớp thành học sinh tự do (class_id = NULL)
+        if (userRepository != null) {
+            userRepository.clearClassForStudentsByClassId(classId);
+        }
     }
 
     @Transactional
@@ -297,6 +305,11 @@ public class StudentTrackingService {
 
         student.setStatus(0);
         studentRepository.save(student);
+
+        // Giải phóng tài khoản User (nếu có) tương ứng thành học sinh tự do
+        if (userRepository != null && student.getFullName() != null) {
+            userRepository.clearClassForStudentByName(classId, student.getFullName().trim());
+        }
     }
 
     @Transactional(readOnly = true)
@@ -354,8 +367,16 @@ public class StudentTrackingService {
             }
             if (!homeroomBook) {
                 StudentMonthlyRecord homeroomRecord = homeroomRecords.get(student.getId());
-                row.setAttendanceStatus(homeroomRecord == null ? null : homeroomRecord.getAttendanceStatus());
-                row.setAttendanceDates(homeroomRecord == null ? null : homeroomRecord.getAttendanceDates());
+                if (row.getAttendanceStatus() == null || row.getAttendanceStatus() == AttendanceStatus.NONE) {
+                    if (homeroomRecord != null && homeroomRecord.getAttendanceStatus() != null) {
+                        row.setAttendanceStatus(homeroomRecord.getAttendanceStatus());
+                    }
+                }
+                if (row.getAttendanceDates() == null || row.getAttendanceDates().isBlank()) {
+                    if (homeroomRecord != null && homeroomRecord.getAttendanceDates() != null) {
+                        row.setAttendanceDates(homeroomRecord.getAttendanceDates());
+                    }
+                }
             }
             rows.add(row);
         }
@@ -420,7 +441,7 @@ public class StudentTrackingService {
             record.setMonth(month);
             record.setTeacherId(teacherId);
             record.setSubjectId(subjectId);
-            copyRowToRecord(row, record, homeroomBook);
+            copyRowToRecord(row, record, true);
             changedRecords.add(record);
         }
         if (!changedStudents.isEmpty()) {
@@ -786,5 +807,192 @@ public class StudentTrackingService {
         }
 
         monthlyRecordRepository.save(record);
+    }
+
+    @Transactional
+    public void syncExamScoresAfterEdit(com.tttn.webthitracnghiem.model.Exam exam,
+                                        String oldScoreType, Integer oldGradeMonth,
+                                        String newScoreType, Integer newGradeMonth) {
+        if (exam == null || exam.getId() <= 0) return;
+        int examId = exam.getId();
+
+        // 1. Cap nhat scoreMonth trong bang Result neu co
+        if (resultRepository != null) {
+            try {
+                List<com.tttn.webthitracnghiem.model.Result> results = resultRepository.findByExamIdOrderByMarkDescEndTimeAsc(examId);
+                if (results != null && !results.isEmpty()) {
+                    for (com.tttn.webthitracnghiem.model.Result r : results) {
+                        r.setScoreMonth(newGradeMonth);
+                    }
+                    resultRepository.saveAll(results);
+                }
+            } catch (Exception ignored) {}
+        }
+
+        // 2. Tim tat ca ban ghi so theo doi da gan voi examId nay
+        List<StudentMonthlyRecord> oldRecords = monthlyRecordRepository.findByExamId(examId);
+
+        boolean removeScoreTracking = (newScoreType == null || newScoreType.trim().isEmpty() || newGradeMonth == null || newGradeMonth < 1 || newGradeMonth > 12);
+        int targetMonth = (newGradeMonth != null && newGradeMonth >= 1 && newGradeMonth <= 12) ? newGradeMonth : 1;
+        int targetSemester = (targetMonth >= 9 || targetMonth == 1) ? 1 : 2;
+        String teacherId = exam.getUsers() != null ? exam.getUsers().getId() : null;
+        Integer subjectId = resolveSubjectId(exam);
+
+        // Map de luu lai diem da co cua tung hoc sinh can chuyen sang thang moi: studentId -> score
+        Map<Integer, BigDecimal> studentScoresToMove = new HashMap<>();
+
+        for (StudentMonthlyRecord rec : oldRecords) {
+            BigDecimal score = extractScoreFromRecord(rec, oldScoreType);
+            if (removeScoreTracking) {
+                clearScoreFromRecord(rec, oldScoreType);
+                rec.setExamId(null);
+                recalculateAverage(rec);
+                monthlyRecordRepository.save(rec);
+            } else if (targetMonth == rec.getMonth() && targetSemester == rec.getSemester()) {
+                // Cung thang: Doi cot diem truc tiep tren ban ghi nay
+                clearScoreFromRecord(rec, oldScoreType);
+                setScoreToRecord(rec, newScoreType, score);
+                rec.setExamId(examId);
+                recalculateAverage(rec);
+                monthlyRecordRepository.save(rec);
+            } else {
+                // Khac thang: Luu diem de chuyen sang thang moi, va xoa o thang cu
+                if (score != null && rec.getStudent() != null) {
+                    studentScoresToMove.put(rec.getStudent().getId(), score);
+                }
+                clearScoreFromRecord(rec, oldScoreType);
+                rec.setExamId(null);
+                recalculateAverage(rec);
+                monthlyRecordRepository.save(rec);
+            }
+        }
+
+        if (removeScoreTracking) {
+            return;
+        }
+
+        // Neu co hoc sinh trong bang Result chua co ban ghi thi them vao studentScoresToMove
+        if (resultRepository != null && userRepository != null) {
+            try {
+                List<com.tttn.webthitracnghiem.model.Result> results = resultRepository.findByExamIdOrderByMarkDescEndTimeAsc(examId);
+                if (results != null) {
+                    for (com.tttn.webthitracnghiem.model.Result r : results) {
+                        if (r.getUsers() != null) {
+                            com.tttn.webthitracnghiem.model.User u = userRepository.findById(r.getUsers().getId()).orElse(null);
+                            if (u != null && u.getTrackingClass() != null) {
+                                TrackedStudent ts = studentRepository
+                                        .findFirstByTrackingClassIdAndFullNameIgnoreCase(u.getTrackingClass().getId(), u.getFullName().trim())
+                                        .orElse(null);
+                                if (ts != null && oldRecords.stream().noneMatch(o -> o.getStudent() != null && o.getStudent().getId().equals(ts.getId()))) {
+                                    studentScoresToMove.put(ts.getId(), BigDecimal.valueOf(Math.round(r.getMark() * 100.0) / 100.0));
+                                }
+                            }
+                        }
+                    }
+                }
+            } catch (Exception ignored) {}
+        }
+
+        // Ghi diem cua hoc sinh can chuyen thang vao thang moi
+        for (Map.Entry<Integer, BigDecimal> entry : studentScoresToMove.entrySet()) {
+            Integer studentId = entry.getKey();
+            BigDecimal score = entry.getValue();
+
+            List<StudentMonthlyRecord> targetRecords = (teacherId != null && subjectId != null)
+                    ? monthlyRecordRepository.findByStudentIdInAndSemesterAndMonthAndTeacherIdAndSubjectId(
+                            List.of(studentId), targetSemester, targetMonth, teacherId, subjectId)
+                    : java.util.Collections.emptyList();
+            StudentMonthlyRecord targetRecord = targetRecords.isEmpty() ? null : targetRecords.get(0);
+            if (targetRecord == null) {
+                targetRecord = new StudentMonthlyRecord();
+                TrackedStudent student = studentRepository.findById(studentId).orElse(null);
+                if (student == null) continue;
+                targetRecord.setStudent(student);
+                targetRecord.setSemester(targetSemester);
+                targetRecord.setMonth(targetMonth);
+                targetRecord.setTeacherId(teacherId);
+                targetRecord.setSubjectId(subjectId);
+            }
+            targetRecord.setExamId(examId);
+            setScoreToRecord(targetRecord, newScoreType, score);
+            recalculateAverage(targetRecord);
+            monthlyRecordRepository.save(targetRecord);
+        }
+    }
+
+    private BigDecimal extractScoreFromRecord(StudentMonthlyRecord rec, String scoreType) {
+        if (rec == null) return null;
+        if (scoreType != null) {
+            switch (scoreType.toUpperCase()) {
+                case "REGULAR_1": if (rec.getRegularScore1() != null) return rec.getRegularScore1(); break;
+                case "REGULAR_2": if (rec.getRegularScore2() != null) return rec.getRegularScore2(); break;
+                case "MIDTERM": if (rec.getMidtermScore() != null) return rec.getMidtermScore(); break;
+                case "FINAL": if (rec.getFinalScore() != null) return rec.getFinalScore(); break;
+            }
+        }
+        if (rec.getRegularScore1() != null) return rec.getRegularScore1();
+        if (rec.getRegularScore2() != null) return rec.getRegularScore2();
+        if (rec.getMidtermScore() != null) return rec.getMidtermScore();
+        if (rec.getFinalScore() != null) return rec.getFinalScore();
+        return null;
+    }
+
+    private void clearScoreFromRecord(StudentMonthlyRecord rec, String scoreType) {
+        if (rec == null) return;
+        if (scoreType != null) {
+            switch (scoreType.toUpperCase()) {
+                case "REGULAR_1": rec.setRegularScore1(null); return;
+                case "REGULAR_2": rec.setRegularScore2(null); return;
+                case "MIDTERM": rec.setMidtermScore(null); return;
+                case "FINAL": rec.setFinalScore(null); return;
+            }
+        }
+        rec.setRegularScore1(null);
+    }
+
+    private void setScoreToRecord(StudentMonthlyRecord rec, String scoreType, BigDecimal score) {
+        if (rec == null || scoreType == null) return;
+        switch (scoreType.toUpperCase()) {
+            case "REGULAR_1": rec.setRegularScore1(score); break;
+            case "REGULAR_2": rec.setRegularScore2(score); break;
+            case "MIDTERM": rec.setMidtermScore(score); break;
+            case "FINAL": rec.setFinalScore(score); break;
+        }
+    }
+
+    private void recalculateAverage(StudentMonthlyRecord record) {
+        if (record == null) return;
+        BigDecimal reg1 = record.getRegularScore1();
+        BigDecimal reg2 = record.getRegularScore2();
+        BigDecimal mid = record.getMidtermScore();
+        BigDecimal fin = record.getFinalScore();
+        double totalWeighted = 0;
+        double totalCoeff = 0;
+        if (reg1 != null) { totalWeighted += reg1.doubleValue(); totalCoeff += 1; }
+        if (reg2 != null) { totalWeighted += reg2.doubleValue(); totalCoeff += 1; }
+        if (mid != null) { totalWeighted += mid.doubleValue() * 2; totalCoeff += 2; }
+        if (fin != null) { totalWeighted += fin.doubleValue() * 3; totalCoeff += 3; }
+        if (totalCoeff > 0) {
+            double avg = Math.round((totalWeighted / totalCoeff) * 100.0) / 100.0;
+            record.setAverageScore(BigDecimal.valueOf(avg));
+        } else {
+            record.setAverageScore(null);
+        }
+    }
+
+    private Integer resolveSubjectId(com.tttn.webthitracnghiem.model.Exam exam) {
+        if (exam == null) return null;
+        if (exam.getSubject() != null) return exam.getSubject().getId();
+        if (exam.getLesson() != null && exam.getLesson().getChapter() != null
+                && exam.getLesson().getChapter().getSubjectClasses() != null
+                && exam.getLesson().getChapter().getSubjectClasses().getSubject() != null) {
+            return exam.getLesson().getChapter().getSubjectClasses().getSubject().getId();
+        }
+        if (exam.getLessonPlanLesson() != null && exam.getLessonPlanLesson().getChapter() != null
+                && exam.getLessonPlanLesson().getChapter().getLessonPlan() != null
+                && exam.getLessonPlanLesson().getChapter().getLessonPlan().getSubject() != null) {
+            return exam.getLessonPlanLesson().getChapter().getLessonPlan().getSubject().getId();
+        }
+        return null;
     }
 }

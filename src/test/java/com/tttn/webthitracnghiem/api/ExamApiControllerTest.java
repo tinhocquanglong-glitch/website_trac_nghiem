@@ -103,4 +103,116 @@ class ExamApiControllerTest {
         assertThat(target.getCreateDate()).isNull();
         assertThat(target.getLastModify()).isNull();
     }
+
+    @Test
+    void teacherCannotEditExamCreatedByAnotherTeacher() {
+        ExamApiController controller = new ExamApiController();
+        IExamService service = mock(IExamService.class);
+        com.tttn.webthitracnghiem.service.IUserService userService = mock(com.tttn.webthitracnghiem.service.IUserService.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(controller, "examService", service);
+        org.springframework.test.util.ReflectionTestUtils.setField(controller, "userService", userService);
+
+        // Current user is teacher A
+        com.tttn.webthitracnghiem.model.User teacherA = new com.tttn.webthitracnghiem.model.User();
+        teacherA.setId("gv_toan_a");
+        when(userService.findById("gv_toan_a")).thenReturn(teacherA);
+
+        org.springframework.security.core.Authentication auth =
+                new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
+                        "gv_toan_a", "pw", List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_TEACHER")));
+        org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(auth);
+
+        // Existing exam created by teacher B
+        Exam existing = new Exam();
+        existing.setId(99);
+        com.tttn.webthitracnghiem.model.User teacherB = new com.tttn.webthitracnghiem.model.User();
+        teacherB.setId("gv_van_b");
+        existing.setUsers(teacherB);
+        when(service.findById(99)).thenReturn(existing);
+
+        Exam edit = new Exam();
+        edit.setId(99);
+        edit.setNameExam("De thi sua");
+
+        ResponseEntity<?> response = controller.save(edit, null, null, null, null, null,
+                null, null, null, null, false);
+
+        assertThat(response.getStatusCodeValue()).isEqualTo(403);
+        assertThat(response.getBody().toString()).contains("Bạn không có quyền chỉnh sửa bài thi của giáo viên khác");
+    }
+
+    @Test
+    void cannotChangeTargetClassWhenExamHasTurns() {
+        ExamApiController controller = new ExamApiController();
+        IExamService service = mock(IExamService.class);
+        com.tttn.webthitracnghiem.service.IUserService userService = mock(com.tttn.webthitracnghiem.service.IUserService.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(controller, "examService", service);
+        org.springframework.test.util.ReflectionTestUtils.setField(controller, "userService", userService);
+
+        com.tttn.webthitracnghiem.model.User admin = new com.tttn.webthitracnghiem.model.User();
+        admin.setId("admin");
+        when(userService.findById("admin")).thenReturn(admin);
+        org.springframework.security.core.Authentication auth =
+                new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
+                        "admin", "pw", List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_ADMIN")));
+        org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(auth);
+
+        Exam existing = new Exam();
+        existing.setId(88);
+        existing.setTurn(3); // Has 3 submissions
+        existing.setTargetType("CLASS");
+        com.tttn.webthitracnghiem.model.StudentTrackingClass cls1 = new com.tttn.webthitracnghiem.model.StudentTrackingClass();
+        cls1.setId(101);
+        existing.setTargetClass(cls1);
+        when(service.findById(88)).thenReturn(existing);
+
+        Exam edit = new Exam();
+        edit.setId(88);
+        edit.setNameExam("Sua lop giao de");
+
+        // Try changing targetClassId to 102
+        ResponseEntity<?> response = controller.save(edit, null, null, "CLASS", 10, 102,
+                null, null, null, null, false);
+
+        assertThat(response.getStatusCodeValue()).isEqualTo(400);
+        assertThat(response.getBody().toString()).contains("Bài thi đã có học sinh nộp bài, không thể thay đổi lớp giao bài");
+    }
+
+    @Test
+    void syncExamScoresIsTriggeredWhenScoreTypeChanges() {
+        ExamApiController controller = new ExamApiController();
+        IExamService service = mock(IExamService.class);
+        com.tttn.webthitracnghiem.service.IUserService userService = mock(com.tttn.webthitracnghiem.service.IUserService.class);
+        com.tttn.webthitracnghiem.service.StudentTrackingService trackingService = mock(com.tttn.webthitracnghiem.service.StudentTrackingService.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(controller, "examService", service);
+        org.springframework.test.util.ReflectionTestUtils.setField(controller, "userService", userService);
+        org.springframework.test.util.ReflectionTestUtils.setField(controller, "studentTrackingService", trackingService);
+
+        com.tttn.webthitracnghiem.model.User admin = new com.tttn.webthitracnghiem.model.User();
+        admin.setId("admin");
+        when(userService.findById("admin")).thenReturn(admin);
+        org.springframework.security.core.Authentication auth =
+                new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
+                        "admin", "pw", List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_ADMIN")));
+        org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(auth);
+
+        Exam existing = new Exam();
+        existing.setId(77);
+        existing.setTurn(5); // Has 5 submissions
+        existing.setScoreType("REGULAR_1");
+        existing.setGradeMonth(10);
+        when(service.findById(77)).thenReturn(existing);
+
+        Exam edit = new Exam();
+        edit.setId(77);
+        edit.setNameExam("Doi sang diem giua ky");
+        edit.setTurn(5);
+
+        // Edit scoreType to MIDTERM, month to 11
+        ResponseEntity<?> response = controller.save(edit, null, null, null, null, null,
+                null, null, "MIDTERM", 11, null, false, null);
+
+        assertThat(response.getStatusCodeValue()).isEqualTo(200);
+        verify(trackingService).syncExamScoresAfterEdit(edit, "REGULAR_1", 10, "MIDTERM", 11);
+    }
 }

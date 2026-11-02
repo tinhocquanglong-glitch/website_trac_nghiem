@@ -16,6 +16,9 @@ public class MvcConfig implements WebMvcConfigurer {
     @Value("${app.upload.dir:uploads/lectures}")
     private String uploadDir;
 
+    @Value("${app.upload.img-dir:src/main/resources/static/img}")
+    private String imgDir;
+
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
         Path uploadPath = Paths.get(uploadDir).toAbsolutePath().normalize();
@@ -29,5 +32,17 @@ public class MvcConfig implements WebMvcConfigurer {
         }
         registry.addResourceHandler("/uploads/lectures/**")
                 .addResourceLocations(uploadUri);
+
+        Path imgPath = Paths.get(imgDir).toAbsolutePath().normalize();
+        try {
+            Files.createDirectories(imgPath);
+        } catch (IOException ignored) {
+        }
+        String imgUri = imgPath.toUri().toString();
+        if (!imgUri.endsWith("/")) {
+            imgUri += "/";
+        }
+        registry.addResourceHandler("/img/**")
+                .addResourceLocations(imgUri, "classpath:/static/img/");
     }
 }

@@ -121,6 +121,12 @@ public class QuestionServiceImpl implements IQuestionService {
         return questionRepository.findByFiltersAndSchool(subjectId, classId, chapterId, emptyToNull(title), schoolId, pageable);
     }
 
+    @Override
+    public Page<Question> findByFiltersAndAuthor(Integer subjectId, Integer classId, Integer chapterId, String title,
+                                                 String authorId, Pageable pageable) {
+        return questionRepository.findByFiltersAndAuthor(subjectId, classId, chapterId, emptyToNull(title), authorId, pageable);
+    }
+
     private String emptyToNull(String value) {
         return value == null || value.trim().isEmpty() ? null : value.trim();
     }

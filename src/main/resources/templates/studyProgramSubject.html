@@ -48,12 +48,6 @@
                             <p class="title" th:text="'CHỦ ĐỀ '+${i.index + 1}+'. '+${chapter.chapterName}"></p>
                             <div class="lesson" th:each="lesson, j : ${chapter.lessons}">
                                 <a th:href="@{/listExamSubject/__${lesson.id}__}"><p th:text="'Bài '+${j.index + 1}+'. '+${lesson.nameLesson}"></p></a>
-                                <div class="small text-primary ml-3" th:if="${lesson.exams != null and !lesson.exams.isEmpty()}">
-                                    <span class="d-block font-weight-bold">Bai kiem tra trong bai hoc:</span>
-                                    <a class="d-block" th:each="exam : ${lesson.exams}" th:href="@{/quiz1/{id}(id=${exam.id})}">
-                                        <i class="fa fa-clipboard-check mr-1"></i><span th:text="${exam.nameExam}">Bai kiem tra</span>
-                                    </a>
-                                </div>
                             </div>
                         </div>
                     </div>
@@ -71,11 +65,6 @@
                         <div th:each="lesson : ${topic.lessons}" class="ml-3">
                             <a th:href="@{/listExamSubject/lesson-plan/{id}(id=${lesson.id})}"
                                th:text="${lesson.name}">Bài học</a>
-                            <a th:each="exam : ${studentLessonPlanExams[lesson.id]}"
-                               class="d-block small text-primary"
-                               th:href="@{/quiz1/{id}(id=${exam.id})}">
-                                <i class="fa fa-clipboard-check mr-1"></i><span th:text="${exam.nameExam}">Bài kiểm tra</span>
-                            </a>
                         </div>
                     </div>
                 </div>

@@ -73,17 +73,18 @@
                                             <option class="dropdown-item" th:value="${class.id}"
                                                     th:text="${class.displayName}" th:selected="${(question.lesson != null and question.lesson.chapter != null and question.lesson.chapter.subjectClasses != null and question.lesson.chapter.subjectClasses.classes.id == class.id) or (question.classes != null and question.classes.id == class.id) ? 'selected' : null}"></option>
                                         </th:block>
-                                        </th:block>
                                     </select>
                                     <div id="lesson">
-                                        <th:block th:if="${question.lesson != null and question.lesson.chapter != null and question.lesson.chapter.subjectClasses != null}" th:each="chapter,i : ${question.lesson.chapter.subjectClasses.chapters}">
-                                            <button type="button" class="btn btn-info" data-toggle="collapse" th:data-target="'#collapse'+${chapter.id}" th:text="'CHỦ ĐỀ '+${chapter.serial}+'. '+${chapter.chapterName}"></button>
-                                            <div th:id="'collapse'+${chapter.id}" th:class="${chapter.id == question.lesson.chapter.id ? 'collapse show' : 'collapse'}">
-                                                <div class="list-lesson" th:each=" lesson : ${chapter.lessons}">
-                                                    <input type="radio" th:value="${lesson.id}" name="lesson" th:checked="${lesson.id == question.lesson.id}">
-                                                    <label th:text="'Bài '+${lesson.serial}+'. '+${lesson.nameLesson}"></label>
+                                        <th:block th:if="${question.lesson != null and question.lesson.chapter != null and question.lesson.chapter.subjectClasses != null}">
+                                            <th:block th:each="chapter,i : ${question.lesson.chapter.subjectClasses.chapters}">
+                                                <button type="button" class="btn btn-info" data-toggle="collapse" th:data-target="'#collapse'+${chapter.id}" th:text="'CHỦ ĐỀ '+${chapter.serial}+'. '+${chapter.chapterName}"></button>
+                                                <div th:id="'collapse'+${chapter.id}" th:class="${chapter.id == question.lesson.chapter.id ? 'collapse show' : 'collapse'}">
+                                                    <div class="list-lesson" th:each=" lesson : ${chapter.lessons}">
+                                                        <input type="radio" th:value="${lesson.id}" name="lesson" th:checked="${lesson.id == question.lesson.id}">
+                                                        <label th:text="'Bài '+${lesson.serial}+'. '+${lesson.nameLesson}"></label>
+                                                    </div>
                                                 </div>
-                                            </div>
+                                            </th:block>
                                         </th:block>
                                     </div>
                                 </div>
@@ -194,7 +195,7 @@
                 </div>
             </div>
         </div>
-        <div th:insert="~{index.html :: footer}"></div>
+        <div th:insert="~{index.html :: footerAdmin}"></div>
     </div>
 </div>
 </body>

@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 /**
  * Curriculum (subject-grade, chapters, lessons) per school.
@@ -45,6 +46,7 @@ public class CurriculumService {
     private final ExamRepository examRepository;
     private final LessonPlanLessonRepository planLessonRepository;
     private final LessonPlanRepository planRepository;
+    private final com.tttn.webthitracnghiem.repository.LessonMaterialRepository lessonMaterialRepository;
 
     public CurriculumService(SubjectClassRepository subjectClassRepository,
                              ChapterRepository chapterRepository,
@@ -56,6 +58,24 @@ public class CurriculumService {
                              ExamRepository examRepository,
                              LessonPlanLessonRepository planLessonRepository,
                              LessonPlanRepository planRepository) {
+        this(subjectClassRepository, chapterRepository, lessonRepository, schoolRepository,
+                schoolCurriculumRepository, assignmentRepository, questionRepository,
+                examRepository, planLessonRepository, planRepository, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public CurriculumService(SubjectClassRepository subjectClassRepository,
+                             ChapterRepository chapterRepository,
+                             LessonRepository lessonRepository,
+                             SchoolRepository schoolRepository,
+                             SchoolCurriculumRepository schoolCurriculumRepository,
+                             ClassSubjectAssignmentRepository assignmentRepository,
+                             QuestionRepository questionRepository,
+                             ExamRepository examRepository,
+                             LessonPlanLessonRepository planLessonRepository,
+                             LessonPlanRepository planRepository,
+                             @org.springframework.beans.factory.annotation.Autowired(required = false)
+                             com.tttn.webthitracnghiem.repository.LessonMaterialRepository lessonMaterialRepository) {
         this.subjectClassRepository = subjectClassRepository;
         this.chapterRepository = chapterRepository;
         this.lessonRepository = lessonRepository;
@@ -66,6 +86,7 @@ public class CurriculumService {
         this.examRepository = examRepository;
         this.planLessonRepository = planLessonRepository;
         this.planRepository = planRepository;
+        this.lessonMaterialRepository = lessonMaterialRepository;
     }
 
     // ---------------------------------------------------------------- reading
@@ -184,6 +205,10 @@ public class CurriculumService {
         return false;
     }
 
+    public boolean canDeleteCurriculum(User user) {
+        return user != null && (hasRole(user, "ROLE_ADMIN") || hasRole(user, "ROLE_SCHOOL_ADMIN"));
+    }
+
     private static boolean hasRole(User user, String roleName) {
         return user.getRoles() != null && user.getRoles().stream()
                 .anyMatch(role -> roleName.equals(role.getRoleName()));
@@ -224,6 +249,9 @@ public class CurriculumService {
 
     @Transactional
     public void deleteChapter(User user, int chapterId) {
+        if (!canDeleteCurriculum(user)) {
+            throw new SecurityException("Chỉ Quản trị viên hệ thống hoặc Hiệu trưởng mới có quyền xóa chủ đề trong chương trình học.");
+        }
         Chapter chapter = editableChapter(user, chapterId);
         List<Lesson> lessons = lessonRepository.findByChapter_IdOrderBySerialAscIdAsc(chapterId);
         for (Lesson lesson : lessons) {
@@ -277,6 +305,9 @@ public class CurriculumService {
 
     @Transactional
     public void deleteLesson(User user, int lessonId) {
+        if (!canDeleteCurriculum(user)) {
+            throw new SecurityException("Chỉ Quản trị viên hệ thống hoặc Hiệu trưởng mới có quyền xóa bài học trong chương trình học.");
+        }
         Lesson lesson = editableLesson(user, lessonId);
         String blocker = deleteBlocker(lesson);
         if (blocker != null) {
@@ -332,13 +363,27 @@ public class CurriculumService {
         long exams = examRepository.countCoveringLesson(lesson.getId());
         long planLessons = planLessonRepository.countByCurriculumLesson_Id(lesson.getId())
                 + planRepository.countLegacyLinksToLesson(lesson.getId());
-        if (questions == 0 && exams == 0 && planLessons == 0) {
+        long materials = (lessonMaterialRepository != null) ? lessonMaterialRepository.countByLessonIdActive(lesson.getId()) : 0;
+        if (questions == 0 && exams == 0 && planLessons == 0 && materials == 0) {
             return null;
         }
         List<String> parts = new ArrayList<>();
         if (questions > 0) parts.add(questions + " câu hỏi");
         if (exams > 0) parts.add(exams + " đề thi");
         if (planLessons > 0) parts.add(planLessons + " bài giáo án");
+        if (materials > 0) {
+            List<com.tttn.webthitracnghiem.model.LessonMaterial> mats = lessonMaterialRepository.findByLessonIdActive(lesson.getId());
+            String teacherNames = mats.stream()
+                    .map(m -> m.getTeacher() != null ? m.getTeacher().getFullName() : null)
+                    .filter(Objects::nonNull)
+                    .distinct()
+                    .collect(Collectors.joining(", "));
+            if (!teacherNames.isEmpty()) {
+                parts.add(materials + " tài liệu bài giảng (của GV: " + teacherNames + ")");
+            } else {
+                parts.add(materials + " tài liệu bài giảng");
+            }
+        }
         return "vẫn còn " + String.join(", ", parts) + " gắn với bài này.";
     }
 

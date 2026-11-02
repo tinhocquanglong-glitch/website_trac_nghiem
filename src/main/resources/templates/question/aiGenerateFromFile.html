@@ -191,8 +191,11 @@
                             <button type="button" class="btn btn-outline-secondary btn-sm mr-2" onclick="toggleSelectAll(true)">
                                 <i class="fas fa-check-double mr-1"></i>Chọn tất cả
                             </button>
-                            <button type="button" class="btn btn-outline-secondary btn-sm mr-3" onclick="toggleSelectAll(false)">
+                            <button type="button" class="btn btn-outline-secondary btn-sm mr-2" onclick="toggleSelectAll(false)">
                                 <i class="fas fa-times mr-1"></i>Bỏ chọn
+                            </button>
+                            <button type="button" class="btn btn-outline-success font-weight-bold mr-2" id="btnExportExcel" onclick="exportToExcel()">
+                                <i class="fas fa-file-excel mr-1"></i>Xuất Excel
                             </button>
                             <button type="button" class="btn btn-success font-weight-bold" id="btnSaveQuestions" onclick="saveSelectedQuestions()">
                                 <i class="fas fa-save mr-1"></i>Lưu câu hỏi đã chọn
@@ -204,7 +207,10 @@
                         <!-- Questions will be injected here via JavaScript -->
                     </div>
 
-                    <div class="text-center mt-4 mb-5">
+                    <div class="text-center mt-4 mb-5 d-flex justify-content-center align-items-center">
+                        <button type="button" class="btn btn-outline-success btn-lg px-4 font-weight-bold mr-3" id="btnExportExcelBottom" onclick="exportToExcel()">
+                            <i class="fas fa-file-excel mr-2"></i>Xuất File Excel
+                        </button>
                         <button type="button" class="btn btn-success btn-lg px-5 font-weight-bold" onclick="saveSelectedQuestions()">
                             <i class="fas fa-save mr-2"></i>Lưu Tất Cả Câu Hỏi Đã Chọn Vào Ngân Hàng
                         </button>
@@ -416,6 +422,122 @@
         checkboxes.forEach((chk, idx) => {
             chk.checked = select;
             toggleCardSelect(idx);
+        });
+    }
+
+    function exportToExcel() {
+        const subjectSelect = document.getElementById('subjectSelect');
+        const subjectName = (subjectSelect && subjectSelect.selectedIndex > 0)
+            ? subjectSelect.options[subjectSelect.selectedIndex].text.trim()
+            : 'MonHoc';
+
+        const questionsToExport = [];
+        const checkboxes = document.querySelectorAll('.q-checkbox');
+
+        checkboxes.forEach((chk, idx) => {
+            if (chk.checked) {
+                const title = document.getElementById('title_' + idx).value;
+                const optA = document.getElementById('optA_' + idx).value;
+                const optB = document.getElementById('optB_' + idx).value;
+                const optC = document.getElementById('optC_' + idx).value;
+                const optD = document.getElementById('optD_' + idx).value;
+
+                let selectedAns = 1;
+                const radios = document.getElementsByName('ans_' + idx);
+                for (let r of radios) {
+                    if (r.checked) {
+                        selectedAns = parseInt(r.value, 10);
+                        break;
+                    }
+                }
+
+                const level = parseInt(document.getElementById('level_' + idx).value, 10);
+
+                questionsToExport.push({
+                    title: title,
+                    optionA: optA,
+                    optionB: optB,
+                    optionC: optC,
+                    optionD: optD,
+                    ans: selectedAns,
+                    level: level
+                });
+            }
+        });
+
+        if (questionsToExport.length === 0) {
+            alert('Vui lòng chọn ít nhất 1 câu hỏi để xuất file Excel!');
+            return;
+        }
+
+        const payload = {
+            subjectName: subjectName,
+            questions: questionsToExport
+        };
+
+        const btnExport = document.getElementById('btnExportExcel');
+        const btnExportBottom = document.getElementById('btnExportExcelBottom');
+        const oldHtmlTop = btnExport ? btnExport.innerHTML : '';
+        const oldHtmlBottom = btnExportBottom ? btnExportBottom.innerHTML : '';
+
+        if (btnExport) {
+            btnExport.disabled = true;
+            btnExport.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i>Đang xuất...';
+        }
+        if (btnExportBottom) {
+            btnExportBottom.disabled = true;
+            btnExportBottom.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Đang xuất Excel...';
+        }
+
+        fetch('/question/ai-generate-from-file/export-excel', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(payload)
+        })
+        .then(response => {
+            if (!response.ok) {
+                return response.text().then(text => {
+                    throw new Error(text || ('Mã lỗi HTTP: ' + response.status));
+                });
+            }
+
+            let filename = subjectName + '-' + questionsToExport.length + '_cau_hoi.xlsx';
+            const disposition = response.headers.get('Content-Disposition');
+            if (disposition) {
+                if (disposition.indexOf("filename*=UTF-8''") !== -1) {
+                    filename = decodeURIComponent(disposition.split("filename*=UTF-8''")[1].split(';')[0]);
+                } else if (disposition.indexOf('filename=') !== -1) {
+                    filename = disposition.split('filename=')[1].split(';')[0].replace(/["']/g, '');
+                }
+            }
+
+            return response.blob().then(blob => ({ blob, filename }));
+        })
+        .then(({ blob, filename }) => {
+            const blobUrl = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.style.display = 'none';
+            a.href = blobUrl;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(blobUrl);
+            document.body.removeChild(a);
+        })
+        .catch(err => {
+            alert('Lỗi xuất file Excel: ' + err.message);
+        })
+        .finally(() => {
+            if (btnExport) {
+                btnExport.disabled = false;
+                btnExport.innerHTML = oldHtmlTop;
+            }
+            if (btnExportBottom) {
+                btnExportBottom.disabled = false;
+                btnExportBottom.innerHTML = oldHtmlBottom;
+            }
         });
     }
 

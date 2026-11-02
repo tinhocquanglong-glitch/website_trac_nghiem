@@ -282,4 +282,69 @@ public class Question {
     public boolean isActive() {
         return status == null || status == 1;
     }
+    public Subject getEffectiveSubject() {
+        if (this.subject != null) return this.subject;
+        if (this.lessonPlanLesson != null && this.lessonPlanLesson.getChapter() != null
+                && this.lessonPlanLesson.getChapter().getLessonPlan() != null) {
+            return this.lessonPlanLesson.getChapter().getLessonPlan().getSubject();
+        }
+        if (this.lesson != null && this.lesson.getChapter() != null
+                && this.lesson.getChapter().getSubjectClasses() != null) {
+            return this.lesson.getChapter().getSubjectClasses().getSubject();
+        }
+        return null;
+    }
+
+    public String getEffectiveSubjectName() {
+        Subject s = getEffectiveSubject();
+        return s != null ? s.getName() : "";
+    }
+
+    public Classes getEffectiveClasses() {
+        if (this.classes != null) return this.classes;
+        if (this.lessonPlanLesson != null && this.lessonPlanLesson.getChapter() != null
+                && this.lessonPlanLesson.getChapter().getLessonPlan() != null) {
+            return this.lessonPlanLesson.getChapter().getLessonPlan().getGrade();
+        }
+        if (this.lesson != null && this.lesson.getChapter() != null
+                && this.lesson.getChapter().getSubjectClasses() != null) {
+            return this.lesson.getChapter().getSubjectClasses().getClasses();
+        }
+        return null;
+    }
+
+    public String getEffectiveClassesDisplayName() {
+        Classes c = getEffectiveClasses();
+        return c != null ? c.getDisplayName() : "";
+    }
+
+    public Integer getEffectiveChapterId() {
+        if (this.lessonPlanLesson != null && this.lessonPlanLesson.getChapter() != null) {
+            return this.lessonPlanLesson.getChapter().getId();
+        }
+        if (this.lesson != null && this.lesson.getChapter() != null) {
+            return this.lesson.getChapter().getId();
+        }
+        return null;
+    }
+
+    public Integer getEffectiveLessonId() {
+        if (this.lessonPlanLesson != null) {
+            return this.lessonPlanLesson.getId();
+        }
+        if (this.lesson != null) {
+            return this.lesson.getId();
+        }
+        return null;
+    }
+
+    public String getEffectiveLessonName() {
+        if (this.lessonPlanLesson != null) {
+            return this.lessonPlanLesson.getName();
+        }
+        if (this.lesson != null) {
+            return this.lesson.getNameLesson();
+        }
+        return "";
+    }
 }

@@ -90,24 +90,70 @@
                 </div>
             </div>
 
-            <!-- Danh sách thành viên mới -->
+            <!-- Danh sách thành viên mới (Auto-scroll Ticker) -->
             <div class="p-1">
-                <div class="px-2 pt-2 pb-1 text-muted font-weight-bold" style="font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.5px;">
-                    <i class="fas fa-sparkles text-warning mr-1"></i>Thành viên mới gia nhập:
+                <div class="px-2 pt-2 pb-1 text-muted font-weight-bold d-flex justify-content-between align-items-center" style="font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.5px;">
+                    <span><i class="fas fa-sparkles text-warning mr-1"></i>Thành viên mới gia nhập:</span>
+                    <span class="badge badge-pill badge-light text-muted" style="font-size: 0.68rem;" title="Rê chuột để tạm dừng">Tự động cuộn</span>
                 </div>
                 <div th:if="${newUsers == null or newUsers.isEmpty()}" class="text-center py-3 text-muted small">
                     Chưa có thành viên mới tuần này.
                 </div>
-                <div th:each="user : ${newUsers}" class="new-user-row">
-                    <img th:src="@{${user.img != null ? user.img : '/img/avatar/default.jpg'}}" alt="Avatar" class="new-user-avatar">
-                    <div class="flex-grow-1 text-truncate">
-                        <div class="font-weight-bold text-dark text-truncate" style="font-size: 0.84rem;" th:text="${user.fullName}">Tên học viên</div>
-                        <small class="text-muted" style="font-size: 0.72rem;">
-                            <span class="badge badge-light border text-primary" th:text="'@' + ${user.id}">@user</span>
-                            <span th:if="${user.school != null}" th:text="' · ' + ${user.school.name}">Trường</span>
-                        </small>
+                <div th:if="${newUsers != null and !newUsers.isEmpty()}"
+                     id="memberScrollContainer"
+                     style="height: 440px; max-height: 440px; overflow-y: hidden; position: relative;">
+                    <div id="memberScrollTrack">
+                        <div th:each="user : ${newUsers}" class="new-user-row">
+                            <img th:src="@{${user.img != null ? user.img : '/img/avatar/default.jpg'}}" alt="Avatar" class="new-user-avatar">
+                            <div class="flex-grow-1 text-truncate">
+                                <div class="font-weight-bold text-dark text-truncate" style="font-size: 0.84rem;" th:text="${user.fullName}">Tên học viên</div>
+                                <small class="text-muted" style="font-size: 0.72rem;">
+                                    <span class="badge badge-light border text-primary" th:text="'@' + ${user.id}">@user</span>
+                                    <span th:if="${user.school != null}" th:text="' · ' + ${user.school.name}">Trường</span>
+                                </small>
+                            </div>
+                        </div>
                     </div>
                 </div>
+                <script>
+                    (function() {
+                        var container = document.getElementById('memberScrollContainer');
+                        var track = document.getElementById('memberScrollTrack');
+                        if (!container || !track) return;
+
+                        var isHovered = false;
+                        container.addEventListener('mouseenter', function() { isHovered = true; });
+                        container.addEventListener('mouseleave', function() { isHovered = false; });
+                        container.addEventListener('wheel', function(e) {
+                            container.scrollTop += e.deltaY;
+                            e.preventDefault();
+                        }, { passive: false });
+
+                        function initTicker() {
+                            var originalHeight = track.offsetHeight;
+                            if (originalHeight > container.clientHeight) {
+                                if (!container.dataset.cloned) {
+                                    container.dataset.cloned = "true";
+                                    var clone = track.cloneNode(true);
+                                    clone.removeAttribute('id');
+                                    container.appendChild(clone);
+                                }
+                                setInterval(function() {
+                                    if (isHovered) return;
+                                    container.scrollTop += 1;
+                                    if (container.scrollTop >= originalHeight) {
+                                        container.scrollTop = 0;
+                                    }
+                                }, 35);
+                            }
+                        }
+                        if (document.readyState === 'complete') {
+                            setTimeout(initTicker, 300);
+                        } else {
+                            window.addEventListener('load', function() { setTimeout(initTicker, 300); });
+                        }
+                    })();
+                </script>
             </div>
         </div>
     </div>

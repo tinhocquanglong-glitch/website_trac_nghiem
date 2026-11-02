@@ -80,42 +80,87 @@
                 <i class="fas fa-award fa-2x mb-2 text-warning d-block"></i>
                 Chưa có kết quả xếp hạng.
             </div>
-            <div th:each="result, stat : ${sList}" class="rank-item">
-                <!-- Vị trí xếp hạng -->
-                <div th:class="'rank-badge-pos ' + (${stat.count == 1} ? 'rank-1' : (${stat.count == 2} ? 'rank-2' : (${stat.count == 3} ? 'rank-3' : 'rank-other')))">
-                    <span th:if="${stat.count == 1}">🥇</span>
-                    <span th:if="${stat.count == 2}">🥈</span>
-                    <span th:if="${stat.count == 3}">🥉</span>
-                    <span th:if="${stat.count > 3}" th:text="${stat.count}">4</span>
-                </div>
+            <div th:if="${sList != null and !sList.isEmpty()}"
+                 id="rankScrollContainer"
+                 style="height: 480px; max-height: 480px; overflow-y: hidden; position: relative;">
+                <div id="rankScrollTrack">
+                    <div th:each="result, stat : ${sList}" class="rank-item">
+                        <!-- Vị trí xếp hạng -->
+                        <div th:class="'rank-badge-pos ' + (${stat.count == 1} ? 'rank-1' : (${stat.count == 2} ? 'rank-2' : (${stat.count == 3} ? 'rank-3' : 'rank-other')))">
+                            <span th:if="${stat.count == 1}">🥇</span>
+                            <span th:if="${stat.count == 2}">🥈</span>
+                            <span th:if="${stat.count == 3}">🥉</span>
+                            <span th:if="${stat.count > 3}" th:text="${stat.count}">4</span>
+                        </div>
 
-                <!-- Avatar -->
-                <img th:src="@{${result.users != null and result.users.img != null ? result.users.img : '/img/avatar/default.jpg'}}"
-                     alt="Avatar" class="rank-avatar">
+                        <!-- Avatar -->
+                        <img th:src="@{${result.users != null and result.users.img != null ? result.users.img : '/img/avatar/default.jpg'}}"
+                             alt="Avatar" class="rank-avatar">
 
-                <!-- Chi tiết -->
-                <div class="flex-grow-1" style="min-width: 0;">
-                    <div class="d-flex align-items-center justify-content-between mb-1">
-                        <strong class="text-truncate text-dark" style="font-size: 0.88rem; max-width: 110px;"
-                                th:text="${result.users != null ? result.users.fullName : 'Học sinh'}">Họ tên</strong>
-                        <span class="rank-score-pill" th:text="${new java.text.DecimalFormat('0.#').format(result.mark)} + ' đ'">10 đ</span>
-                    </div>
+                        <!-- Chi tiết -->
+                        <div class="flex-grow-1" style="min-width: 0;">
+                            <div class="d-flex align-items-center justify-content-between mb-1">
+                                <strong class="text-truncate text-dark" style="font-size: 0.88rem; max-width: 110px;"
+                                        th:text="${result.users != null ? result.users.fullName : 'Học sinh'}">Họ tên</strong>
+                                <span class="rank-score-pill" th:text="${new java.text.DecimalFormat('0.#').format(result.mark)} + ' đ'">10 đ</span>
+                            </div>
 
-                    <div class="text-muted text-truncate" style="font-size: 0.75rem;" th:if="${result.exam != null}">
-                        <i class="fas fa-file-alt mr-1 text-primary"></i>
-                        <span th:text="${result.exam.idName != null ? result.exam.idName : 'Bài kiểm tra'}">Đề thi</span>
-                    </div>
-                    <div class="text-muted text-truncate" style="font-size: 0.75rem;" th:if="${result.exam == null}">
-                        <i class="fas fa-brain mr-1 text-warning"></i>
-                        <span>Bài kiểm tra IQ</span>
-                    </div>
+                            <div class="text-muted text-truncate" style="font-size: 0.75rem;" th:if="${result.exam != null}">
+                                <i class="fas fa-file-alt mr-1 text-primary"></i>
+                                <span th:text="${result.exam.idName != null ? result.exam.idName : 'Bài kiểm tra'}">Đề thi</span>
+                            </div>
+                            <div class="text-muted text-truncate" style="font-size: 0.75rem;" th:if="${result.exam == null}">
+                                <i class="fas fa-brain mr-1 text-warning"></i>
+                                <span>Bài kiểm tra IQ</span>
+                            </div>
 
-                    <div class="text-muted" style="font-size: 0.7rem; margin-top: 2px;">
-                        <i class="far fa-clock mr-1"></i>
-                        <span th:text="${#dates.format(result.endTime, 'dd/MM/yyyy HH:mm')}">Thời gian</span>
+                            <div class="text-muted" style="font-size: 0.7rem; margin-top: 2px;">
+                                <i class="far fa-clock mr-1"></i>
+                                <span th:text="${#dates.format(result.endTime, 'dd/MM/yyyy HH:mm')}">Thời gian</span>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
+            <script>
+                (function() {
+                    var container = document.getElementById('rankScrollContainer');
+                    var track = document.getElementById('rankScrollTrack');
+                    if (!container || !track) return;
+
+                    var isHovered = false;
+                    container.addEventListener('mouseenter', function() { isHovered = true; });
+                    container.addEventListener('mouseleave', function() { isHovered = false; });
+                    container.addEventListener('wheel', function(e) {
+                        container.scrollTop += e.deltaY;
+                        e.preventDefault();
+                    }, { passive: false });
+
+                    function initRankTicker() {
+                        var originalHeight = track.offsetHeight;
+                        if (originalHeight > container.clientHeight) {
+                            if (!container.dataset.cloned) {
+                                container.dataset.cloned = "true";
+                                var clone = track.cloneNode(true);
+                                clone.removeAttribute('id');
+                                container.appendChild(clone);
+                            }
+                            setInterval(function() {
+                                if (isHovered) return;
+                                container.scrollTop += 1;
+                                if (container.scrollTop >= originalHeight) {
+                                    container.scrollTop = 0;
+                                }
+                            }, 40);
+                        }
+                    }
+                    if (document.readyState === 'complete') {
+                        setTimeout(initRankTicker, 300);
+                    } else {
+                        window.addEventListener('load', function() { setTimeout(initRankTicker, 300); });
+                    }
+                })();
+            </script>
         </div>
     </div>
 </div>

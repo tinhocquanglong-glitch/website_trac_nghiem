@@ -8,7 +8,7 @@ import org.hibernate.annotations.NotFound;
 import org.hibernate.annotations.NotFoundAction;
 import javax.persistence.*;
 import javax.validation.constraints.NotBlank;
-import javax.validation.constraints.Pattern;
+import javax.validation.constraints.Size;
 import java.sql.Date;
 import java.util.List;
 
@@ -19,7 +19,7 @@ public class Exam {
     private int id;
 
     @NotBlank
-    @Pattern(regexp = "^MD-[\\d]{4}$",message = "Mã đề thì phải là định dạng MD-XXXX(XXXX là số)")
+    @Size(min = 1, max = 50, message = "Mã đề thi không được vượt quá 50 ký tự")
     @Column(unique = true)
     private String idName;
     @Column

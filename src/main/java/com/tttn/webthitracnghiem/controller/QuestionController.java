@@ -55,6 +55,8 @@ public class QuestionController {
     private com.tttn.webthitracnghiem.service.FileContentExtractorService fileContentExtractorService;
     @Autowired
     private com.tttn.webthitracnghiem.service.ai.QuestionGenerationService questionGenerationService;
+    @Autowired(required = false)
+    private com.tttn.webthitracnghiem.service.AiQuestionExcelExporter aiQuestionExcelExporter;
 
 
     @ModelAttribute("exams")
@@ -86,6 +88,7 @@ public class QuestionController {
                            @RequestParam("classId") Optional<Integer> classId,
                            @RequestParam("chapterId") Optional<Integer> chapterId,
                            @RequestParam("keyword") Optional<String> name,
+                           @RequestParam(value = "myQuestions", required = false) Boolean myQuestions,
                            @RequestParam("create") Optional<Boolean> create,
                            @RequestParam("update") Optional<Boolean> update,
                            @RequestParam("delete") Optional<Boolean> delete,
@@ -95,6 +98,7 @@ public class QuestionController {
         model.addAttribute("subjects", subjectService.findAll());
         model.addAttribute("selectedClassId", classId.orElse(null));
         model.addAttribute("selectedChapterId", chapterId.orElse(null));
+        model.addAttribute("myQuestions", Boolean.TRUE.equals(myQuestions));
         model.addAttribute("classes", subjectId.isPresent()
                 ? classesService.findAllBySubject(subjectId.get()) : Collections.emptyList());
         Integer viewerSchoolId = curriculumService.schoolIdOf(
@@ -117,7 +121,11 @@ public class QuestionController {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         boolean teacherOnly = isTeacherOnly(auth);
 
-        if (teacherOnly) {
+        if (Boolean.TRUE.equals(myQuestions)) {
+            String currentUserId = auth != null ? auth.getName() : "";
+            questions = questionService.findByFiltersAndAuthor(subjectId.orElse(null), classId.orElse(null),
+                    chapterId.orElse(null), name.orElse(null), currentUserId, pageable);
+        } else if (teacherOnly) {
             // Giáo viên: chỉ thấy câu hỏi public HOẶC của trường mình
             School school = getCurrentUserSchool(auth);
             int schoolId = (school != null) ? school.getId() : 1;
@@ -138,18 +146,18 @@ public class QuestionController {
     }
 
     @GetMapping("/question/editQuest/{id}")
-    public String editMember(@PathVariable("id") Integer id, Model model) {
+    public String editMember(@PathVariable("id") Integer id, Model model, RedirectAttributes ra) {
         Question question = questionService.findById(id);
+        if (question == null) {
+            ra.addFlashAttribute("error", "Không tìm thấy câu hỏi.");
+            return "redirect:/question/list";
+        }
 
-        // Kiểm tra quyền: giáo viên chỉ edit câu hỏi của trường mình hoặc do mình tạo
+        // Kiểm tra quyền: giáo viên chỉ được sửa câu hỏi do mình tạo
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (isTeacherOnly(auth)) {
-            School school = getCurrentUserSchool(auth);
-            int schoolId = (school != null) ? school.getId() : -1;
-            boolean isPublic = Boolean.TRUE.equals(question.getIsPublic());
-            boolean sameSchool = (question.getSchool() != null && question.getSchool().getId() == schoolId);
-            if (isPublic && !sameSchool) {
-                // Câu hỏi public của trường khác => chỉ xem, không edit
+            if (question.getAuthor() == null || !auth.getName().equals(question.getAuthor().getId())) {
+                ra.addFlashAttribute("error", "Câu hỏi này là của giáo viên khác tạo chứ không phải của bạn tạo.");
                 return "redirect:/question/list";
             }
         }
@@ -184,13 +192,11 @@ public class QuestionController {
         }
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (isTeacherOnly(auth)) {
-            School school = getCurrentUserSchool(auth);
-            boolean sameSchool = existing.getSchool() == null
-                    || (school != null && existing.getSchool().getId().equals(school.getId()));
-            if (!sameSchool) {
-                ra.addFlashAttribute("error", "Bạn không có quyền sửa câu hỏi này!");
+            if (existing.getAuthor() == null || !auth.getName().equals(existing.getAuthor().getId())) {
+                ra.addFlashAttribute("error", "Câu hỏi này là của giáo viên khác tạo chứ không phải của bạn tạo.");
                 return "redirect:/question/list";
             }
+            School school = getCurrentUserSchool(auth);
             if (existing.getSchool() == null && school != null) {
                 existing.setSchool(school);
             }
@@ -325,8 +331,12 @@ public class QuestionController {
             return "question/createQuestion";
         }
 
-        // Tự động gán school và isPublic cho giáo viên
+        // Tự động gán author, school và isPublic cho giáo viên
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        User currentUser = auth == null ? null : userService.findById(auth.getName());
+        if (currentUser != null) {
+            question.setAuthor(currentUser);
+        }
         if (isTeacherOnly(auth)) {
             School school = getCurrentUserSchool(auth);
             if (school != null) {
@@ -483,6 +493,57 @@ public class QuestionController {
                     "redirectUrl", "/question/list?subjectId=" + request.getSubjectId()));
         } catch (Exception ex) {
             return org.springframework.http.ResponseEntity.status(500).body(Map.of("success", false, "message", "Lỗi khi lưu câu hỏi: " + ex.getMessage()));
+        }
+    }
+
+    @PostMapping("/question/ai-generate-from-file/export-excel")
+    @ResponseBody
+    public org.springframework.http.ResponseEntity<?> exportAiQuestionsToExcel(
+            @RequestBody com.tttn.webthitracnghiem.model.SaveAiQuestionsRequest request) {
+        try {
+            Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+            if (auth == null || !auth.isAuthenticated()) {
+                return org.springframework.http.ResponseEntity.status(401).body("Chưa đăng nhập.");
+            }
+
+            if (request == null || request.getQuestions() == null || request.getQuestions().isEmpty()) {
+                return org.springframework.http.ResponseEntity.badRequest().body("Không có câu hỏi nào để xuất.");
+            }
+
+            String subjectName = request.getSubjectName();
+            if ((subjectName == null || subjectName.isBlank()) && request.getSubjectId() != null) {
+                com.tttn.webthitracnghiem.model.Subject subject = subjectService.findById(request.getSubjectId());
+                if (subject != null) {
+                    subjectName = subject.getName();
+                }
+            }
+            if (subjectName == null || subjectName.isBlank()) {
+                subjectName = "MonHoc";
+            }
+
+            if (aiQuestionExcelExporter == null) {
+                aiQuestionExcelExporter = new com.tttn.webthitracnghiem.service.AiQuestionExcelExporter();
+            }
+
+            byte[] excelBytes = aiQuestionExcelExporter.export(subjectName, request.getQuestions());
+
+            int count = request.getQuestions().size();
+            String cleanSubject = subjectName.trim().replaceAll("[/\\:*?\"<>|]", "_");
+            String asciiFilename = java.text.Normalizer.normalize(cleanSubject, java.text.Normalizer.Form.NFD)
+                    .replaceAll("\\p{M}", "")
+                    .replace('đ', 'd').replace('Đ', 'D')
+                    .replaceAll("[^a-zA-Z0-9_-]", "_") + "-" + count + "_cau_hoi.xlsx";
+
+            org.springframework.http.ContentDisposition contentDisposition = org.springframework.http.ContentDisposition.attachment()
+                    .filename(asciiFilename, java.nio.charset.StandardCharsets.UTF_8)
+                    .build();
+
+            return org.springframework.http.ResponseEntity.ok()
+                    .contentType(org.springframework.http.MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                    .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, contentDisposition.toString())
+                    .body(excelBytes);
+        } catch (Exception ex) {
+            return org.springframework.http.ResponseEntity.status(500).body("Lỗi khi tạo file Excel: " + ex.getMessage());
         }
     }
 }

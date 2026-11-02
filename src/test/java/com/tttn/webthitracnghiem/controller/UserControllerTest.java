@@ -203,6 +203,85 @@ class UserControllerTest {
         verify(userService, never()).save(any(User.class));
     }
 
+    @Test
+    void homeroomTeacherCanEditStudentInTheirHomeroomClass() {
+        School school = school(5, "School A", "Ward", "District", "Province");
+        User teacher = userWithRole("gv_cn", "ROLE_TEACHER", school);
+        
+        com.tttn.webthitracnghiem.model.StudentTrackingClass trackingClass = new com.tttn.webthitracnghiem.model.StudentTrackingClass("10A1", "2024-2025");
+        trackingClass.setId(101);
+        trackingClass.setHomeroomTeacher(teacher);
+
+        User student = userWithRole("hs01", "ROLE_USER", school);
+        student.setTrackingClass(trackingClass);
+        student.setFullName("Nguyen Van A");
+        student.setEmail("a@example.com");
+        student.setAddress("HN");
+        student.setPhoneNumber("0123456789");
+
+        IUserService userService = mock(IUserService.class);
+        when(userService.findById("gv_cn")).thenReturn(teacher);
+        when(userService.findById("hs01")).thenReturn(student);
+
+        UserController controller = new UserController();
+        ReflectionTestUtils.setField(controller, "userService", userService);
+        authenticate("gv_cn", "ROLE_TEACHER");
+
+        ExtendedModelMap model = new ExtendedModelMap();
+        RedirectAttributesModelMap redirectAttributes = new RedirectAttributesModelMap();
+        String view = controller.editMember("hs01", model, redirectAttributes);
+        assertThat(view).isEqualTo("user/editMember");
+        assertThat(model.get("backUrl")).isEqualTo("/teacher/homeroom?classId=101");
+
+        User submitted = new User();
+        submitted.setId("hs01");
+        submitted.setFullName("Nguyen Van A Moi");
+        submitted.setEmail("amoi@example.com");
+        submitted.setAddress("Da Nang");
+        submitted.setPhoneNumber("0987654321");
+        BeanPropertyBindingResult bindingResult = new BeanPropertyBindingResult(submitted, "user");
+
+        String updateResult = controller.update(submitted, bindingResult, new ExtendedModelMap(), new RedirectAttributesModelMap());
+        assertThat(updateResult).isEqualTo("redirect:/teacher/homeroom?classId=101");
+        assertThat(student.getFullName()).isEqualTo("Nguyen Van A Moi");
+        verify(userService).save(student);
+    }
+
+    @Test
+    void homeroomTeacherCannotEditStudentInAnotherClassOrAnotherTeacher() {
+        School school = school(5, "School A", "Ward", "District", "Province");
+        User teacher = userWithRole("gv_cn", "ROLE_TEACHER", school);
+        User anotherTeacher = userWithRole("gv_other", "ROLE_TEACHER", school);
+
+        com.tttn.webthitracnghiem.model.StudentTrackingClass otherClass = new com.tttn.webthitracnghiem.model.StudentTrackingClass("10A2", "2024-2025");
+        otherClass.setId(102);
+        otherClass.setHomeroomTeacher(anotherTeacher);
+
+        User otherStudent = userWithRole("hs_other", "ROLE_USER", school);
+        otherStudent.setTrackingClass(otherClass);
+
+        IUserService userService = mock(IUserService.class);
+        when(userService.findById("gv_cn")).thenReturn(teacher);
+        when(userService.findById("hs_other")).thenReturn(otherStudent);
+        when(userService.findById("gv_other")).thenReturn(anotherTeacher);
+
+        UserController controller = new UserController();
+        ReflectionTestUtils.setField(controller, "userService", userService);
+        authenticate("gv_cn", "ROLE_TEACHER");
+
+        RedirectAttributesModelMap redirectAttributes = new RedirectAttributesModelMap();
+        String viewOtherStudent = controller.editMember("hs_other", new ExtendedModelMap(), redirectAttributes);
+        assertThat(viewOtherStudent).isEqualTo("redirect:/teacher/homeroom?classId=102");
+        assertThat(redirectAttributes.getFlashAttributes().get("error"))
+                .isEqualTo("Bạn chỉ được chỉnh sửa thông tin của học sinh thuộc lớp bạn chủ nhiệm.");
+
+        RedirectAttributesModelMap raTeacher = new RedirectAttributesModelMap();
+        String viewTeacher = controller.editMember("gv_other", new ExtendedModelMap(), raTeacher);
+        assertThat(viewTeacher).isEqualTo("redirect:/teacher/homeroom");
+        assertThat(raTeacher.getFlashAttributes().get("error"))
+                .isEqualTo("Giáo viên chỉ có quyền sửa thông tin học sinh trong lớp chủ nhiệm của mình.");
+    }
+
     private static void authenticate(String username, String role) {
         org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(
                 new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(

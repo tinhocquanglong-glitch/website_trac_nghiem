@@ -55,6 +55,7 @@
                     </div>
                     <form class="mx-5 mb-3 mt-2" th:action="@{/user/update}" th:object="${user}" method="post">
                         <input th:type="hidden" name="id" th:field="*{id}">
+                        <input type="hidden" name="backUrl" th:value="${backUrl}">
                         <div class="form-group row">
                             <label class="col-lg-4 col-sm-4 col-form-label" for="name">Họ và Tên<span class="text-danger ml-2">*</span></label>
                             <div class="col-lg-8 col-sm-8">

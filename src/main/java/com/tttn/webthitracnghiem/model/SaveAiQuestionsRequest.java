@@ -4,8 +4,17 @@ import java.util.List;
 
 public class SaveAiQuestionsRequest {
     private Integer subjectId;
+    private String subjectName;
     private Integer classId;
     private List<QuestionItem> questions;
+
+    public String getSubjectName() {
+        return subjectName;
+    }
+
+    public void setSubjectName(String subjectName) {
+        this.subjectName = subjectName;
+    }
 
     public Integer getSubjectId() {
         return subjectId;

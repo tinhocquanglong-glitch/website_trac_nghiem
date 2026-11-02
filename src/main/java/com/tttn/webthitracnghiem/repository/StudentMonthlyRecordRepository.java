@@ -9,4 +9,6 @@ public interface StudentMonthlyRecordRepository extends JpaRepository<StudentMon
     /** Null teacherId and subjectId are matched with IS NULL, which selects the homeroom book. */
     List<StudentMonthlyRecord> findByStudentIdInAndSemesterAndMonthAndTeacherIdAndSubjectId(
             List<Integer> studentIds, Integer semester, Integer month, String teacherId, Integer subjectId);
+
+    List<StudentMonthlyRecord> findByExamId(Integer examId);
 }
