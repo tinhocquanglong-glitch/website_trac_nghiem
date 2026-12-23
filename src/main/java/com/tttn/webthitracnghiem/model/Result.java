@@ -35,6 +35,29 @@ public class Result {
     @Column(name = "score_month")
     private Integer scoreMonth;
 
+    @Column(name = "essay_mark")
+    private Double essayMark;
+
+    @Column(name = "mcq_mark")
+    private Double mcqMark;
+
+    @Column(name = "grading_status", length = 20)
+    private String gradingStatus; // "GRADED", "PENDING_ESSAY"
+
+    @Column(name = "graded_at")
+    private Timestamp gradedAt;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "graded_by", foreignKey = @ForeignKey(ConstraintMode.NO_CONSTRAINT))
+    @NotFound(action = NotFoundAction.IGNORE)
+    private User gradedBy;
+
+    @Column(name = "general_feedback", columnDefinition = "text")
+    private String generalFeedback;
+
+    @Column(name = "mcq_answers_json", columnDefinition = "longtext")
+    private String mcqAnswersJson;
+
     public Result() {
     }
 
@@ -97,4 +120,31 @@ public class Result {
 
     public Integer getScoreMonth() { return scoreMonth; }
     public void setScoreMonth(Integer scoreMonth) { this.scoreMonth = scoreMonth; }
+
+    public Double getEssayMark() { return essayMark; }
+    public void setEssayMark(Double essayMark) { this.essayMark = essayMark; }
+
+    public Double getMcqMark() { return mcqMark; }
+    public void setMcqMark(Double mcqMark) { this.mcqMark = mcqMark; }
+
+    public String getGradingStatus() {
+        return gradingStatus != null ? gradingStatus : "GRADED";
+    }
+    public void setGradingStatus(String gradingStatus) { this.gradingStatus = gradingStatus; }
+
+    public boolean isPendingEssay() {
+        return "PENDING_ESSAY".equalsIgnoreCase(this.gradingStatus);
+    }
+
+    public Timestamp getGradedAt() { return gradedAt; }
+    public void setGradedAt(Timestamp gradedAt) { this.gradedAt = gradedAt; }
+
+    public User getGradedBy() { return gradedBy; }
+    public void setGradedBy(User gradedBy) { this.gradedBy = gradedBy; }
+
+    public String getGeneralFeedback() { return generalFeedback; }
+    public void setGeneralFeedback(String generalFeedback) { this.generalFeedback = generalFeedback; }
+
+    public String getMcqAnswersJson() { return mcqAnswersJson; }
+    public void setMcqAnswersJson(String mcqAnswersJson) { this.mcqAnswersJson = mcqAnswersJson; }
 }

@@ -8,7 +8,7 @@
           integrity="sha384-DyZ88mC6Up2uqS4h/KRgHuoeGwBcD4Ng9SiP4dIRy0EXTlnuz47vAwmeGwVChigm" crossorigin="anonymous">
     <link rel="stylesheet" type="text/css"
           href="https://fonts.googleapis.com/css?family=Roboto:300,400,500,700|Roboto+Slab:400,700|Material+Icons"/>
-    <title>Website Trắc nghiệm</title>
+    <title>Quản lý đề thi - Hệ Thống Học Liệu Số, Ngân Hàng Đề Thi & Quản Trị Giáo Dục</title>
     <link rel="icon" th:href=
             "@{https://aztest.vn/uploads/news/2019/1_6.jpg}"
           type="image/x-icon">
@@ -61,31 +61,55 @@
                     </button>
                 </div>
 
-                <div class="btn-group mb-3 d-flex justify-content-between">
-                    <div class="d-inline-flex">
-                        <form class="d-inline-flex mr-5 gap-10" action="/exam/list" method="get">
-                            <div class="d-flex gap-10">
-                                <input type="text" class="form-control" autocomplete="off" name="keyword"
-                                       placeholder="Tìm kiếm theo tên đề thi" th:value="${keyword}">
-                                <button type="submit" class="btn btn-default" style="white-space: nowrap;white-space: nowrap;border: 1px solid olivedrab;color: olivedrab;">Tìm kiếm</button>
-                            </div>
-                            <div class="d-flex gap-10">
-                                <select class="btn dropdown-toggle" data-toggle="dropdown"
-                                        style="background-color: #14c4ff"
-                                        onchange="this.form.submit()" th:value="${subjectId}" th:name="subjectId">
-                                    <option value="" selected>--Chọn môn học--</option>
-                                    <th:block class="dropdown-menu" th:each="subject : ${subjects}">
-                                        <option class="dropdown-item"
-                                                th:selected="${subjectId == subject.id ? 'selected' : null}"
-                                                th:value="${subject.id}" th:text="${subject.name}"></option>
-                                    </th:block>
-                                </select>
-                            </div>
-                        </form>
-                    </div>
-                    <div style="display: flex;gap: 15px;">
-                        <a href="/exam/create" class="btn btn-primary">
-                            Thêm mới
+                <div class="mb-3 d-flex justify-content-between align-items-start flex-wrap" style="gap: 12px;">
+                    <form class="d-flex flex-wrap align-items-center" style="gap: 8px;" action="/exam/list" method="get">
+                        <input type="text" class="form-control form-control-sm" style="width: 210px;" autocomplete="off" name="keyword"
+                               placeholder="Tìm theo tên hoặc mã đề..." th:value="${keyword}">
+                        <select class="form-control form-control-sm" style="width: 155px; background-color: #e0f7ff; font-weight: 600;"
+                                onchange="this.form.submit()" name="subjectId">
+                            <option value="">-- Môn học --</option>
+                            <option th:each="subject : ${subjects}"
+                                    th:selected="${subjectId != null and subjectId == subject.id}"
+                                    th:value="${subject.id}" th:text="${subject.name}"></option>
+                        </select>
+                        <select class="form-control form-control-sm" style="width: 125px; background-color: #e0f7ff; font-weight: 600;"
+                                onchange="this.form.submit()" name="grade">
+                            <option value="">-- Khối --</option>
+                            <option th:each="g : ${#numbers.sequence(1, 12)}"
+                                    th:value="${g}" th:text="'Khối ' + ${g}"
+                                    th:selected="${grade != null and grade == g}"></option>
+                        </select>
+                        <select class="form-control form-control-sm" style="width: 155px; background-color: #e0f7ff; font-weight: 600;"
+                                onchange="this.form.submit()" name="classId">
+                            <option value="">-- Lớp --</option>
+                            <option th:each="cls : ${trackingClasses}"
+                                    th:value="${cls.id}"
+                                    th:text="${cls.className}"
+                                    th:selected="${classId != null and classId == cls.id}"></option>
+                        </select>
+                        <select class="form-control form-control-sm" style="width: 175px; background-color: #fff3cd; font-weight: 600;"
+                                onchange="this.form.submit()" name="scoreType">
+                            <option value="">-- Hệ điểm --</option>
+                            <option value="REGULAR_1" th:selected="${scoreType == 'REGULAR_1'}">Thường xuyên 1 (ĐGTX 1)</option>
+                            <option value="REGULAR_2" th:selected="${scoreType == 'REGULAR_2'}">Thường xuyên 2 (ĐGTX 2)</option>
+                            <option value="MIDTERM" th:selected="${scoreType == 'MIDTERM'}">Giữa kỳ (ĐGK)</option>
+                            <option value="FINAL" th:selected="${scoreType == 'FINAL'}">Cuối kỳ (ĐCK)</option>
+                            <option value="PRACTICE" th:selected="${scoreType == 'PRACTICE'}">Thi thử / Luyện tập</option>
+                        </select>
+                        <button type="submit" class="btn btn-sm btn-outline-success font-weight-bold" style="white-space: nowrap;">
+                            <i class="fa fa-search mr-1"></i>Tìm kiếm
+                        </button>
+                        <a th:if="${keyword != null or subjectId != null or grade != null or classId != null or scoreType != null}"
+                           href="/exam/list" class="btn btn-sm btn-outline-secondary" style="white-space: nowrap;">
+                            <i class="fa fa-times mr-1"></i>Xóa lọc
+                        </a>
+                    </form>
+                    <div class="d-flex flex-shrink-0" style="gap: 10px;">
+                        <a th:href="@{/teacher/grading}" class="btn btn-warning btn-sm text-dark font-weight-bold d-flex align-items-center">
+                            <i class="fas fa-tasks mr-1"></i> Trung tâm Chấm bài
+                        </a>
+                        <a href="/exam/create" class="btn btn-primary btn-sm d-flex align-items-center font-weight-bold">
+                            <i class="fa fa-plus mr-1"></i> Thêm mới
                         </a>
                     </div>
                 </div>
@@ -117,7 +141,7 @@
                         <td th:text="${i.count}"></td>
                         <td th:text="${exam.idName}"></td>
                         <td th:text="${exam.nameExam}"></td>
-                        <td style="text-transform: uppercase" th:text="${exam.lessonPlanLesson != null ? exam.lessonPlanLesson.chapter.lessonPlan.subject.name : exam.lesson.chapter.subjectClasses.subject.name}+' '+${exam.lessonPlanLesson != null ? exam.lessonPlanLesson.chapter.lessonPlan.grade.displayName : exam.lesson.chapter.subjectClasses.classes.displayName}+ ': '+${exam.lessonPlanLesson != null ? exam.lessonPlanLesson.name : exam.lesson.nameLesson}"></td>
+                        <td style="text-transform: uppercase" th:text="${exam.lessonPlanLesson != null ? (exam.lessonPlanLesson.chapter != null && exam.lessonPlanLesson.chapter.lessonPlan != null && exam.lessonPlanLesson.chapter.lessonPlan.subject != null ? exam.lessonPlanLesson.chapter.lessonPlan.subject.name : '') + ' ' + (exam.lessonPlanLesson.chapter != null && exam.lessonPlanLesson.chapter.lessonPlan != null && exam.lessonPlanLesson.chapter.lessonPlan.grade != null ? exam.lessonPlanLesson.chapter.lessonPlan.grade.displayName : '') + ': ' + exam.lessonPlanLesson.name : (exam.lesson != null ? (exam.lesson.chapter != null && exam.lesson.chapter.subjectClasses != null && exam.lesson.chapter.subjectClasses.subject != null ? exam.lesson.chapter.subjectClasses.subject.name : '') + ' ' + (exam.lesson.chapter != null && exam.lesson.chapter.subjectClasses != null && exam.lesson.chapter.subjectClasses.classes != null ? exam.lesson.chapter.subjectClasses.classes.displayName : '') + ': ' + exam.lesson.nameLesson : (exam.subject != null ? exam.subject.name : 'Chung'))}"></td>
                         <td>
                             <span th:if="${exam.isPublic == null or exam.isPublic}" class="badge badge-success">
                                 <i class="fa fa-globe"></i> Công khai
@@ -125,6 +149,14 @@
                             <span th:unless="${exam.isPublic == null or exam.isPublic}" class="badge badge-warning">
                                 <i class="fa fa-lock"></i> Nội bộ
                             </span>
+                            <span th:if="${exam.targetType == 'CLASS' and exam.targetClass != null}"
+                                  class="badge badge-info ml-1" th:text="'Lớp ' + ${exam.targetClass.className}">Lớp</span>
+                            <span th:if="${exam.targetType == 'GRADE' and exam.targetGrade != null}"
+                                  class="badge badge-info ml-1" th:text="'Khối ' + ${exam.targetGrade}">Khối</span>
+                            <span th:if="${exam.scoreTypeLabel != ''}"
+                                  class="badge badge-secondary ml-1" th:text="${exam.scoreTypeLabel}">Hệ điểm</span>
+                            <span th:if="${exam.practice}"
+                                  class="badge ml-1" style="background:#f3e8ff;color:#7e22ce;border:1px solid #d8b4fe;">Thi thử</span>
                         </td>
                         <td th:text="${exam.view}"></td>
                         <td th:text="${exam.turn}"></td>
@@ -132,6 +164,11 @@
                         <td th:text="${exam.createDate}"></td>
                         <td th:text="${exam.free != true ? exam.time + ' phút' : 'No Time'}"></td>
                         <td class="text-center">
+                            <a th:if="${exam.hasEssay()}"
+                               th:href="@{/teacher/exams/{id}/essay-grading(id=${exam.getId()})}"
+                               title="Chấm bài tự luận" aria-label="Chấm bài tự luận" class="text-warning mr-1">
+                                <i class="fas fa-feather-alt font-weight-bold"></i>
+                            </a>
                             <a th:href="@{/teacher/exams/{id}/statistics(id=${exam.getId()})}"
                                title="Xem thống kê bài thi" aria-label="Xem thống kê bài thi">
                                 <i class="fas fa-chart-line text-success"></i>
@@ -164,31 +201,31 @@
                     <ul class="pagination">
                         <li class="page-item">
                             <a class="page-link"
-                               th:href="@{'/exam/list'(keyword = ${keyword},subjectId = ${subjectId},page=${exams.number - 1})}"
+                               th:href="@{'/exam/list'(keyword=${keyword},subjectId=${subjectId},grade=${grade},classId=${classId},scoreType=${scoreType},page=${exams.number - 1})}"
                                th:if="${exams.hasPrevious()}" aria-label="Previous">
                                 <span aria-hidden="true">Trước</span>
                             </a>
                         </li>
                         <li class="page-item">
                             <a class="page-link" th:text="${exams.number}" th:if="${exams.hasPrevious()}"
-                               th:href="@{'/exam/list'(keyword = ${keyword},subjectId = ${subjectId},page=${exams.number - 1})}">
+                               th:href="@{'/exam/list'(keyword=${keyword},subjectId=${subjectId},grade=${grade},classId=${classId},scoreType=${scoreType},page=${exams.number - 1})}">
 
                             </a>
                         </li>
                         <li class="page-item active">
                             <a class="page-link" th:text="${exams.number + 1}"
-                               th:href="@{'/exam/list'(keyword = ${keyword},subjectId = ${subjectId},page=${exams.number})}">
+                               th:href="@{'/exam/list'(keyword=${keyword},subjectId=${subjectId},grade=${grade},classId=${classId},scoreType=${scoreType},page=${exams.number})}">
 
                             </a>
                         </li>
                         <li class="page-item">
                             <a class="page-link" th:text="${exams.number + 2}" th:if="${exams.hasNext()}"
-                               th:href="@{'/exam/list'(keyword = ${keyword},subjectId = ${subjectId},page=${exams.number + 1})}">
+                               th:href="@{'/exam/list'(keyword=${keyword},subjectId=${subjectId},grade=${grade},classId=${classId},scoreType=${scoreType},page=${exams.number + 1})}">
                             </a>
                         </li>
                         <li class="page-item">
                             <a class="page-link"
-                               th:href="@{'/exam/list'(keyword = ${keyword},subjectId = ${subjectId},page=${exams.number + 1})}"
+                               th:href="@{'/exam/list'(keyword=${keyword},subjectId=${subjectId},grade=${grade},classId=${classId},scoreType=${scoreType},page=${exams.number + 1})}"
                                th:if="${exams.hasNext()}" aria-label="Next">
                                 <span aria-hidden="true">Sau</span>
                             </a>

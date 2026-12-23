@@ -35,4 +35,6 @@ public interface IExamService {
     Page<Exam> findByTeacherAndSubject(String userId, int subjectId, Pageable pageable);
     Page<Exam> findByTeacherAndNameContaining(String userId, String name, Pageable pageable);
     Page<Exam> findByTeacherAndSubjectAndNameContaining(String userId, int subjectId, String name, Pageable pageable);
+
+    Page<Exam> searchExams(String teacherId, String keyword, Integer subjectId, Integer grade, Integer classId, String scoreType, Pageable pageable);
 }

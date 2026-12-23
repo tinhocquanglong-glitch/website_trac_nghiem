@@ -134,7 +134,7 @@
                             <div class="form-group">
                                 <label for="schoolYear">Năm học</label>
                                 <input id="schoolYear" name="schoolYear" class="form-control" placeholder="2026-2027"
-                                       pattern="[0-9]{4}-[0-9]{4}" maxlength="9" value="2026-2027" required>
+                                       pattern="[0-9]{4}-[0-9]{4}" maxlength="9" th:value="${currentSchoolYear != null ? currentSchoolYear : '2026-2027'}" th:placeholder="${currentSchoolYear != null ? currentSchoolYear : '2026-2027'}" value="2026-2027" required>
                             </div>
                             <!-- Nếu là Admin hoặc School Admin: được phân công giáo viên làm GVCN -->
                             <div class="form-group" th:if="${isAdminOrSchoolAdmin == true and schoolTeachers != null and !schoolTeachers.isEmpty()}">
@@ -252,6 +252,22 @@
                     </div>
                 </section>
 
+                                <!-- Bộ lọc theo Khối cho Hiệu trưởng / Giáo viên -->
+                <div class="d-flex align-items-center flex-wrap mb-3 p-2 rounded" th:if="${isAdminHierarchy != true and gradesOfSchool != null and !gradesOfSchool.isEmpty()}" style="background: #f8fafc; border: 1px solid #e2e8f0; gap: 8px;">
+                    <span class="font-weight-bold text-muted mr-2" style="font-size: 0.88rem;">
+                        <i class="fa fa-filter text-primary"></i> Khối lớp:
+                    </span>
+                    <a th:href="@{/student-tracking}"
+                       th:class="'btn btn-sm ' + (${selectedGrade == null} ? 'btn-primary font-weight-bold' : 'btn-outline-secondary')">
+                        Tất cả khối
+                    </a>
+                    <a th:each="g : ${gradesOfSchool}"
+                       th:href="@{/student-tracking(grade=${g})}"
+                       th:class="'btn btn-sm ' + (${selectedGrade != null and selectedGrade == g} ? 'btn-primary font-weight-bold' : 'btn-outline-secondary')"
+                       th:text="|Khối ${g}|">
+                    </a>
+                </div>
+
                 <div class="tracking-table-wrap" th:if="${isAdminHierarchy != true or selectedGrade != null or selectedUnassigned == true}">
                     <table class="table table-bordered table-hover tracking-table" aria-label="Danh sách lớp theo dõi">
                         <thead><tr><th class="cell-order">STT</th><th>Tên lớp</th><th>Khối</th><th>GVCN</th><th>Năm học</th><th>Học kỳ</th><th>Thao tác</th></tr></thead>
@@ -266,7 +282,7 @@
                             </td>
                             <td>
                                 <div>
-                                    <strong th:if="${item.homeroomTeacher != null}" th:text="${item.homeroomTeacher.fullName}"></strong>
+                                    <strong th:if="${item.homeroomTeacher != null}" th:text="${item.homeroomTeacher.fullName != null ? item.homeroomTeacher.fullName : item.homeroomTeacher.id}"></strong>
                                     <span class="text-muted font-italic" th:if="${item.homeroomTeacher == null}">Chưa phân công GVCN</span>
                                 </div>
                                 <!-- Chi tiết GVBM đã phân công -->
@@ -286,8 +302,8 @@
                             </td>
                             <td th:text="${item.schoolYear}"></td>
                             <td class="text-center">
-                                <a class="btn btn-sm btn-outline-primary" th:href="@{/student-tracking/classes/{id}(id=${item.id},semester=1,month=9)}">HK1</a>
-                                <a class="btn btn-sm btn-outline-primary" th:href="@{/student-tracking/classes/{id}(id=${item.id},semester=2,month=2)}">HK2</a>
+                                <a class="btn btn-sm btn-outline-primary" th:href="@{/student-tracking/classes/{id}(id=${item.id},semester=1)}">HK1</a>
+                                <a class="btn btn-sm btn-outline-primary" th:href="@{/student-tracking/classes/{id}(id=${item.id},semester=2)}">HK2</a>
                             </td>
                             <td class="text-center">
                                 <div class="tracking-row-actions">

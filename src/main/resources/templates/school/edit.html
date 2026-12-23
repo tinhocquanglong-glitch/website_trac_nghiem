@@ -44,6 +44,25 @@
                                     <input type="text" class="form-control" th:field="*{schoolCode}">
                                 </div>
 
+                                <div class="form-group">
+                                    <label>Kiểu trường / Cấp học <span class="text-danger">*</span></label>
+                                    <select class="form-control" th:field="*{schoolLevel}">
+                                        <!-- Nếu trường đang là Cấp 1, Cấp 2 hoặc Cấp 3: chỉ cho phép giữ nguyên hoặc nâng lên Liên cấp -->
+                                        <th:block th:if="${school.schoolLevel != null}">
+                                            <option th:value="${school.schoolLevel}" th:text="|Giữ nguyên: ${school.schoolLevelName}|"></option>
+                                            <option value="">-- Mở rộng / Nâng lên mô hình Liên cấp (Khối 1 đến 12) --</option>
+                                        </th:block>
+                                        <!-- Nếu trường đang là Liên cấp: giữ nguyên Liên cấp -->
+                                        <th:block th:if="${school.schoolLevel == null}">
+                                            <option value="" selected>-- Toàn cấp / Liên cấp (Khối 1 đến 12) --</option>
+                                        </th:block>
+                                    </select>
+                                    <div class="text-danger small mt-1" th:if="${#fields.hasErrors('schoolLevel')}" th:errors="*{schoolLevel}"></div>
+                                    <small class="text-muted d-block mt-1">
+                                        <i class="fa fa-shield-alt text-success"></i> <strong>Quy tắc bảo toàn dữ liệu:</strong> Trường chỉ có thể giữ nguyên cấp hiện tại hoặc mở rộng nâng lên <strong>Liên cấp</strong>, không được chuyển đổi ngang cấp (ví dụ Cấp 2 sang Cấp 1) để tránh làm sai lệch dữ liệu học sinh, giáo viên và lớp học.
+                                    </small>
+                                </div>
+
                                 <div class="form-row">
                                     <div class="form-group col-md-4">
                                         <label>Tỉnh / Thành phố <span class="text-danger">*</span></label>

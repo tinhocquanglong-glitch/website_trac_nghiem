@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Trung Tâm Chấm Bài &amp; Khảo Thí</title>
+    <!-- Bootstrap & FontAwesome -->
+    <link th:href="@{/vendors/bootstrap/dist/css/bootstrap.min.css}" rel="stylesheet">
+    <link th:href="@{/vendors/font-awesome/css/font-awesome.min.css}" rel="stylesheet">
+    <link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.15.4/css/all.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link th:href="@{/build/css/custom.min.css}" rel="stylesheet">
+    <style>
+        body { background: #f8fafc; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        .hero-banner {
+            background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
+            color: #fff;
+            padding: 24px 30px;
+            border-radius: 14px;
+            margin-bottom: 24px;
+            box-shadow: 0 4px 15px rgba(37, 99, 235, 0.15);
+        }
+        .kpi-card {
+            background: #fff;
+            border-radius: 12px;
+            padding: 18px 20px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            height: 100%;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+        .kpi-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 14px rgba(0,0,0,0.06);
+        }
+        .kpi-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            flex-shrink: 0;
+        }
+        /* Custom Tabs Styling */
+        .grading-nav-tabs {
+            border-bottom: 2px solid #e2e8f0;
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+        .grading-nav-tabs .nav-link {
+            color: #64748b;
+            font-weight: 600;
+            padding: 12px 18px;
+            border: none;
+            border-bottom: 3px solid transparent;
+            background: transparent;
+            border-radius: 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s;
+            text-decoration: none;
+        }
+        .grading-nav-tabs .nav-link:hover {
+            color: #1e3a8a;
+            background: #f1f5f9;
+            border-radius: 8px 8px 0 0;
+        }
+        .grading-nav-tabs .nav-link.active {
+            color: #1e3a8a;
+            border-bottom: 3px solid #2563eb;
+            font-weight: 700;
+            background: #ffffff;
+            border-radius: 8px 8px 0 0;
+        }
+        /* Filter Toolbar Card */
+        .filter-panel {
+            background: #fff;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            padding: 16px 20px;
+            margin-bottom: 24px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.02);
+        }
+        /* Exam Card Styling */
+        .exam-card {
+            background: #fff;
+            border-radius: 14px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            transition: all 0.2s ease;
+            overflow: hidden;
+        }
+        .exam-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+            border-color: #cbd5e1;
+        }
+        .exam-card-header {
+            padding: 16px 18px 12px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .exam-card-body {
+            padding: 16px 18px;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        .exam-card-footer {
+            padding: 14px 18px;
+            background: #f8fafc;
+            border-top: 1px solid #f1f5f9;
+        }
+        .exam-title {
+            font-size: 15px;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 8px;
+            line-height: 1.4;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            height: 42px;
+        }
+        .meta-pill {
+            font-size: 11px;
+            font-weight: 600;
+            padding: 4px 9px;
+            border-radius: 6px;
+            display: inline-flex;
+            align-items: center;
+        }
+        .progress-box {
+            background: #f1f5f9;
+            border-radius: 10px;
+            padding: 12px;
+            margin-top: auto;
+        }
+        .badge-official-regular { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+        .badge-official-term { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+        .badge-official-generic { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+        .badge-practice { background: #fefce8; color: #854d0e; border: 1px solid #fef08a; }
+    </style>
+</head>
+<body class="nav-md">
+<div class="container body">
+    <div class="main_container">
+        <div th:insert="~{index.html :: navbarAdmin}"></div>
+        <div th:insert="~{index.html :: topnavAdmin}"></div>
+
+        <div class="right_col" role="main">
+            <div class="container-fluid" style="max-width: 1320px; padding-bottom: 60px;">
+
+                <!-- Hero Header -->
+                <div class="hero-banner d-flex justify-content-between align-items-center flex-wrap gap-3">
+                    <div>
+                        <div class="small text-white-50 text-uppercase font-weight-bold mb-1">
+                            <i class="fas fa-feather-alt mr-1"></i> Khảo Thí &amp; Đánh Giá
+                        </div>
+                        <h2 class="h3 font-weight-bold mb-1">
+                            <i class="fas fa-tasks mr-2"></i>Trung Tâm Chấm Bài &amp; Khảo Thí
+                        </h2>
+                        <p class="mb-0 text-white-50">
+                            Theo dõi tiến độ làm bài, phân loại bài thi chính thức, bài thi thử và chấm bài tự luận học sinh theo từng Khối, Lớp.
+                        </p>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <a th:href="@{/exam/create}" class="btn btn-warning text-dark font-weight-bold mr-2">
+                            <i class="fas fa-plus-circle mr-1"></i> Tạo đề thi mới
+                        </a>
+                        <a th:href="@{/exam/list}" class="btn btn-light text-dark font-weight-bold">
+                            <i class="fas fa-list mr-1"></i> Danh sách đề thi
+                        </a>
+                    </div>
+                </div>
+
+                <!-- KPI Cards -->
+                <div class="row mb-4 g-3">
+                    <div class="col-sm-6 col-lg-3 mb-3">
+                        <div class="kpi-card">
+                            <div class="kpi-icon" style="background: #fef3c7; color: #d97706;">
+                                <i class="fas fa-hourglass-half"></i>
+                            </div>
+                            <div>
+                                <div class="text-muted small font-weight-bold">BÀI CẦN CHẤM GẤP</div>
+                                <h3 class="font-weight-bold mb-0 text-warning" th:text="${totalPendingSubmissions}">0</h3>
+                                <div class="small text-muted" th:text="${totalUrgentExams} + ' đề thi chờ chấm'">0 đề thi chờ chấm</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-lg-3 mb-3">
+                        <div class="kpi-card">
+                            <div class="kpi-icon" style="background: #eff6ff; color: #2563eb;">
+                                <i class="fas fa-award"></i>
+                            </div>
+                            <div>
+                                <div class="text-muted small font-weight-bold">BÀI THI CHÍNH THỨC</div>
+                                <h3 class="font-weight-bold mb-0 text-primary" th:text="${totalOfficialExams}">0</h3>
+                                <div class="small text-muted">Lấy điểm ĐGTX, Định kỳ</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-lg-3 mb-3">
+                        <div class="kpi-card">
+                            <div class="kpi-icon" style="background: #f0fdf4; color: #16a34a;">
+                                <i class="fas fa-flask"></i>
+                            </div>
+                            <div>
+                                <div class="text-muted small font-weight-bold">BÀI THI THỬ / KHẢO SÁT</div>
+                                <h3 class="font-weight-bold mb-0 text-success" th:text="${totalPracticeExams}">0</h3>
+                                <div class="small text-muted">Ôn luyện không áp lực</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-lg-3 mb-3">
+                        <div class="kpi-card">
+                            <div class="kpi-icon" style="background: #f1f5f9; color: #475569;">
+                                <i class="fas fa-layer-group"></i>
+                            </div>
+                            <div>
+                                <div class="text-muted small font-weight-bold">TỔNG ĐỀ THI QUẢN LÝ</div>
+                                <h3 class="font-weight-bold mb-0 text-dark" th:text="${totalExamsCount}">0</h3>
+                                <div class="small text-muted">Phạm vi giáo viên / trường</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Navigation Tabs (Phân loại tính chất bài thi) -->
+                <div class="grading-nav-tabs">
+                    <a th:href="@{/teacher/grading(tab='official',grade=${selectedGrade},classId=${selectedClassId},subjectId=${selectedSubjectId},keyword=${keyword})}"
+                       class="nav-link" th:classappend="${activeTab == 'official' ? 'active' : ''}">
+                        <i class="fas fa-award text-primary mr-1"></i>
+                        <span>Bài thi chính thức (Thi thật)</span>
+                        <span class="badge bg-primary rounded-pill text-white ml-1" th:text="${totalOfficialExams}">0</span>
+                    </a>
+                    <a th:href="@{/teacher/grading(tab='practice',grade=${selectedGrade},classId=${selectedClassId},subjectId=${selectedSubjectId},keyword=${keyword})}"
+                       class="nav-link" th:classappend="${activeTab == 'practice' ? 'active' : ''}">
+                        <i class="fas fa-flask text-success mr-1"></i>
+                        <span>Bài thi thử / Luyện tập</span>
+                        <span class="badge bg-success rounded-pill text-white ml-1" th:text="${totalPracticeExams}">0</span>
+                    </a>
+                    <a th:href="@{/teacher/grading(tab='pending',grade=${selectedGrade},classId=${selectedClassId},subjectId=${selectedSubjectId},keyword=${keyword})}"
+                       class="nav-link" th:classappend="${activeTab == 'pending' ? 'active' : ''}">
+                        <i class="fas fa-clock text-warning mr-1"></i>
+                        <span>Cần chấm ngay</span>
+                        <span class="badge bg-warning rounded-pill text-dark ml-1 font-weight-bold" th:text="${totalPendingSubmissions}">0</span>
+                    </a>
+                    <a th:href="@{/teacher/grading(tab='all',grade=${selectedGrade},classId=${selectedClassId},subjectId=${selectedSubjectId},keyword=${keyword})}"
+                       class="nav-link" th:classappend="${activeTab == 'all' ? 'active' : ''}">
+                        <i class="fas fa-folder-open text-secondary mr-1"></i>
+                        <span>Tất cả đề thi</span>
+                        <span class="badge bg-secondary rounded-pill text-white ml-1" th:text="${totalExamsCount}">0</span>
+                    </a>
+                </div>
+
+                <!-- Filter Toolbar Panel (Bộ lọc Khối, Lớp, Môn học, Tìm kiếm) -->
+                <div class="filter-panel">
+                    <form method="get" th:action="@{/teacher/grading}" id="filterForm">
+                        <input type="hidden" name="tab" th:value="${activeTab}">
+                        <div class="row g-2 align-items-center">
+                            <!-- Lọc theo Khối -->
+                            <div class="col-md-2 col-sm-6">
+                                <label class="small text-muted font-weight-bold mb-1">Khối học:</label>
+                                <select name="grade" class="form-control form-control-sm" onchange="this.form.submit()">
+                                    <option value="0">-- Tất cả Khối --</option>
+                                    <option th:each="g : ${grades}" th:value="${g}" th:text="'Khối ' + ${g}" th:selected="${selectedGrade != null and selectedGrade == g}">Khối 3</option>
+                                </select>
+                            </div>
+
+                            <!-- Lọc theo Lớp -->
+                            <div class="col-md-3 col-sm-6">
+                                <label class="small text-muted font-weight-bold mb-1">Lớp học:</label>
+                                <select name="classId" class="form-control form-control-sm" onchange="this.form.submit()">
+                                    <option value="0">-- Tất cả Lớp --</option>
+                                    <option th:each="c : ${classes}" th:value="${c.id}"
+                                            th:text="${c.className + (c.grade != null ? ' (Khối ' + c.grade + ')' : '')}"
+                                            th:selected="${selectedClassId != null and selectedClassId == c.id}">Lớp 4C</option>
+                                </select>
+                            </div>
+
+                            <!-- Lọc theo Môn học -->
+                            <div class="col-md-3 col-sm-6">
+                                <label class="small text-muted font-weight-bold mb-1">Môn học:</label>
+                                <select name="subjectId" class="form-control form-control-sm" onchange="this.form.submit()">
+                                    <option value="0">-- Tất cả Môn học --</option>
+                                    <option th:each="s : ${subjects}" th:value="${s.id}" th:text="${s.name}" th:selected="${selectedSubjectId != null and selectedSubjectId == s.id}">Tin học</option>
+                                </select>
+                            </div>
+
+                            <!-- Tìm kiếm từ khóa -->
+                            <div class="col-md-3 col-sm-6">
+                                <label class="small text-muted font-weight-bold mb-1">Từ khóa tìm kiếm:</label>
+                                <div class="input-group input-group-sm">
+                                    <input type="text" name="keyword" class="form-control" placeholder="Tên đề thi, mã đề..." th:value="${keyword}">
+                                    <button class="btn btn-primary" type="submit"><i class="fas fa-search"></i></button>
+                                </div>
+                            </div>
+
+                            <!-- Nút Đặt lại -->
+                            <div class="col-md-1 col-sm-12 text-md-right mt-md-4">
+                                <a th:href="@{/teacher/grading(tab=${activeTab})}" class="btn btn-outline-secondary btn-sm w-100" title="Xóa bộ lọc">
+                                    <i class="fas fa-redo-alt mr-1"></i>Đặt lại
+                                </a>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Danh sách Đề thi (Grid Cards) -->
+                <div class="row g-4" th:if="${exams != null and !exams.isEmpty()}">
+                    <div class="col-md-6 col-lg-4 mb-4" th:each="dto : ${exams}">
+                        <div class="exam-card">
+                            <!-- Card Header: Badges & Tags -->
+                            <div class="exam-card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                <span class="meta-pill" th:classappend="${dto.scoreTypeBadge}">
+                                    <i class="fas fa-award mr-1" th:if="${!dto.practice}"></i>
+                                    <i class="fas fa-flask mr-1" th:if="${dto.practice}"></i>
+                                    <span th:text="${dto.scoreTypeLabel}">ĐGTX 1</span>
+                                </span>
+                                <div class="d-flex gap-1">
+                                    <span class="meta-pill bg-light text-dark border">
+                                        <i class="fas fa-users text-primary mr-1"></i>
+                                        <span th:text="${dto.scopeLabel}">Khối 3</span>
+                                    </span>
+                                    <span class="meta-pill bg-light text-secondary border">
+                                        <span th:text="${dto.subjectName}">Tin học</span>
+                                    </span>
+                                </div>
+                            </div>
+
+                            <!-- Card Body: Tên đề & Thông tin tiến độ -->
+                            <div class="exam-card-body">
+                                <h3 class="exam-title" th:text="${dto.exam.nameExam}" th:title="${dto.exam.nameExam}">
+                                    Tên Đề Thi Tin Học Khối 3
+                                </h3>
+
+                                <div class="small text-muted mb-3 d-flex justify-content-between">
+                                    <span><i class="far fa-clock mr-1"></i><span th:text="${dto.exam.time + ' phút'}">45 phút</span></span>
+                                    <span><i class="far fa-calendar-alt mr-1"></i><span th:text="${dto.exam.createDate}">2026-11-25</span></span>
+                                </div>
+
+                                <!-- Progress Box -->
+                                <div class="progress-box">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <span class="small font-weight-bold text-dark">
+                                            <i class="fas fa-user-check text-success mr-1"></i>Đã nộp: <strong th:text="${dto.totalSubmissions}">0</strong> bài
+                                        </span>
+                                        <span th:if="${dto.pendingCount > 0}" class="small font-weight-bold text-warning">
+                                            <i class="fas fa-hourglass-half mr-1"></i>Chờ chấm: <strong th:text="${dto.pendingCount}">0</strong>
+                                        </span>
+                                        <span th:if="${dto.totalSubmissions > 0 and dto.pendingCount == 0}" class="small font-weight-bold text-success">
+                                            <i class="fas fa-check-circle mr-1"></i>Đã xong 100%
+                                        </span>
+                                        <span th:if="${dto.totalSubmissions == 0}" class="small text-muted">
+                                            Chưa có bài thi
+                                        </span>
+                                    </div>
+                                    <div class="progress" style="height: 7px; border-radius: 4px;">
+                                        <div class="progress-bar"
+                                             th:classappend="${dto.pendingCount > 0 ? 'bg-warning progress-bar-striped progress-bar-animated' : 'bg-success'}"
+                                             role="progressbar"
+                                             th:style="'width: ' + ${dto.completionPercent} + '%'"
+                                             aria-valuenow="75" aria-valuemin="0" aria-valuemax="100">
+                                        </div>
+                                    </div>
+                                    <div class="small text-muted mt-1 text-right" style="font-size: 11px;">
+                                        <span th:text="'Đã chấm ' + ${dto.gradedCount} + '/' + ${dto.totalSubmissions} + ' bài (' + ${dto.completionPercent} + '%)'">0/0 (0%)</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Card Footer: Actions -->
+                            <div class="exam-card-footer">
+                                <!-- Nút Chấm Bài Tự Luận hoặc Xem Danh Sách -->
+                                <div th:if="${dto.hasEssay}">
+                                    <a th:if="${dto.pendingCount > 0}"
+                                       th:href="@{/teacher/exams/{id}/essay-grading(id=${dto.exam.id})}"
+                                       class="btn btn-warning text-dark font-weight-bold btn-sm shadow-sm w-100 mb-2">
+                                        <i class="fas fa-pen-nib mr-1"></i>Chấm bài ngay (<span th:text="${dto.pendingCount}"></span> bài chờ chấm)
+                                    </a>
+                                    <a th:unless="${dto.pendingCount > 0}"
+                                       th:href="@{/teacher/exams/{id}/essay-grading(id=${dto.exam.id})}"
+                                       class="btn btn-outline-primary btn-sm font-weight-bold w-100 mb-2">
+                                        <i class="fas fa-list-check mr-1"></i>Quản lý bài nộp (<span th:text="${dto.totalSubmissions}"></span> bài)
+                                    </a>
+                                </div>
+                                <div th:unless="${dto.hasEssay}" class="text-center small text-muted mb-2 py-1">
+                                    <i class="fas fa-check-double text-success mr-1"></i>100% Trắc nghiệm (Hệ thống tự động chấm)
+                                </div>
+
+                                <!-- Action Buttons phụ -->
+                                <div class="d-flex gap-2">
+                                    <a th:href="@{/teacher/exams/{id}/statistics(id=${dto.exam.id})}"
+                                       class="btn btn-light btn-sm text-dark font-weight-bold border flex-fill text-center"
+                                       title="Xem phổ điểm và mức độ tham gia">
+                                        <i class="fas fa-chart-line text-success mr-1"></i>Thống kê
+                                    </a>
+                                    <a th:href="@{/exam/editExam/{id}(id=${dto.exam.id})}"
+                                       class="btn btn-light btn-sm text-dark font-weight-bold border flex-fill text-center"
+                                       title="Chỉnh sửa đề thi">
+                                        <i class="fas fa-edit text-primary mr-1"></i>Sửa đề
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Empty State -->
+                <div class="text-center py-5 bg-white rounded-lg border my-4" th:if="${exams == null or exams.isEmpty()}">
+                    <i class="fas fa-inbox fa-3x text-secondary mb-3 d-block" style="opacity: 0.5;"></i>
+                    <h5 class="font-weight-bold text-dark">Không tìm thấy đề thi nào phù hợp</h5>
+                    <p class="text-muted small">Hãy thử chọn lại Khối, Lớp, Môn học hoặc chuyển sang Tab danh mục khác.</p>
+                    <a th:href="@{/teacher/grading(tab='all')}" class="btn btn-outline-primary btn-sm font-weight-bold">
+                        <i class="fas fa-sync-alt mr-1"></i>Hiển thị tất cả đề thi
+                    </a>
+                </div>
+
+            </div>
+        </div>
+
+        <div th:insert="~{index.html :: footerAdmin}"></div>
+    </div>
+</div>
+
+<script th:src="@{/vendors/jquery/dist/jquery.min.js}"></script>
+<script th:src="@{/vendors/bootstrap/dist/js/bootstrap.bundle.min.js}"></script>
+<script th:src="@{/build/js/custom.min.js}"></script>
+</body>
+</html>

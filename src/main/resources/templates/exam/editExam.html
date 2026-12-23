@@ -8,7 +8,7 @@
           integrity="sha384-DyZ88mC6Up2uqS4h/KRgHuoeGwBcD4Ng9SiP4dIRy0EXTlnuz47vAwmeGwVChigm" crossorigin="anonymous">
     <link rel="stylesheet" type="text/css"
           href="https://fonts.googleapis.com/css?family=Roboto:300,400,500,700|Roboto+Slab:400,700|Material+Icons"/>
-    <title>Website Trắc nghiệm</title>
+    <title>Hệ Thống Học Liệu Số, Ngân Hàng Đề Thi & Quản Trị Giáo Dục</title>
     <link rel="icon" href=
             "https://aztest.vn/uploads/news/2019/1_6.jpg"
           type="image/x-icon">
@@ -29,6 +29,11 @@
     <link rel="stylesheet" th:href="@{/css/switch.css}">
     <!-- Custom Theme Style -->
     <link th:href="@{/build/css/custom.min.css}" rel="stylesheet">
+    <!-- KaTeX for Scientific Formulas -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/mhchem.min.js"></script>
     <link rel="stylesheet" type="text/css" th:href="@{//cdn.datatables.net/1.13.4/css/jquery.dataTables.min.css}">
     <link rel="stylesheet" type="text/css" th:href="@{https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css}">
     <link rel="stylesheet" th:href="@{/css/loader.css}">
@@ -67,9 +72,10 @@
         }
 
         #questForm tr td img {
-            width: 150px;
-            height: 150px;
+            max-width: 220px;
+            max-height: 160px;
             object-fit: contain;
+            border-radius: 4px;
         }
 
         #questForm tr th {
@@ -110,29 +116,141 @@
         .question-table-scroll {
             width: 100%;
             overflow-x: auto;
-            -webkit-overflow-scrolling: touch;
-            border: 1px solid #dee2e6;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            background: #ffffff;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.04);
         }
 
         #questForm {
-            min-width: 1040px;
+            width: 100% !important;
             margin-bottom: 0;
+            table-layout: auto;
         }
 
-        #questForm th,
-        #questForm td {
+        #questForm thead th {
+            background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 13px;
+            border: none;
+            padding: 12px 14px;
             vertical-align: middle;
-            white-space: normal;
         }
 
-        #questForm th:nth-child(2),
-        #questForm td:nth-child(2) {
-            min-width: 280px;
+        #questForm tbody td {
+            vertical-align: middle;
+            font-size: 13.5px;
+            padding: 12px 14px;
+            line-height: 1.5;
+            color: #1e293b;
         }
 
-        #questForm th:nth-child(n+7):nth-child(-n+10),
-        #questForm td:nth-child(n+7):nth-child(-n+10) {
-            min-width: 150px;
+        #questForm tbody tr {
+            transition: background-color 0.15s ease;
+        }
+
+        #questForm tbody tr:hover {
+            background-color: #f8fafc;
+        }
+
+        #questForm_filter {
+            display: none;
+        }
+
+        .essay-score-input:focus {
+            border-color: #f59e0b !important;
+            box-shadow: 0 0 0 0.2rem rgba(245, 158, 11, 0.25) !important;
+            outline: none !important;
+        }
+
+        .active-score-input {
+            border-color: #f59e0b !important;
+            background-color: #fffbeb !important;
+        }
+
+        .question-filter-card {
+            background: #f8fafc;
+            border: 1px solid #b8e2ec;
+            border-radius: 10px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+        }
+
+        /* Checkbox to và nổi bật */
+        .custom-checkbox-lg {
+            width: 19px;
+            height: 19px;
+            cursor: pointer;
+            accent-color: #0284c7;
+        }
+
+        .table-selected-row {
+            background-color: #f0f9ff !important;
+        }
+
+        /* Khối hiển thị 4 phương án gọn gàng */
+        .question-options-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(200px, 1fr));
+            gap: 6px 12px;
+            margin-top: 8px;
+        }
+
+        @media (max-width: 991.98px) {
+            .question-options-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .option-item {
+            display: flex;
+            align-items: flex-start;
+            padding: 6px 10px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            font-size: 13px;
+            color: #334155;
+            transition: all 0.15s ease;
+        }
+
+        .option-item.is-correct {
+            background: #ecfdf5;
+            border-color: #10b981;
+            color: #065f46;
+            font-weight: 600;
+        }
+
+        .option-prefix {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #e2e8f0;
+            color: #475569;
+            font-weight: bold;
+            font-size: 11px;
+            margin-right: 8px;
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+
+        .option-item.is-correct .option-prefix {
+            background: #10b981;
+            color: #ffffff;
+        }
+
+        .option-text {
+            flex: 1;
+            word-break: break-word;
+        }
+
+        .question-title-text {
+            font-size: 14.5px;
+            line-height: 1.5;
+            color: #0f172a;
         }
 
         @media (max-width: 767.98px) {
@@ -193,14 +311,14 @@
                                 </div>
                                 <div class="form-group row">
                                     <label class="col-sm-3 col-form-label">Bài học</label>
-                                    <div class="col-sm-8 pt-2">
+                                    <div class="col-sm-8 pt-2" th:if="${exam.lesson != null}">
                                         <select id="subject" class="btn dropdown-toggle" data-toggle="dropdown"
                                                 style="background-color: #14c4ff" onchange="getClass()" disabled>
                                             <option value="" disabled>--Chọn môn học--</option>
                                             <th:block class="dropdown-menu" th:each="subject : ${subjects}">
                                                 <option class="dropdown-item" th:value="${subject.id}"
                                                         th:text="${subject.name}"
-                                                        th:selected="${exam.lesson.chapter.subjectClasses.subject.id == subject.id ? 'selected' : null}"></option>
+                                                        th:selected="${exam.lesson.chapter != null and exam.lesson.chapter.subjectClasses != null and exam.lesson.chapter.subjectClasses.subject != null and exam.lesson.chapter.subjectClasses.subject.id == subject.id ? 'selected' : null}"></option>
                                             </th:block>
                                         </select>
                                         <select id="class" class="btn dropdown-toggle" data-toggle="dropdown"
@@ -209,13 +327,12 @@
                                             <th:block class="dropdown-menu" th:each="class : ${classes}">
                                                 <option class="dropdown-item" th:value="${class.id}"
                                                         th:text="${class.nameClass}"
-                                                        th:selected="${exam.lesson.chapter.subjectClasses.classes.id == class.id ? 'selected' : null}"></option>
-                                            </th:block>
+                                                        th:selected="${exam.lesson.chapter != null and exam.lesson.chapter.subjectClasses != null and exam.lesson.chapter.subjectClasses.classes != null and exam.lesson.chapter.subjectClasses.classes.id == class.id ? 'selected' : null}"></option>
                                             </th:block>
                                         </select>
                                         <div id="lesson"
                                              style="background: #bce1f0;padding: 5px;border-radius: 5px;pointer-events: none;">
-                                            <th:block
+                                            <th:block th:if="${exam.lesson.chapter != null and exam.lesson.chapter.subjectClasses != null}"
                                                     th:each="chapter,i : ${exam.lesson.chapter.subjectClasses.chapters}">
                                                 <button type="button" class="btn btn-info" data-toggle="collapse"
                                                         th:data-target="'#collapse'+${chapter.id}"
@@ -231,6 +348,21 @@
                                                     </div>
                                                 </div>
                                             </th:block>
+                                        </div>
+                                    </div>
+                                    <div class="col-sm-8 pt-2" th:if="${exam.lesson == null}">
+                                        <input type="hidden" id="lessonPlanLessonId"
+                                               th:if="${exam.lessonPlanLesson != null}"
+                                               th:value="${exam.lessonPlanLesson.id}">
+                                        <div class="p-2 rounded border bg-light d-flex flex-wrap align-items-center gap-2">
+                                            <span class="badge badge-info px-2 py-1" style="font-size: 12px;"
+                                                  th:if="${exam.resolvedSubjectName != null}">
+                                                <i class="fa fa-book mr-1"></i><span th:text="${exam.resolvedSubjectName}">Môn học</span>
+                                            </span>
+                                            <span class="text-muted small">
+                                                <i class="fa fa-info-circle text-primary mr-1"></i>
+                                                Đề thi tổng hợp / tạo từ giáo án tùy chỉnh (không gắn bài học SGK cố định).
+                                            </span>
                                         </div>
                                     </div>
                                 </div>
@@ -253,6 +385,41 @@
                                             <div th:if="${#fields.hasErrors('time')}" th:errors="*{time}"
                                                  style="color: red"></div>
                                             <span id="timeError" style="color: red"></span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="form-group row">
+                                    <label class="col-sm-3 col-form-label font-weight-bold text-dark d-flex align-items-center">
+                                        <i class="fa-solid fa-arrows-rotate text-success mr-2"></i>Số lượt làm bài
+                                    </label>
+                                    <div class="col-sm-8">
+                                        <div class="p-3 bg-light rounded border">
+                                            <div class="d-flex align-items-center justify-content-between mb-2">
+                                                <span class="small font-weight-bold text-dark">Làm bài không giới hạn số lần:</span>
+                                                <label class="switch mb-0">
+                                                    <input type="checkbox" id="unlimitedAttemptsCheck" onchange="toggleUnlimitedAttempts()">
+                                                    <span class="slider round"></span>
+                                                </label>
+                                            </div>
+
+                                            <div id="attemptsInputBox">
+                                                <div class="input-group">
+                                                    <input type="number" class="form-control font-weight-bold" th:field="*{maxAttempts}"
+                                                           name="maxAttempts" id="maxAttempts" placeholder="1" min="1" max="50">
+                                                    <div class="input-group-append">
+                                                        <span class="input-group-text font-weight-bold text-secondary">lượt / học sinh</span>
+                                                    </div>
+                                                </div>
+                                                <div class="d-flex gap-2 mt-2">
+                                                    <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 font-weight-bold" onclick="setQuickAttempt(1)">1 lần (Chuẩn)</button>
+                                                    <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 font-weight-bold" onclick="setQuickAttempt(2)">2 lần</button>
+                                                    <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 font-weight-bold" onclick="setQuickAttempt(3)">3 lần</button>
+                                                </div>
+                                                <small class="text-muted d-block mt-1">Đạt đủ số lượt, bài thi sẽ tự động khóa đối với học sinh đó.</small>
+                                            </div>
+                                            <div id="unlimitedAttemptsNotice" class="alert alert-warning py-1 px-2 mb-0 small mt-2 font-weight-bold" style="display: none;">
+                                                <i class="fa-solid fa-circle-info mr-1"></i> Học sinh được làm bài nhiều lần không giới hạn (phù hợp ôn tập).
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
@@ -453,94 +620,353 @@
                                     </div>
                                 </div>
 
-                                <button type="button" class="btn btn-primary" id="saveBtn"
-                                        onclick="displayFormQuestion()">Sửa câu hỏi
+                                <!-- KHỐI PHÂN BỔ ĐIỂM THI THỜI GIAN THỰC (BƯỚC 1) -->
+                                <div class="score-breakdown-card p-3 my-3 rounded-xl border shadow-sm" style="background: #ffffff; border-color: #cbd5e1 !important;">
+                                    <div class="d-flex align-items-center justify-content-between mb-2 flex-wrap" style="gap: 8px;">
+                                        <span class="font-weight-bold text-dark" style="font-size: 14.5px;">
+                                            <i class="fa fa-pie-chart mr-2 text-primary"></i>Phân Bổ Điểm Thi Hiện Tại (Thang điểm 10.0 đ)
+                                        </span>
+                                        <span id="step1ScoreStatusBadge" class="badge badge-pill badge-success px-3 py-1 font-weight-bold" style="font-size: 12px;">
+                                            <i class="fa fa-check-circle mr-1"></i>Hợp lệ: 10.0 đ
+                                        </span>
+                                    </div>
+
+                                    <!-- Dual Progress Bar: Trắc nghiệm (Xanh) & Tự luận (Cam) -->
+                                    <div class="progress mb-3" style="height: 18px; border-radius: 9px; background-color: #f1f5f9; overflow: hidden; box-shadow: inset 0 1px 2px rgba(0,0,0,0.06);">
+                                        <div id="step1BarMcq" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 100%; background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%); font-weight: 700; font-size: 11px;">
+                                            Trắc nghiệm: 10.0 đ
+                                        </div>
+                                        <div id="step1BarEssay" class="progress-bar" role="progressbar" style="width: 0%; background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); font-weight: 700; font-size: 11px;">
+                                            Tự luận: 0.0 đ
+                                        </div>
+                                    </div>
+
+                                    <!-- 2 Cột Chi Tiết Thông Số -->
+                                    <div class="row text-center mb-2">
+                                        <div class="col-6 pr-2">
+                                            <div class="p-2 rounded-lg border" style="background: #f0f9ff; border-color: #bae6fd !important;">
+                                                 <div class="text-primary font-weight-bold small mb-1"><i class="fa fa-list-ol mr-1"></i>Trắc Nghiệm</div>
+                                                 <div class="font-weight-bold text-primary" style="font-size: 18px;">
+                                                     <span id="step1McqPoints">10.0</span> <span style="font-size: 11px;">đ</span>
+                                                 </div>
+                                                 <div class="text-muted small mt-1 font-weight-medium">
+                                                     <span id="step1McqCount">0</span> câu &bull; <strong id="step1McqPerItem" class="text-dark">0.00</strong> đ/câu
+                                                 </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-6 pl-2">
+                                            <div class="p-2 rounded-lg border" style="background: #fffbeb; border-color: #fde68a !important;">
+                                                 <div class="text-warning font-weight-bold small mb-1"><i class="fa fa-pencil-square-o mr-1"></i>Tự Luận (Tùy chọn)</div>
+                                                 <div class="font-weight-bold text-warning" style="font-size: 18px;">
+                                                     <span id="step1EssayPoints">0.0</span> <span style="font-size: 11px;">đ</span>
+                                                 </div>
+                                                 <div class="text-muted small mt-1 font-weight-medium">
+                                                     <span id="step1EssayCount">0</span> câu &bull; <span class="text-success font-weight-bold">GV tự nhập điểm</span>
+                                                 </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div id="step1ScoreWarningBox" class="alert alert-danger mt-2 mb-0 py-1 px-3 small font-weight-bold" style="display: none; border-radius: 6px;">
+                                         <i class="fa fa-exclamation-triangle mr-1"></i>
+                                         <span>Tổng điểm Tự luận (<strong id="step1ScoreWarningEssayPts">0.0</strong> đ) <strong>vượt quá 10 điểm</strong>! Vui lòng giảm điểm các câu tự luận.</span>
+                                    </div>
+                                </div>
+
+                                <button type="button" class="btn btn-primary font-weight-bold shadow-sm" id="saveBtn"
+                                        onclick="displayFormQuestion()"><i class="fa fa-pencil mr-1"></i> Chỉnh sửa câu hỏi &amp; Điểm số
                                 </button>
-                                <a th:href="@{/exam/list}" class="btn btn-warning">Trở lại</a>
+                                <a th:href="@{/exam/list}" class="btn btn-warning font-weight-bold">Trở lại</a>
                             </div>
                         </div>
                         <div id="wrapFormQuestion" style="background-color: white" class="wrapFormQuestionHide">
-                            <div style="text-align: center;padding: 15px 0px;">
-                                <select id="sub-question" class="btn dropdown-toggle" data-toggle="dropdown"
-                                        style="background-color: #14c4ff" onchange="getSubClass()">
-                                    <option value="">--Chọn môn--</option>
-                                    <th:block class="dropdown-menu" th:each="sub : ${subjects}">
-                                        <option class="dropdown-item" th:value="${sub.id}"
-                                                th:text="${sub.name}"
-                                                th:selected="${exam.lesson != null && exam.lesson.chapter != null && exam.lesson.chapter.subjectClasses != null && exam.lesson.chapter.subjectClasses.subject != null && sub.id == exam.lesson.chapter.subjectClasses.subject.id}"></option>
-                                    </th:block>
-                                </select>
-                                <select id="sub-class" class="btn dropdown-toggle" data-toggle="dropdown"
-                                        style="background-color: #14c4ff" onchange="getSubChapter()">
-                                    <option value="" id="sub-default">--Chọn lớp--</option>
-                                    <th:block th:each="classOJ : ${classes}">
-                                        <option class="dropdown-item" th:value="${classOJ.id}"
-                                                th:text="${classOJ.displayName != null ? classOJ.displayName : classOJ.nameClass}"
-                                                th:selected="${exam.lesson != null && exam.lesson.chapter != null && exam.lesson.chapter.subjectClasses != null && exam.lesson.chapter.subjectClasses.classes != null && classOJ.id == exam.lesson.chapter.subjectClasses.classes.id}"></option>
-                                    </th:block>
-                                </select>
-                                <select id="sub-chapter" class="btn dropdown-toggle" data-toggle="dropdown"
-                                        style="background-color: #14c4ff" onchange="getSubLesson()">
-                                    <option value="" id="sub-chapter-default">--Chọn chủ đề--</option>
-                                </select>
-                                <select id="sub-lesson" class="btn dropdown-toggle" data-toggle="dropdown"
-                                        style="background-color: #14c4ff" onchange="getQuestion()">
-                                    <option value="" id="sub-lesson-default">--Chọn bài--</option>
-                                </select>
+                            <!-- KHỐI PHÂN BỔ ĐIỂM THỜI GIAN THỰC (BƯỚC 2) -->
+                            <div class="score-breakdown-panel p-3 mb-3 rounded-xl border shadow-sm" style="background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%); border-color: #cbd5e1 !important;">
+                                <div class="d-flex align-items-center justify-content-between mb-2 flex-wrap" style="gap: 8px;">
+                                    <div class="d-flex align-items-center" style="gap: 8px;">
+                                        <span class="font-weight-bold text-dark" style="font-size: 14.5px;">
+                                            <i class="fa fa-balance-scale mr-2 text-primary"></i>Phân Bổ Điểm Thời Gian Thực:
+                                        </span>
+                                        <span class="text-muted small font-weight-medium">(Điểm Trắc nghiệm = 10 - Tổng điểm Tự luận; Trắc nghiệm tự động chia đều)</span>
+                                    </div>
+                                    <span id="step2ScoreStatusBadge" class="badge badge-pill badge-success px-3 py-1 font-weight-bold" style="font-size: 12px;">
+                                        <i class="fa fa-check-circle mr-1"></i>Hợp lệ: 10.0 đ
+                                    </span>
+                                </div>
+
+                                <!-- Dual Progress Bar Mini -->
+                                <div class="progress mb-2" style="height: 18px; border-radius: 9px; background-color: #e2e8f0; overflow: hidden;">
+                                    <div id="step2BarMcq" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 100%; background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%); font-weight: 700; font-size: 11px;">
+                                        Trắc nghiệm: 10.0 đ
+                                    </div>
+                                    <div id="step2BarEssay" class="progress-bar" role="progressbar" style="width: 0%; background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); font-weight: 700; font-size: 11px;">
+                                        Tự luận: 0.0 đ
+                                    </div>
+                                </div>
+
+                                <div class="d-flex align-items-center justify-content-between flex-wrap text-dark small" style="gap: 12px;">
+                                    <div class="d-flex align-items-center flex-wrap" style="gap: 15px;">
+                                        <span class="font-weight-bold">
+                                            <i class="fa fa-list-ol mr-1 text-primary"></i>Trắc nghiệm: 
+                                            <span id="step2McqPoints" class="text-primary font-weight-bold" style="font-size: 14px;">10.0</span> đ 
+                                            (<span id="step2McqCount">0</span> câu &bull; <strong id="step2McqPerItem" class="text-primary">0.00</strong> đ/câu)
+                                        </span>
+                                        <span class="text-muted">|</span>
+                                        <span class="font-weight-bold">
+                                            <i class="fa fa-pencil-square-o mr-1 text-warning"></i>Tự luận: 
+                                            <span id="step2EssayPoints" class="text-warning font-weight-bold" style="font-size: 14px;">0.0</span> đ 
+                                            (<span id="step2EssayCount">0</span> câu &bull; <span class="text-success font-weight-bold">GV tự nhập điểm</span>)
+                                        </span>
+                                    </div>
+                                    <div class="font-weight-bold text-success">
+                                        <i class="fa fa-check-double mr-1"></i>Tổng điểm đề thi: <strong>10.0 đ</strong>
+                                    </div>
+                                </div>
+
+                                <div id="step2ScoreWarningBox" class="alert alert-danger mt-2 mb-0 py-1 px-3 small font-weight-bold" style="display: none; border-radius: 6px;">
+                                    <i class="fa fa-exclamation-triangle mr-1"></i>
+                                    <span>Tổng điểm Tự luận (<strong id="step2ScoreWarningEssayPts">0.0</strong> đ) <strong>vượt quá 10 điểm</strong>! Vui lòng giảm điểm các câu tự luận.</span>
+                                </div>
                             </div>
+
+                            <!-- 2 PHẦN CÂU HỎI: TRẮC NGHIỆM & TỰ LUẬN -->
+                            <div class="d-flex flex-wrap align-items-center mb-3 p-2 rounded border bg-light" style="gap: 10px;">
+                                <button type="button" id="btnTabMcq"
+                                        class="btn btn-primary font-weight-bold flex-fill d-flex align-items-center justify-content-center"
+                                        style="gap: 8px; border-radius: 8px; padding: 10px 16px;"
+                                        onclick="switchQuestionTypeTab('MCQ')">
+                                    <i class="fa fa-list-ul"></i>
+                                    <span>Phần 1: Câu hỏi Trắc nghiệm</span>
+                                    <span id="tabMcqCountBadge" class="badge badge-light text-primary px-2 py-1" style="font-size: 12px;">0 đã chọn</span>
+                                </button>
+                                <button type="button" id="btnTabEssay"
+                                        class="btn btn-outline-warning text-dark font-weight-bold flex-fill d-flex align-items-center justify-content-center"
+                                        style="gap: 8px; border-radius: 8px; padding: 10px 16px; background: #ffffff;"
+                                        onclick="switchQuestionTypeTab('ESSAY')">
+                                    <i class="fa fa-pencil-square-o"></i>
+                                    <span>Phần 2: Câu hỏi Tự luận</span>
+                                    <span id="tabEssayCountBadge" class="badge badge-warning text-dark px-2 py-1" style="font-size: 12px;">0 đã chọn</span>
+                                </button>
+                            </div>
+
+                            <!-- BỘ LỌC VÀ TÌM KIẾM NGÂN HÀNG CÂU HỎI -->
+                            <div class="card mb-3 p-3 question-filter-card" style="margin: 10px 0 15px;">
+                                <div class="d-flex align-items-center justify-content-between mb-2 flex-wrap" style="gap: 8px;">
+                                    <h6 class="mb-0 text-primary font-weight-bold" style="font-size: 15px;">
+                                        <i class="fa fa-filter mr-1"></i> Bộ Lọc &amp; Tìm Kiếm Ngân Hàng Câu Hỏi
+                                    </h6>
+                                    <span class="badge badge-pill badge-light border text-secondary" style="font-size: 12px; padding: 6px 12px;">
+                                        Đang hiển thị: <strong id="filterCurrentCount" class="text-primary">0</strong> / <span id="filterTotalCount">0</span> câu
+                                    </span>
+                                </div>
+                                <div class="row align-items-end g-2">
+                                    <!-- 1. Từ khóa -->
+                                    <div class="col-lg-4 col-md-6 col-12 mb-2">
+                                        <label class="small font-weight-bold text-dark mb-1"><i class="fa fa-search text-primary"></i> Từ khóa câu hỏi:</label>
+                                        <div class="input-group input-group-sm">
+                                            <input type="text" id="filterKeyword" class="form-control" placeholder="Nhập từ khóa nội dung câu hỏi..." autocomplete="off">
+                                            <div class="input-group-append">
+                                                <button class="btn btn-outline-secondary" type="button" id="btnClearKeyword" title="Xóa từ khóa"><i class="fa fa-times"></i></button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <!-- 2. Độ khó (3 mức độ) -->
+                                    <div class="col-lg-2 col-md-6 col-6 mb-2">
+                                        <label class="small font-weight-bold text-dark mb-1"><i class="fa fa-signal text-warning"></i> Độ khó (3 mức):</label>
+                                        <select id="filterLevel" class="form-control form-control-sm custom-select">
+                                            <option value="">-- Tất cả mức độ --</option>
+                                            <option value="1">🟢 Dễ (Nhận biết)</option>
+                                            <option value="2">🔵 Trung bình (Thông hiểu)</option>
+                                            <option value="3">🔴 Khó (Vận dụng)</option>
+                                        </select>
+                                    </div>
+                                    <!-- 3. Môn học -->
+                                    <div class="col-lg-2 col-md-4 col-6 mb-2">
+                                        <label class="small font-weight-bold text-dark mb-1"><i class="fa fa-graduation-cap text-info"></i> Môn học:</label>
+                                        <select id="sub-question" class="form-control form-control-sm custom-select" onchange="getSubClass()">
+                                            <option value="">--Tất cả môn--</option>
+                                            <th:block th:each="sub : ${subjects}">
+                                                <option th:value="${sub.id}" th:text="${sub.name}"
+                                                        th:selected="${exam.lesson != null && exam.lesson.chapter != null && exam.lesson.chapter.subjectClasses != null && exam.lesson.chapter.subjectClasses.subject != null && sub.id == exam.lesson.chapter.subjectClasses.subject.id}"></option>
+                                            </th:block>
+                                        </select>
+                                    </div>
+                                    <!-- 4. Lớp học -->
+                                    <div class="col-lg-2 col-md-4 col-6 mb-2">
+                                        <label class="small font-weight-bold text-dark mb-1"><i class="fa fa-users text-primary"></i> Khối/Lớp:</label>
+                                        <select id="sub-class" class="form-control form-control-sm custom-select" onchange="getSubChapter()">
+                                            <option value="" id="sub-default">--Tất cả lớp--</option>
+                                            <th:block th:each="classOJ : ${classes}">
+                                                <option th:value="${classOJ.id}"
+                                                        th:text="${classOJ.displayName != null ? classOJ.displayName : classOJ.nameClass}"
+                                                        th:selected="${exam.lesson != null && exam.lesson.chapter != null && exam.lesson.chapter.subjectClasses != null && exam.lesson.chapter.subjectClasses.classes != null && classOJ.id == exam.lesson.chapter.subjectClasses.classes.id}"></option>
+                                            </th:block>
+                                        </select>
+                                    </div>
+                                    <!-- 5. Chủ đề -->
+                                    <div class="col-lg-2 col-md-4 col-6 mb-2">
+                                        <label class="small font-weight-bold text-dark mb-1"><i class="fa fa-bookmark text-info"></i> Chủ đề:</label>
+                                        <select id="sub-chapter" class="form-control form-control-sm custom-select" onchange="getSubLesson()">
+                                            <option value="" id="sub-chapter-default">--Tất cả chủ đề--</option>
+                                        </select>
+                                    </div>
+                                    <!-- 6. Bài học -->
+                                    <div class="col-lg-3 col-md-6 col-12 mb-2">
+                                        <label class="small font-weight-bold text-dark mb-1"><i class="fa fa-book text-success"></i> Bài học:</label>
+                                        <select id="sub-lesson" class="form-control form-control-sm custom-select" onchange="getQuestion()">
+                                            <option value="" id="sub-lesson-default">--Tất cả bài--</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <!-- Tiện ích chọn nhanh -->
+                                <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top flex-wrap" style="gap: 8px;">
+                                    <div class="btn-group btn-group-sm">
+                                        <button type="button" class="btn btn-sm btn-outline-primary" id="btnSelectAllVisible" title="Chọn tất cả các câu hỏi đang hiển thị theo bộ lọc">
+                                            <i class="fa fa-check-square-o mr-1"></i> Chọn tất cả câu đang lọc
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-outline-danger" id="btnUnselectAllVisible" title="Bỏ chọn các câu hỏi đang hiển thị theo bộ lọc">
+                                            <i class="fa fa-square-o mr-1"></i> Bỏ chọn câu đang lọc
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" id="btnResetAllFilters" title="Đặt lại tất cả các điều kiện lọc">
+                                            <i class="fa fa-refresh mr-1"></i> Xóa bộ lọc
+                                        </button>
+                                    </div>
+                                    <div class="d-flex align-items-center" style="gap: 8px;">
+                                        <button type="button" class="btn btn-sm btn-outline-dark" id="unchecked" onclick="resetChecked()" title="Bỏ chọn tất cả các câu hỏi">
+                                            <i class="fa fa-ban mr-1"></i> Bỏ chọn tất cả
+                                        </button>
+                                        <div class="text-muted small">
+                                            <span>Đã chọn: <strong id="selectedQuestionsCount" class="text-success" style="font-size: 15px; font-weight: bold;">0</strong> câu cho đề thi</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
                             <div id="random">
                             </div>
-                            <button id="unchecked" type="button" style="float: right;margin-bottom: 10px"
-                                    onclick="resetChecked()">Bỏ chọn tất
-                                cả
-                            </button>
                             <div class="question-table-scroll">
-                            <table id="questForm" class="table table-striped table-bordered table-hover">
-                                <thead style="    background-color: deepskyblue;">
+                            <table id="questForm" class="table table-bordered table-hover mb-0">
+                                <thead>
                                 <tr>
-                                    <th>STT</th>
-                                    <th>Câu hỏi</th>
-                                    <th>Tên môn học</th>
-                                    <th>Lớp học</th>
-                                    <th>Bài học</th>
-                                    <th style="display:none;">Chủ đề</th>
-                                    <th>A</th>
-                                    <th>B</th>
-                                    <th>C</th>
-                                    <th>D</th>
-                                    <th class="col-1">Đáp án</th>
-                                    <th class="text-center">
-                                        <i class="far fa-plus-square"></i>
+                                    <th style="width: 70px;" class="text-center">
+                                        <div class="d-flex flex-column align-items-center justify-content-center">
+                                            <input type="checkbox" id="checkAllQuestions" class="custom-checkbox-lg" title="Chọn / Bỏ chọn tất cả câu đang lọc">
+                                            <span class="small font-weight-bold mt-1 text-white" style="font-size: 11px;">Chọn</span>
+                                        </div>
                                     </th>
+                                    <th>Nội dung câu hỏi &amp; Phương án lựa chọn</th>
+                                    <th style="width: 120px;" class="text-center">Mức độ</th>
+                                    <th style="width: 220px;">Phân loại / Bài học</th>
+                                    <th style="width: 130px;" class="text-center">Điểm số</th>
                                 </tr>
                                 </thead>
                                 <tbody>
 
                                 <tr th:each="question ,i: ${questions}"
+                                    th:data-qtype="${question.isEssay() or (question.optionA == null or #strings.isEmpty(question.optionA)) ? 'ESSAY' : 'MCQ'}"
                                     th:data-subject-id="${question.effectiveSubject != null ? question.effectiveSubject.id : ''}"
                                     th:data-class-id="${question.effectiveClasses != null ? question.effectiveClasses.id : ''}"
                                     th:data-chapter-id="${question.effectiveChapterId != null ? question.effectiveChapterId : ''}"
                                     th:data-lesson-id="${question.effectiveLessonId != null ? question.effectiveLessonId : ''}"
-                                    th:data-ques-id="${question.quesId}">
-                                    <td th:text="${i.count}"></td>
-                                    <td th:utext="${question.title}"></td>
-                                    <td th:text="${question.effectiveSubjectName}"></td>
-                                    <td th:text="${question.effectiveClasses != null ? question.effectiveClassesDisplayName : 'Áp dụng chung'}"></td>
-                                    <td th:text="${question.effectiveLessonName != '' ? question.effectiveLessonName : 'Ngân hàng câu hỏi'}"></td>
-                                    <td style="display:none;" th:text="${question.effectiveChapterId != null ? question.effectiveChapterId : ''}"></td>
-                                    <td th:text="${question.optionA}"></td>
-                                    <td th:text="${question.optionB}"></td>
-                                    <td th:text="${question.optionC}"></td>
-                                    <td th:text="${question.optionD}"></td>
-                                    <td th:text="${question.ans}"></td>
-                                    <td class="text-center">
-                                        <div class="justify-content-center">
-                                            <input type="checkbox" name="questions" class="check question-selection"
+                                    th:data-level="${question.level}"
+                                    th:data-ques-id="${question.quesId}"
+                                    th:classappend="${selectedQuestionIds != null ? (selectedQuestionIds.contains(question.quesId) ? 'table-selected-row' : '') : (exam.questions != null && #lists.contains(exam.questions.![quesId], question.quesId) ? 'table-selected-row' : '')}">
+                                    
+                                    <!-- Cột 1: Chọn (Checkbox & STT) -->
+                                    <td class="text-center align-middle" style="cursor: pointer;">
+                                        <div class="d-flex flex-column align-items-center justify-content-center">
+                                            <input type="checkbox" name="questions" class="check question-selection custom-checkbox-lg"
+                                                   th:id="'q_check_' + ${question.quesId}"
                                                    th:value="${question.quesId}"
+                                                   th:attr="data-score=${exam.getQuestionMaxScore(question)}, data-qtype=${question.isEssay() or (question.optionA == null or #strings.isEmpty(question.optionA)) ? 'ESSAY' : 'MCQ'}"
                                                    th:checked="${selectedQuestionIds != null ? selectedQuestionIds.contains(question.quesId) : (exam.questions != null && #lists.contains(exam.questions.![quesId], question.quesId))}">
-                                            <label class="form-check-label" th:text="${question.quesId}"></label>
-                                            <div th:if="${#fields.hasErrors('questions')}" th:errors="*{questions}"
-                                                 style="color: red"></div>
+                                            <span class="text-muted small mt-1 font-weight-bold" th:text="'#' + ${i.count}"></span>
+                                            <div th:if="${#fields.hasErrors('questions')}" th:errors="*{questions}" style="color: red"></div>
+                                        </div>
+                                    </td>
+
+                                    <!-- Cột 2: Nội dung câu hỏi & Các phương án A, B, C, D -->
+                                    <td class="align-middle">
+                                        <div class="question-title-text font-weight-bold mb-2" th:utext="${question.title}"></div>
+
+                                        <!-- Nếu có các phương án lựa chọn A, B, C, D -->
+                                        <div th:if="${!question.isEssay() and question.optionA != null and !#strings.isEmpty(question.optionA)}" class="question-options-grid">
+                                            <div class="option-item" th:classappend="${question.ans == 1 or question.ans == '1' or question.ans == 'A' ? 'is-correct' : ''}">
+                                                <span class="option-prefix">A</span>
+                                                <span class="option-text" th:utext="${question.optionA}"></span>
+                                                <span th:if="${question.ans == 1 or question.ans == '1' or question.ans == 'A'}" class="badge badge-success ml-auto font-weight-bold" style="font-size: 10.5px; padding: 2px 6px;"><i class="fa fa-check mr-1"></i>Đáp án đúng</span>
+                                            </div>
+                                            <div class="option-item" th:classappend="${question.ans == 2 or question.ans == '2' or question.ans == 'B' ? 'is-correct' : ''}">
+                                                <span class="option-prefix">B</span>
+                                                <span class="option-text" th:utext="${question.optionB}"></span>
+                                                <span th:if="${question.ans == 2 or question.ans == '2' or question.ans == 'B'}" class="badge badge-success ml-auto font-weight-bold" style="font-size: 10.5px; padding: 2px 6px;"><i class="fa fa-check mr-1"></i>Đáp án đúng</span>
+                                            </div>
+                                            <div class="option-item" th:classappend="${question.ans == 3 or question.ans == '3' or question.ans == 'C' ? 'is-correct' : ''}">
+                                                <span class="option-prefix">C</span>
+                                                <span class="option-text" th:utext="${question.optionC}"></span>
+                                                <span th:if="${question.ans == 3 or question.ans == '3' or question.ans == 'C'}" class="badge badge-success ml-auto font-weight-bold" style="font-size: 10.5px; padding: 2px 6px;"><i class="fa fa-check mr-1"></i>Đáp án đúng</span>
+                                            </div>
+                                            <div class="option-item" th:classappend="${question.ans == 4 or question.ans == '4' or question.ans == 'D' ? 'is-correct' : ''}">
+                                                <span class="option-prefix">D</span>
+                                                <span class="option-text" th:utext="${question.optionD}"></span>
+                                                <span th:if="${question.ans == 4 or question.ans == '4' or question.ans == 'D'}" class="badge badge-success ml-auto font-weight-bold" style="font-size: 10.5px; padding: 2px 6px;"><i class="fa fa-check mr-1"></i>Đáp án đúng</span>
+                                            </div>
+                                        </div>
+
+                                        <!-- Nếu là câu hỏi tự luận -->
+                                        <div th:if="${question.isEssay() or question.optionA == null or #strings.isEmpty(question.optionA)}" class="mt-2">
+                                            <div class="d-flex flex-wrap align-items-center" style="gap: 8px;">
+                                                <span class="badge badge-warning text-dark px-2 py-1 font-weight-bold"><i class="fa fa-pencil-square-o mr-1"></i>Câu hỏi Tự luận</span>
+                                                <a th:href="@{/question/editQuest/{id}(id=${question.quesId})}" target="_blank"
+                                                   class="btn btn-xs btn-outline-primary py-0 px-2" style="font-size: 11px; border-radius: 999px;"
+                                                   title="Mở trang chỉnh sửa nội dung &amp; đáp án mẫu câu hỏi tự luận">
+                                                    <i class="fa fa-edit mr-1"></i>Sửa nội dung câu hỏi
+                                                </a>
+                                            </div>
+                                            <div th:if="${question.sampleAnswer != null and !#strings.isEmpty(question.sampleAnswer)}" class="small text-muted mt-1 p-2 bg-light rounded border">
+                                                <strong class="text-secondary"><i class="fa fa-lightbulb-o mr-1 text-warning"></i>Đáp án / Hướng dẫn giải mẫu:</strong>
+                                                <span th:utext="${question.sampleAnswer}"></span>
+                                            </div>
+                                        </div>
+                                    </td>
+
+                                    <!-- Cột 3: Mức độ nhận thức -->
+                                    <td class="text-center align-middle">
+                                        <span th:if="${question.level == 1}" class="badge badge-success px-2 py-1 font-weight-medium" style="font-size:12px;"><i class="fa fa-smile-o mr-1"></i>Nhận biết</span>
+                                        <span th:if="${question.level == 2}" class="badge badge-info px-2 py-1 font-weight-medium" style="font-size:12px;background-color:#0284c7;"><i class="fa fa-meh-o mr-1"></i>Thông hiểu</span>
+                                        <span th:if="${question.level == 3}" class="badge badge-danger px-2 py-1 font-weight-medium" style="font-size:12px;background-color:#e11d48;"><i class="fa fa-fire mr-1"></i>Vận dụng</span>
+                                        <span th:if="${question.level != 1 and question.level != 2 and question.level != 3}" class="badge badge-secondary px-2 py-1" style="font-size:12px;">Cơ bản</span>
+                                    </td>
+
+                                    <!-- Cột 4: Phân loại / Bài học -->
+                                    <td class="align-middle">
+                                        <div class="d-flex flex-wrap align-items-center mb-1" style="gap: 4px;">
+                                            <span class="badge badge-pill badge-primary-light font-weight-bold" style="background:#e0f2fe; color:#0369a1; padding: 4px 8px; font-size:11.5px;" th:text="${question.effectiveSubjectName}"></span>
+                                            <span class="badge badge-pill badge-light border text-secondary font-weight-bold" style="padding: 4px 8px; font-size:11.5px;" th:text="${question.effectiveClasses != null ? question.effectiveClassesDisplayName : 'Áp dụng chung'}"></span>
+                                        </div>
+                                        <div class="text-muted small text-truncate" style="max-width: 200px;"
+                                             th:title="${question.effectiveLessonName != '' ? question.effectiveLessonName : 'Ngân hàng câu hỏi'}">
+                                            <i class="fa fa-book text-muted mr-1"></i><span th:text="${question.effectiveLessonName != '' ? question.effectiveLessonName : 'Ngân hàng câu hỏi'}"></span>
+                                        </div>
+                                    </td>
+
+                                    <!-- Cột 5: Điểm số & Tùy chọn điểm cho câu Tự luận -->
+                                    <td class="text-center align-middle">
+                                        <!-- Nếu là Tự luận: Cho phép nhập điểm tùy chỉnh -->
+                                        <div th:if="${question.isEssay() or (question.optionA == null or #strings.isEmpty(question.optionA))}" class="d-flex align-items-center justify-content-center" style="gap: 4px;">
+                                            <input type="number" step="0.25" min="0.25" max="10.0"
+                                                   class="form-control form-control-sm text-center font-weight-bold essay-score-input"
+                                                   style="width: 75px; border-radius: 6px; border: 1.5px solid #cbd5e1; font-size: 13px;"
+                                                   th:styleappend="${selectedQuestionIds != null ? (selectedQuestionIds.contains(question.quesId) ? 'border-color: #f59e0b !important; background-color: #fffbeb !important;' : 'background-color: #f8fafc;') : (exam.questions != null && #lists.contains(exam.questions.![quesId], question.quesId) ? 'border-color: #f59e0b !important; background-color: #fffbeb !important;' : 'background-color: #f8fafc;')}"
+                                                   th:data-ques-id="${question.quesId}"
+                                                   th:value="${exam.getQuestionMaxScore(question)}"
+                                                   th:disabled="${selectedQuestionIds != null ? !selectedQuestionIds.contains(question.quesId) : (exam.questions != null ? !#lists.contains(exam.questions.![quesId], question.quesId) : true)}"
+                                                   title="Giáo viên tự nhập số điểm cho câu tự luận này">
+                                            <span class="font-weight-bold text-muted small">đ</span>
+                                        </div>
+                                        <!-- Nếu là Trắc nghiệm: Chia đều tự động -->
+                                        <div th:unless="${question.isEssay() or (question.optionA == null or #strings.isEmpty(question.optionA))}">
+                                            <span class="badge badge-light border text-muted small font-weight-bold">Tự động chia</span>
                                         </div>
                                     </td>
                                 </tr>
@@ -634,26 +1060,65 @@
     var table = $("#questForm").DataTable({
         'aoColumnDefs': [{
             'bSortable': false,
-            'aTargets': [-1] /* 1st one, start by the right */
+            'aTargets': [0] /* Checkbox column không sort */
         }],
+        order: [],
+        autoWidth: false,
         language: {
-            processing: "Message khi đang tải dữ liệu",
+            processing: "Đang tải dữ liệu...",
             search: "Tìm Kiếm",
             lengthMenu: "Điều chỉnh số lượng bản ghi trên 1 trang _MENU_ ",
-            info: "Bản ghi từ _START_ đến _END_ Tổng công _TOTAL_ bản ghi",
+            info: "Bản ghi từ _START_ đến _END_ trên tổng số _TOTAL_ bản ghi",
             infoEmpty: "Khi không có dữ liệu, Hiển thị 0 bản ghi trong 0 tổng cộng 0 ",
-            infoFiltered: "(Message bổ sung cho info khi không search đc record nào _MAX_)",
-            loadingRecords: "",
-            zeroRecords: "Không tìm thấy câu hỏi nào của môn học này",
-            emptyTable: "Không có dữ liệu",
+            infoFiltered: "(lọc từ _MAX_ bản ghi)",
+            loadingRecords: "Đang tải...",
+            zeroRecords: "Không tìm thấy câu hỏi nào phù hợp với bộ lọc",
+            emptyTable: "Không có câu hỏi nào trong ngân hàng",
             paginate: {
                 first: "Trang đầu",
                 previous: "Trang trước",
                 next: "Trang sau",
                 last: "Trang cuối"
             },
+        },
+        drawCallback: function() {
+            if (typeof renderMathInElement === 'function') {
+                renderMathInElement(document.querySelector('#questForm tbody'), {
+                    delimiters: [
+                        {left: '$$', right: '$$', display: true},
+                        {left: '$', right: '$', display: false},
+                        {left: '\\(', right: '\\)', display: false},
+                        {left: '\\[', right: '\\]', display: true}
+                    ],
+                    throwOnError: false
+                });
+            }
         }
     });
+
+    table.$('input.question-selection:checked').closest('tr').addClass('table-selected-row');
+    updateFilterStats();
+    updateEditScoreStats();
+
+    window.activeQuestionTypeTab = 'MCQ';
+    window.switchQuestionTypeTab = function(qtype) {
+        window.activeQuestionTypeTab = (qtype === 'ESSAY') ? 'ESSAY' : 'MCQ';
+        var isMcq = (window.activeQuestionTypeTab === 'MCQ');
+        $('#btnTabMcq')
+            .toggleClass('btn-primary', isMcq)
+            .toggleClass('btn-outline-primary', !isMcq)
+            .css('background', isMcq ? '' : '#ffffff');
+        $('#btnTabEssay')
+            .toggleClass('btn-warning text-dark', !isMcq)
+            .toggleClass('btn-outline-warning text-dark', isMcq)
+            .css('background', !isMcq ? '' : '#ffffff');
+        if (typeof table !== 'undefined' && table) {
+            table.draw();
+        }
+        if (typeof updateFilterStats === 'function') {
+            updateFilterStats();
+        }
+    };
 
     $.fn.dataTable.ext.search.push(function (settings, data, dataIndex) {
         if (settings.nTable.id !== 'questForm') {
@@ -661,6 +1126,11 @@
         }
         var row = settings.aoData && settings.aoData[dataIndex] ? settings.aoData[dataIndex].nTr : null;
         if (!row) return true;
+
+        var rowQtype = (row.getAttribute('data-qtype') || 'MCQ').toUpperCase();
+        if (window.activeQuestionTypeTab && rowQtype !== window.activeQuestionTypeTab) {
+            return false;
+        }
 
         var selSub = $('#sub-question').val();
         var selClass = $('#sub-class').val();
@@ -707,7 +1177,239 @@
             }
         }
 
+        // 5. Filter by Level (Độ khó 3 mức: Nhận biết, Thông hiểu, Vận dụng)
+        var selLevel = $('#filterLevel').val();
+        if (selLevel && selLevel !== '') {
+            var rowLevel = row.getAttribute('data-level');
+            if (!rowLevel || String(rowLevel) !== String(selLevel)) {
+                return false;
+            }
+        }
+
+        // 6. Filter by Keyword (Tìm trong nội dung câu hỏi và các phương án)
+        var kw = ($('#filterKeyword').val() || '').trim().toLowerCase();
+        if (kw) {
+            var textContent = ($(row).text() || '').toLowerCase();
+            if (textContent.indexOf(kw) === -1) {
+                return false;
+            }
+        }
+
         return true;
+    });
+    table.draw();
+    updateFilterStats();
+
+    // CẬP NHẬT PHÂN BỔ ĐIỂM THI THỜI GIAN THỰC (BƯỚC 1 & BƯỚC 2)
+    function updateEditScoreStats() {
+        var selectedCheckboxes = table.$('input.question-selection:checked');
+        var mcqCount = 0;
+        var essayCount = 0;
+        var essayTotalScore = 0.0;
+
+        selectedCheckboxes.each(function() {
+            var qtype = ($(this).attr('data-qtype') || '').toUpperCase();
+            if (qtype === 'ESSAY') {
+                essayCount++;
+                var $input = $(this).closest('tr').find('.essay-score-input');
+                var inputVal = parseFloat($input.val());
+                var sc = (!isNaN(inputVal) && inputVal > 0) ? inputVal : (parseFloat($(this).attr('data-score')) || 1.0);
+                essayTotalScore += sc;
+            } else {
+                mcqCount++;
+            }
+        });
+
+        essayTotalScore = Math.round(essayTotalScore * 100) / 100;
+
+        var mcqTotalScore = 0.0;
+        if (mcqCount > 0) {
+            if (essayCount > 0) {
+                mcqTotalScore = Math.max(0.0, Math.round((10.0 - essayTotalScore) * 100) / 100);
+            } else {
+                mcqTotalScore = 10.0;
+            }
+        } else {
+            mcqTotalScore = 0.0;
+        }
+
+        var mcqPerItem = mcqCount > 0 ? (mcqTotalScore / mcqCount).toFixed(2) : '0.00';
+        var isOverLimit = (essayTotalScore > 10.0 + 0.001);
+
+        var mcqPercent = 0;
+        var essayPercent = 0;
+        if (isOverLimit) {
+            mcqPercent = 0;
+            essayPercent = 100;
+        } else {
+            mcqPercent = Math.min(100, Math.max(0, Math.round((mcqTotalScore / 10.0) * 100)));
+            essayPercent = Math.min(100, Math.max(0, 100 - mcqPercent));
+        }
+
+        // Cập nhật Dual Progress Bar (Bước 1 & Bước 2)
+        ['#step1Bar', '#step2Bar'].forEach(function(prefix) {
+            if (isOverLimit) {
+                $(prefix + 'Mcq').css('width', '0%').text('');
+                $(prefix + 'Essay').css('width', '100%').css('background', '#ef4444').text('VƯỢT QUÁ 10 ĐIỂM (' + essayTotalScore.toFixed(1) + ' đ)');
+            } else {
+                $(prefix + 'Mcq').css('width', mcqPercent + '%').css('background', 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)')
+                    .text(mcqPercent >= 15 ? ('Trắc nghiệm: ' + mcqTotalScore.toFixed(1) + ' đ') : '');
+                $(prefix + 'Essay').css('width', essayPercent + '%').css('background', 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)')
+                    .text(essayPercent >= 15 ? ('Tự luận: ' + essayTotalScore.toFixed(1) + ' đ') : '');
+            }
+        });
+
+        // Cập nhật nhãn số liệu
+        $('#step1McqPoints, #step2McqPoints').text(mcqTotalScore.toFixed(1));
+        $('#step1McqCount, #step2McqCount').text(mcqCount);
+        $('#step1McqPerItem, #step2McqPerItem').text(mcqPerItem);
+
+        $('#step1EssayPoints, #step2EssayPoints').text(essayTotalScore.toFixed(1));
+        $('#step1EssayCount, #step2EssayCount').text(essayCount);
+        $('#tabMcqCountBadge').text(mcqCount + ' đã chọn');
+        $('#tabEssayCountBadge').text(essayCount + ' đã chọn · ' + essayTotalScore.toFixed(1) + ' đ');
+
+        // Cảnh báo & Trạng thái
+        if (isOverLimit) {
+            $('#step1ScoreStatusBadge, #step2ScoreStatusBadge').removeClass('badge-success').addClass('badge-danger')
+                .html('<i class="fa fa-exclamation-triangle mr-1"></i>Lỗi: Tổng TL (' + essayTotalScore.toFixed(1) + ' đ) > 10 đ');
+            $('#step1ScoreWarningEssayPts, #step2ScoreWarningEssayPts').text(essayTotalScore.toFixed(1));
+            $('#step1ScoreWarningBox, #step2ScoreWarningBox').slideDown();
+        } else {
+            var totalCount = mcqCount + essayCount;
+            var statusText = (totalCount === 0) ? 'Chưa chọn câu hỏi' : ('Hợp lệ: 10.0 đ');
+            $('#step1ScoreStatusBadge, #step2ScoreStatusBadge').removeClass('badge-danger').addClass('badge-success')
+                .html('<i class="fa fa-check-circle mr-1"></i>' + statusText);
+            $('#step1ScoreWarningBox, #step2ScoreWarningBox').slideUp();
+        }
+    }
+
+    function updateFilterStats() {
+        var total = table.rows().count();
+        var filtered = table.rows({ filter: 'applied' }).count();
+        $('#filterCurrentCount').text(filtered);
+        $('#filterTotalCount').text(total);
+        var checkedCount = table.$('input.question-selection:checked').length;
+        $('#selectedQuestionsCount').text(checkedCount);
+        updateEditScoreStats();
+    }
+
+    $('#filterKeyword').on('input keyup', function() {
+        table.draw();
+        updateFilterStats();
+    });
+    $('#btnClearKeyword').on('click', function() {
+        $('#filterKeyword').val('');
+        table.draw();
+        updateFilterStats();
+    });
+    $('#filterLevel').on('change', function() {
+        table.draw();
+        updateFilterStats();
+    });
+
+    $('#btnSelectAllVisible').on('click', function() {
+        table.$('input.question-selection', { filter: 'applied' }).prop('checked', true).each(function() {
+            $(this).closest('tr').addClass('table-selected-row');
+            var $input = $(this).closest('tr').find('.essay-score-input');
+            if ($input.length) {
+                $input.prop('disabled', false).css('border-color', '#f59e0b').css('background-color', '#fffbeb');
+                var sc = parseFloat($input.val()) || 1.0;
+                $(this).attr('data-score', sc);
+            }
+        });
+        $('#checkAllQuestions').prop('checked', true);
+        updateFilterStats();
+    });
+    $('#btnUnselectAllVisible').on('click', function() {
+        table.$('input.question-selection', { filter: 'applied' }).prop('checked', false).each(function() {
+            $(this).closest('tr').removeClass('table-selected-row');
+            var $input = $(this).closest('tr').find('.essay-score-input');
+            if ($input.length) {
+                $input.prop('disabled', true).css('border-color', '#cbd5e1').css('background-color', '#f8fafc');
+            }
+        });
+        $('#checkAllQuestions').prop('checked', false);
+        updateFilterStats();
+    });
+    $('#btnResetAllFilters').on('click', function() {
+        $('#filterKeyword').val('');
+        $('#filterLevel').val('');
+        $('#sub-question').val('');
+        $('#sub-class').val('');
+        $('#sub-chapter').val('');
+        $('#sub-lesson').val('');
+        table.draw();
+        updateFilterStats();
+    });
+
+    // Checkbox Chọn tất cả ở header
+    $('#checkAllQuestions').on('change', function() {
+        var isChecked = this.checked;
+        table.$('input.question-selection', { filter: 'applied' }).prop('checked', isChecked).each(function() {
+            var $input = $(this).closest('tr').find('.essay-score-input');
+            if (isChecked) {
+                $(this).closest('tr').addClass('table-selected-row');
+                if ($input.length) {
+                    $input.prop('disabled', false).css('border-color', '#f59e0b').css('background-color', '#fffbeb');
+                    var sc = parseFloat($input.val()) || 1.0;
+                    $(this).attr('data-score', sc);
+                }
+            } else {
+                $(this).closest('tr').removeClass('table-selected-row');
+                if ($input.length) {
+                    $input.prop('disabled', true).css('border-color', '#cbd5e1').css('background-color', '#f8fafc');
+                }
+            }
+        });
+        updateFilterStats();
+    });
+
+    $(document).on('change', '#questForm input.question-selection', function() {
+        var $tr = $(this).closest('tr');
+        var qtype = ($(this).attr('data-qtype') || '').toUpperCase();
+        var isEssay = (qtype === 'ESSAY');
+        var $input = $tr.find('.essay-score-input');
+
+        if (this.checked) {
+            $tr.addClass('table-selected-row');
+            if (isEssay && $input.length) {
+                $input.prop('disabled', false).css('border-color', '#f59e0b').css('background-color', '#fffbeb');
+                var sc = parseFloat($input.val()) || 1.0;
+                $(this).attr('data-score', sc);
+            }
+        } else {
+            $tr.removeClass('table-selected-row');
+            if (isEssay && $input.length) {
+                $input.prop('disabled', true).css('border-color', '#cbd5e1').css('background-color', '#f8fafc');
+            }
+        }
+        updateFilterStats();
+    });
+
+    // Lắng nghe thay đổi điểm số trên input tự luận
+    $(document).on('input change', '.essay-score-input', function(e) {
+        var val = parseFloat($(this).val());
+        if (isNaN(val) || val <= 0) val = 0.25;
+        if (val > 10.0) val = 10.0;
+        var $cb = $(this).closest('tr').find('input.question-selection');
+        $cb.attr('data-score', val);
+        updateEditScoreStats();
+    });
+
+    // Click vào cell checkbox để toggle
+    $('#questForm tbody').on('click', 'tr td:first-child', function(e) {
+        if (e.target.tagName !== 'INPUT') {
+            var cb = $(this).find('input.question-selection');
+            if (cb.length) {
+                cb.prop('checked', !cb.prop('checked')).trigger('change');
+            }
+        }
+    });
+
+    $(document).ready(function() {
+        table.$('input.question-selection:checked').closest('tr').addClass('table-selected-row');
+        updateFilterStats();
     });
 
     function a() {
@@ -752,6 +1454,8 @@
         document.getElementById("wrapFormQuestion").style.display = "block";
         table.draw();
         getSubChapter();
+        updateFilterStats();
+        updateEditScoreStats();
     }
 
     var questionList;
@@ -774,9 +1478,39 @@
             }).showToast();
             return;
         }
+
+        // FIX #1: Kiểm tra tổng maxScore câu tự luận không vượt quá 10 điểm
+        var essayTotalScore = 0.0;
+        var essayScoreMap = {};
+        data.each(function() {
+            var qtype = ($(this).attr('data-qtype') || '').toUpperCase();
+            if (qtype === 'ESSAY') {
+                var qId = $(this).val();
+                var $input = $(this).closest('tr').find('.essay-score-input');
+                var inputVal = parseFloat($input.val());
+                var sc = (!isNaN(inputVal) && inputVal > 0) ? inputVal : (parseFloat($(this).attr('data-score')) || 1.0);
+                essayTotalScore += sc;
+                essayScoreMap[qId] = sc;
+            }
+        });
+        essayTotalScore = Math.round(essayTotalScore * 100) / 100;
+        if (essayTotalScore > 10.0 + 0.001) {
+            Toastify({
+                text: "⚠ Tổng điểm phần Tự luận (" + essayTotalScore.toFixed(1) + " đ) vượt quá 10 điểm! Vui lòng giảm điểm các câu tự luận hoặc bỏ bớt câu tự luận.",
+                duration: 7000,
+                close: true,
+                gravity: "top",
+                position: "right",
+                stopOnFocus: true,
+                style: { background: "linear-gradient(to right, #c0392b, #e74c3c)" },
+            }).showToast();
+            return;
+        }
+
         for (let i = 0; i < data.length; i++) {
             exam.append('questions[]', data[i].value);
         }
+        exam.append('essayScoreJson', JSON.stringify(essayScoreMap));
         var id = $("#id").val();
         var idName = $('#idName').val();
         var free = $('#free').val();
@@ -795,13 +1529,16 @@
         exam.append("idName", idName);
         exam.append("free", free);
         exam.append("time", time);
+        exam.append("maxAttempts", $('#maxAttempts').val() || 1);
         if (createDate) exam.append("createDate", createDate);
         if (lastModify) exam.append("lastModify", lastModify);
         exam.append("nameExam", nameExam);
-        exam.append("classes", classes);
-        exam.append("subject", subjectId);
-        exam.append("lesson", lessonId);
-        exam.append("users", users);
+        if (classes) exam.append("classes", classes);
+        if (subjectId) exam.append("subject", subjectId);
+        if (lessonId) exam.append("lesson", lessonId);
+        var lessonPlanLessonId = $("#lessonPlanLessonId").val();
+        if (lessonPlanLessonId) exam.append("lessonPlanLessonId", lessonPlanLessonId);
+        if (users) exam.append("users", users);
         exam.append("view", view);
         exam.append("turn", turn);
 
@@ -845,7 +1582,9 @@
     function validate() {
         var valid = true;
         valid = valid && checkEmpty($("#nameExam"));
-        valid = valid && checkEmpty($("input[name=lesson]:checked"));
+        if ($("input[name=lesson]").length > 0) {
+            valid = valid && checkEmpty($("input[name=lesson]:checked"));
+        }
         // valid = valid && checkEmpty($("input[name=questions]:checked"));
 
         $("#saveBtn").attr("disabled", true);
@@ -1248,6 +1987,9 @@
         for (let i = 0; i < data.length; i++) {
             data[i].checked = false;
         }
+        table.$('tr').removeClass('table-selected-row');
+        $('#checkAllQuestions').prop('checked', false);
+        updateFilterStats();
     }
 
     function handleTargetTypeChange() {
@@ -1310,6 +2052,8 @@
     }
 
     $(document).ready(function() {
+        updateFilterStats();
+        updateEditScoreStats();
         handleTargetTypeChange();
         updateGradeMonth();
         var tt = $("input[name=targetTypeRadio]:checked").val();
@@ -1322,7 +2066,52 @@
             $("#targetGradeSelect").prop("disabled", true);
             $("#targetClassSelect").prop("disabled", true);
         }
+
+        function renderExamMath() {
+            if (typeof renderMathInElement === 'function') {
+                renderMathInElement(document.body, {
+                    delimiters: [
+                        {left: '$$', right: '$$', display: true},
+                        {left: '$', right: '$', display: false},
+                        {left: '\\(', right: '\\)', display: false},
+                        {left: '\\[', right: '\\]', display: true}
+                    ],
+                    throwOnError: false
+                });
+            }
+        }
+        renderExamMath();
+        setInterval(renderExamMath, 2000);
+
+        if ($('#maxAttempts').length) {
+            const currentVal = parseInt($('#maxAttempts').val());
+            if (currentVal === 0) {
+                $('#unlimitedAttemptsCheck').prop('checked', true);
+                $('#attemptsInputBox').hide();
+                $('#unlimitedAttemptsNotice').show();
+            }
+        }
     });
+
+    function toggleUnlimitedAttempts() {
+        const isUnlimited = $('#unlimitedAttemptsCheck').is(':checked');
+        if (isUnlimited) {
+            $('#maxAttempts').val('0');
+            $('#attemptsInputBox').hide();
+            $('#unlimitedAttemptsNotice').show();
+        } else {
+            $('#maxAttempts').val('1');
+            $('#attemptsInputBox').show();
+            $('#unlimitedAttemptsNotice').hide();
+        }
+    }
+
+    function setQuickAttempt(val) {
+        $('#unlimitedAttemptsCheck').prop('checked', false);
+        $('#attemptsInputBox').show();
+        $('#unlimitedAttemptsNotice').hide();
+        $('#maxAttempts').val(val);
+    }
 </script>
 </body>
 </html>

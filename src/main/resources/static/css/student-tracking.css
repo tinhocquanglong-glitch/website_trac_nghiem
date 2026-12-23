@@ -1,4 +1,4 @@
-.tracking-page { max-width: 1500px; margin: 0 auto; padding: 20px 12px 48px; }
+.tracking-page { max-width: 100%; margin: 0 auto; padding: 16px 12px 48px; }
 .tracking-page-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
 .tracking-page-header h1 { margin: 0; color: #243746; font-size: 24px; font-weight: 600; }
 .tracking-header-actions, .tracking-row-actions { display: flex; align-items: center; justify-content: center; gap: 8px; }
@@ -26,20 +26,214 @@
 .tracking-search-empty { margin: 0; border: 1px solid #d9e2e8; background: #fff; }
 .tracking-form-row { display: flex; align-items: flex-end; gap: 10px; }
 .tracking-form-row .form-group { flex: 1; margin-bottom: 0; }
-.tracking-table-wrap { width: 100%; overflow-x: auto; border: 1px solid #cfd9df; background: #fff; }
-.tracking-table { min-width: 1380px; margin-bottom: 0; }
-.tracking-table thead th { position: sticky; top: 0; z-index: 1; vertical-align: middle; border-color: #a9c4cf; background: #d9f3f8; color: #20343f; text-align: center; white-space: nowrap; }
-.tracking-table td { vertical-align: middle; }
-.tracking-table .cell-order { width: 54px; text-align: center; }
-.tracking-table .cell-name { min-width: 230px; }
-.tracking-table .cell-score { width: 92px; }
-.tracking-table .cell-comment { min-width: 320px; }
-.tracking-table .cell-evaluation { min-width: 130px; }
-.tracking-table .cell-status { min-width: 150px; }
-.tracking-table .cell-days { min-width: 190px; }
-.tracking-table input, .tracking-table select, .tracking-table textarea { width: 100%; min-height: 38px; border: 1px solid #c8d3da; border-radius: 4px; background: #fff; padding: 7px 8px; }
-.tracking-table input:disabled { background: #eef2f4; color: #64727a; }
-.tracking-table textarea { min-height: 64px; resize: vertical; }
+.tracking-table-wrap { width: 100%; overflow-x: auto; border: 1px solid #cfd9df; background: #fff; border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+.tracking-table { width: 100%; margin-bottom: 0; }
+.tracking-table thead th { position: sticky; top: 0; z-index: 1; vertical-align: middle; border-color: #a9c4cf; background: #d9f3f8; color: #20343f; text-align: center; white-space: normal; padding: 6px 3px; font-size: 12px; line-height: 1.25; }
+.tracking-table td { vertical-align: middle; padding: 3px 2px; }
+
+/* Bảng Sổ theo dõi học sinh (tracking-sheet-table) được tối ưu compact để hiển thị trọn vẹn ở 100% zoom */
+.tracking-sheet-table {
+    table-layout: fixed;
+    width: 100%;
+    min-width: 880px;
+}
+.tracking-sheet-table thead th {
+    padding: 5px 2px;
+    font-size: 11.5px;
+    line-height: 1.25;
+}
+.tracking-sheet-table td {
+    padding: 3px 2px;
+}
+
+/* Cột STT */
+.tracking-table .cell-order,
+.tracking-sheet-table .cell-order {
+    width: 36px;
+    min-width: 32px;
+    max-width: 40px;
+    text-align: center;
+    font-size: 12px;
+    padding: 3px 1px !important;
+}
+
+/* Cột Họ và tên */
+.tracking-table .cell-name,
+.tracking-sheet-table .cell-name {
+    width: 165px;
+    min-width: 140px;
+    max-width: 180px;
+    padding: 3px 4px !important;
+}
+.tracking-sheet-table .cell-name input {
+    font-size: 12.5px;
+    font-weight: 500;
+}
+.tracking-sheet-table .cell-name strong {
+    font-size: 12.5px;
+    display: block;
+    word-break: break-word;
+    line-height: 1.25;
+}
+
+/* 5 Cột Điểm số (ĐGTX 1, ĐGTX 2, ĐGK, ĐCK, ĐTBM) */
+.tracking-table .cell-score,
+.tracking-sheet-table .cell-score {
+    width: 50px;
+    min-width: 46px;
+    max-width: 54px;
+    text-align: center;
+    padding: 2px 1px !important;
+}
+.tracking-table .cell-score input,
+.tracking-sheet-table .cell-score input {
+    text-align: center;
+    font-weight: 700;
+    font-size: 13px;
+    padding: 2px 0;
+    width: 100%;
+    letter-spacing: 0px;
+    color: #0f172a;
+    background-color: #fbfcfe;
+}
+.tracking-table .cell-score input:focus,
+.tracking-sheet-table .cell-score input:focus {
+    background-color: #fff;
+    border-color: #0284c7;
+    box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.2);
+    outline: none;
+}
+.tracking-sheet-table .cell-score span {
+    font-size: 13px;
+    font-weight: 700;
+}
+/* Ẩn spinner của input number để hiển thị điểm trọn vẹn, không bị che số */
+.tracking-table .cell-score input[type="number"]::-webkit-outer-spin-button,
+.tracking-table .cell-score input[type="number"]::-webkit-inner-spin-button,
+.tracking-sheet-table .cell-score input[type="number"]::-webkit-outer-spin-button,
+.tracking-sheet-table .cell-score input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+.tracking-table .cell-score input[type="number"],
+.tracking-sheet-table .cell-score input[type="number"] {
+    -moz-appearance: textfield;
+}
+
+/* Cột Nhận xét sự tiến bộ (chiếm toàn bộ khoảng rộng co giãn còn lại) */
+.tracking-table .cell-comment,
+.tracking-sheet-table .cell-comment {
+    min-width: 180px;
+    width: auto;
+    padding: 3px 4px !important;
+}
+.tracking-table .cell-comment textarea,
+.tracking-sheet-table .cell-comment textarea {
+    font-size: 12px;
+    line-height: 1.35;
+    color: #1e293b;
+    padding: 3px 5px;
+    min-height: 44px;
+    height: 44px;
+}
+.tracking-table .cell-comment span,
+.tracking-sheet-table .cell-comment span {
+    font-size: 12px;
+    line-height: 1.35;
+    display: block;
+    word-break: break-word;
+}
+
+/* Cột Đánh giá kết quả */
+.tracking-table .cell-evaluation,
+.tracking-sheet-table .cell-evaluation {
+    width: 80px;
+    min-width: 75px;
+    max-width: 85px;
+    text-align: center;
+    padding: 2px 1px !important;
+}
+.tracking-table .cell-evaluation select,
+.tracking-sheet-table .cell-evaluation select {
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 1px 1px;
+}
+.tracking-sheet-table .cell-evaluation .badge {
+    font-size: 11.5px;
+    padding: 3px 5px;
+}
+
+/* Cột Điểm danh */
+.tracking-table .cell-status,
+.tracking-sheet-table .cell-status {
+    width: 95px;
+    min-width: 90px;
+    max-width: 100px;
+    text-align: center;
+    padding: 2px 1px !important;
+}
+.tracking-table .cell-status select,
+.tracking-sheet-table .cell-status select {
+    font-size: 11px;
+    padding: 1px 1px;
+}
+.tracking-sheet-table .cell-status .badge {
+    font-size: 11px;
+    padding: 3px 5px;
+}
+
+/* Cột Số ngày */
+.tracking-table .cell-days,
+.tracking-sheet-table .cell-days {
+    width: 70px;
+    min-width: 65px;
+    max-width: 76px;
+    padding: 2px 1px !important;
+}
+.tracking-table .cell-days input,
+.tracking-sheet-table .cell-days input {
+    font-size: 11.5px;
+    text-align: center;
+    padding: 1px 2px;
+}
+.tracking-sheet-table .cell-days span {
+    font-size: 11.5px;
+    text-align: center;
+    display: block;
+}
+
+/* Nút xóa trong bảng */
+.tracking-sheet-table .cell-order .btn {
+    padding: 1px 5px;
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+.tracking-table input, .tracking-table select,
+.tracking-sheet-table input, .tracking-sheet-table select {
+    width: 100%;
+    min-height: 29px;
+    height: 29px;
+    border: 1px solid #c8d3da;
+    border-radius: 3px;
+    background: #fff;
+    padding: 2px 4px;
+}
+.tracking-table textarea,
+.tracking-sheet-table textarea {
+    width: 100%;
+    min-height: 44px;
+    border: 1px solid #c8d3da;
+    border-radius: 3px;
+    background: #fff;
+    resize: vertical;
+}
+.tracking-table input:disabled,
+.tracking-sheet-table input:disabled {
+    background: #eef2f4;
+    color: #64727a;
+}
 .semester-tabs { display: inline-flex; border: 1px solid #167c8c; border-radius: 6px; overflow: hidden; }
 .semester-tabs a { min-width: 104px; padding: 8px 14px; color: #116878; text-align: center; text-decoration: none; }
 .semester-tabs a.active { background: #167c8c; color: #fff; }
@@ -85,3 +279,90 @@
 .tracking-address-search .form-text {
     margin-bottom: 0;
 }
+
+
+/* Trợ lý AI Viết nhận xét highlight effect */
+.ai-filled-highlight {
+    background-color: #ecfdf5 !important;
+    border-color: #10b981 !important;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25) !important;
+    transition: all 0.4s ease;
+    animation: aiPulse 1.5s ease-in-out;
+}
+
+@keyframes aiPulse {
+    0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5); }
+    50% { transform: scale(1.01); box-shadow: 0 0 0 6px rgba(16, 185, 129, 0.2); }
+    100% { transform: scale(1); box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25); }
+}
+
+.ai-comment-btn-gradient {
+    background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+    color: #ffffff !important;
+    border: none !important;
+    border-radius: 8px;
+    font-weight: 700;
+    transition: all 0.25s ease;
+}
+
+.ai-comment-btn-gradient:hover {
+    background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+    box-shadow: 0 4px 14px rgba(217, 119, 6, 0.35);
+    transform: translateY(-1px);
+}
+
+
+@keyframes aiProgressSlide {
+    0% { transform: translateX(-100%); width: 30%; }
+    50% { width: 60%; }
+    100% { transform: translateX(350%); width: 30%; }
+}
+
+/* Tùy chỉnh Modal Trợ lý AI Viết nhận xét: Chữ to rõ, thoáng, trực quan */
+#aiCommentModal .modal-content {
+    box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25) !important;
+}
+
+#aiCommentModal .custom-control {
+    padding-left: 2.2rem;
+    min-height: 2rem;
+}
+
+#aiCommentModal .custom-control-label {
+    cursor: pointer;
+    user-select: none;
+}
+
+#aiCommentModal .custom-control-label::before,
+#aiCommentModal .custom-control-label::after {
+    top: 0.15rem;
+    left: -2.2rem;
+    width: 1.35rem;
+    height: 1.35rem;
+}
+
+#aiCommentModal .custom-radio .custom-control-label::before {
+    border-radius: 50%;
+    border: 2px solid #94a3b8;
+}
+
+#aiCommentModal .custom-radio .custom-control-input:checked ~ .custom-control-label::before {
+    background-color: #2563eb;
+    border-color: #2563eb;
+}
+
+#aiCommentModal .custom-checkbox .custom-control-label::before {
+    border-radius: 5px;
+    border: 2px solid #94a3b8;
+}
+
+#aiCommentModal .custom-checkbox .custom-control-input:checked ~ .custom-control-label::before {
+    background-color: #2563eb;
+    border-color: #2563eb;
+}
+
+#aiCommentModal .form-control:focus {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+}
+

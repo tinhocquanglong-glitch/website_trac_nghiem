@@ -3,110 +3,616 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Thống kê điểm</title>
+    <title>Bảng Điểm &amp; Kết Quả Học Tập</title>
     <link rel="stylesheet" th:href="@{https://cdn.jsdelivr.net/npm/bootstrap@5.2.0/dist/css/bootstrap.min.css}">
     <link rel="stylesheet" th:href="@{https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css}">
     <link rel="stylesheet" th:href="@{/css/navbar.css}">
     <link rel="stylesheet" th:href="@{/css/default-page.css}">
     <style>
-        :root { --stats-ink: #17324d; --stats-muted: #6f7f8f; --stats-line: #e4ebf1; --stats-teal: #0b8f8c; }
-        body.stats-page { background: #f5f7fa; color: var(--stats-ink); }
-        .stats-shell { max-width: 1180px; }
-        .stats-hero { background: #17324d; color: #fff; border-radius: 10px; padding: 30px 34px; margin-bottom: 24px; }
-        .stats-hero-content { display: flex; align-items: center; justify-content: space-between; gap: 32px; }
-        .stats-hero-copy { min-width: 0; }
-        .stats-hero h1 { font-size: 2rem; line-height: 1.15; margin: 0; font-weight: 700; }
-        .stats-hero .stats-eyebrow { color: #9ccbcf; font-size: .72rem; font-weight: 700; letter-spacing: .12em; margin: 0 0 12px; }
-        .stats-hero .stats-subtitle { color: #cbd8e4; margin: 10px 0 0; }
-        .stats-hero-icon { flex: 0 0 54px; width: 54px; height: 54px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid rgba(125, 212, 207, .42); border-radius: 8px; color: #7dd4cf; }
-        .stats-kpi { background: #fff; border: 1px solid var(--stats-line); border-radius: 8px; padding: 18px; height: 100%; }
-        .stats-kpi .icon { width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; background: #e8f6f5; color: var(--stats-teal); margin-bottom: 14px; }
-        .stats-kpi .label { color: var(--stats-muted); font-size: .82rem; text-transform: uppercase; letter-spacing: .04em; }
-        .stats-kpi .value { display: block; font-size: 1.65rem; font-weight: 700; margin-top: 3px; }
-        .stats-section { background: #fff; border: 1px solid var(--stats-line); border-radius: 8px; margin-top: 20px; overflow: hidden; }
-        .stats-section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px; border-bottom: 1px solid var(--stats-line); }
-        .stats-section-head h2 { font-size: 1.08rem; margin: 0; font-weight: 700; }
-        .stats-section-head p { color: var(--stats-muted); font-size: .86rem; margin: 4px 0 0; }
-        .stats-section-body { padding: 0 20px 18px; }
-        .stats-table { min-width: 620px; margin-bottom: 0; }
-        .stats-table thead th { color: var(--stats-muted); font-size: .76rem; text-transform: uppercase; letter-spacing: .04em; font-weight: 700; border-bottom-width: 1px; white-space: nowrap; }
-        .stats-table td { vertical-align: middle; border-color: #edf1f4; padding-top: 14px; padding-bottom: 14px; }
-        .result-name { font-weight: 600; color: var(--stats-ink); }
-        .result-meta { color: var(--stats-muted); font-size: .82rem; margin-top: 3px; }
-        .score-badge { display: inline-flex; min-width: 46px; justify-content: center; border-radius: 5px; padding: 5px 8px; background: #e8f6f5; color: #087b78; font-weight: 700; }
-        .practice-section .score-badge { background: #fff3df; color: #a46500; }
-        .empty-state { padding: 34px 16px 28px; text-align: center; color: var(--stats-muted); }
-        .empty-state i { color: #a9bac8; font-size: 1.7rem; margin-bottom: 10px; }
-        .empty-state strong { display: block; color: var(--stats-ink); margin-bottom: 4px; }
-        @media (max-width: 575.98px) {
-            .stats-hero { padding: 24px 20px; }
-            .stats-hero-content { align-items: flex-start; flex-direction: column; gap: 20px; }
-            .stats-hero h1 { font-size: 1.55rem; }
-            .stats-hero-icon { flex-basis: 46px; width: 46px; height: 46px; }
-            .stats-section-head { align-items: flex-start; flex-direction: column; }
-            .stats-section-body { padding-left: 12px; padding-right: 12px; }
+        :root {
+            --stats-ink: #17324d;
+            --stats-muted: #64748b;
+            --stats-line: #e2e8f0;
+            --stats-teal: #0b8f8c;
+            --stats-amber: #d97706;
+        }
+        body.stats-page {
+            background: #f4f7fb;
+            color: var(--stats-ink);
+        }
+        .stats-shell {
+            max-width: 1220px;
+        }
+        .stats-hero {
+            background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 65%, #0b8f8c 100%);
+            color: #fff;
+            border-radius: 14px;
+            padding: 26px 30px;
+            margin-bottom: 22px;
+            box-shadow: 0 10px 26px rgba(15, 23, 42, 0.14);
+        }
+        .stats-hero-content {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 24px;
+            flex-wrap: wrap;
+        }
+        .stats-hero .stats-eyebrow {
+            color: #93c5fd;
+            font-size: 0.74rem;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            margin: 0 0 6px;
+        }
+        .stats-hero h1 {
+            font-size: 1.75rem;
+            line-height: 1.2;
+            margin: 0;
+            font-weight: 800;
+        }
+        .stats-hero .stats-subtitle {
+            color: #e2e8f0;
+            margin: 8px 0 0;
+            font-size: 0.92rem;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+        .stats-hero-badge {
+            background: rgba(255, 255, 255, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            color: #fff;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 600;
+        }
+        .stats-kpi {
+            background: #fff;
+            border: 1px solid var(--stats-line);
+            border-radius: 12px;
+            padding: 16px 18px;
+            height: 100%;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+        }
+        .stats-kpi .icon {
+            width: 38px;
+            height: 38px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            background: #e6f7f6;
+            color: var(--stats-teal);
+            margin-bottom: 10px;
+        }
+        .stats-kpi .label {
+            color: var(--stats-muted);
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            display: block;
+        }
+        .stats-kpi .value {
+            display: block;
+            font-size: 1.6rem;
+            font-weight: 800;
+            margin-top: 2px;
+            color: var(--stats-ink);
+        }
+        .grade-nav-tabs {
+            display: flex;
+            gap: 10px;
+            margin: 22px 0 16px;
+            flex-wrap: wrap;
+        }
+        .grade-nav-tabs .nav-link {
+            border-radius: 10px;
+            padding: 10px 18px;
+            font-weight: 700;
+            font-size: 0.92rem;
+            color: #475569;
+            background: #fff;
+            border: 1px solid var(--stats-line);
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .grade-nav-tabs .nav-link.active {
+            background: #1e3a8a;
+            color: #fff;
+            border-color: #1e3a8a;
+            box-shadow: 0 4px 12px rgba(30, 58, 138, 0.2);
+        }
+        .grade-nav-tabs .nav-link.practice-tab.active {
+            background: #d97706;
+            border-color: #d97706;
+            box-shadow: 0 4px 12px rgba(217, 119, 6, 0.22);
+        }
+        .stats-section {
+            background: #fff;
+            border: 1px solid var(--stats-line);
+            border-radius: 12px;
+            margin-bottom: 20px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+        }
+        .stats-section-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--stats-line);
+            flex-wrap: wrap;
+            background: #f8fafc;
+        }
+        .stats-section-head h2 {
+            font-size: 1.05rem;
+            margin: 0;
+            font-weight: 800;
+            color: var(--stats-ink);
+        }
+        .stats-section-head p {
+            color: var(--stats-muted);
+            font-size: 0.84rem;
+            margin: 3px 0 0;
+        }
+        .period-pills {
+            display: inline-flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            align-items: center;
+        }
+        .period-pill {
+            padding: 5px 12px;
+            border-radius: 8px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            text-decoration: none;
+            color: #334155;
+            background: #fff;
+            border: 1px solid #cbd5e1;
+            transition: all 0.15s;
+        }
+        .period-pill:hover {
+            border-color: #0b8f8c;
+            color: #0b8f8c;
+        }
+        .period-pill.active {
+            background: #0b8f8c;
+            color: #fff;
+            border-color: #0b8f8c;
+        }
+        .grade-table {
+            margin-bottom: 0;
+            font-size: 0.88rem;
+        }
+        .grade-table thead th {
+            background: #f1f5f9;
+            color: #475569;
+            font-size: 0.76rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            font-weight: 700;
+            padding: 11px 10px;
+            border-bottom: 1px solid #cbd5e1;
+            vertical-align: middle;
+            white-space: nowrap;
+        }
+        .grade-table td {
+            padding: 12px 10px;
+            vertical-align: middle;
+            border-color: #edf2f7;
+        }
+        .score-pill {
+            display: inline-flex;
+            min-width: 44px;
+            justify-content: center;
+            align-items: center;
+            padding: 4px 8px;
+            border-radius: 7px;
+            font-weight: 700;
+            font-size: 0.85rem;
+        }
+        .score-high { background: #dcfce7; color: #166534; }
+        .score-good { background: #dbeafe; color: #1e40af; }
+        .score-mid  { background: #fef3c7; color: #92400e; }
+        .score-low  { background: #fee2e2; color: #991b1b; }
+        .score-avg  { border: 1.5px solid currentColor; font-size: 0.9rem; }
+        .score-empty { color: #94a3b8; font-weight: 600; }
+        .practice-badge {
+            background: #fff3df;
+            color: #b45309;
+            padding: 4px 10px;
+            border-radius: 7px;
+            font-weight: 800;
+        }
+        .homeroom-note-box {
+            background: #f0f9ff;
+            border: 1px solid #bae6fd;
+            border-left: 4px solid #0284c7;
+            border-radius: 10px;
+            padding: 14px 18px;
+            margin: 16px 20px;
+        }
+        .empty-state {
+            padding: 36px 16px;
+            text-align: center;
+            color: var(--stats-muted);
+        }
+        .empty-state i {
+            color: #94a3b8;
+            font-size: 1.9rem;
+            margin-bottom: 10px;
+        }
+        .empty-state strong {
+            display: block;
+            color: var(--stats-ink);
+            margin-bottom: 4px;
         }
     </style>
 </head>
 <body class="stats-page">
 <div th:insert="~{default-page :: navbar}"></div>
+
 <main class="container py-4 stats-shell">
+    <!-- HEADER -->
     <header class="stats-hero">
         <div class="stats-hero-content">
-            <div class="stats-hero-copy">
-                <p class="stats-eyebrow">HỒ SƠ HỌC TẬP</p>
-                <h1>Thống kê kết quả</h1>
-                <p class="stats-subtitle" th:text="${student != null ? student.fullName : 'Theo dõi tiến độ làm bài của bạn'}">Theo dõi tiến độ làm bài của bạn</p>
+            <div>
+                <p class="stats-eyebrow">HỒ SƠ HỌC TẬP CÁ NHÂN</p>
+                <h1><i class="fa-solid fa-graduation-cap me-2"></i>Bảng Điểm &amp; Kết Quả Học Tập</h1>
+                <div class="stats-subtitle">
+                    <span class="fw-bold" th:text="${student != null ? student.fullName : 'Học sinh'}">Học sinh</span>
+                    <span class="stats-hero-badge" th:if="${trackingClass != null}">
+                        <i class="fa-solid fa-users me-1"></i>
+                        <span th:text="|Lớp ${trackingClass.className}${trackingClass.grade != null ? ' (Khối ' + trackingClass.grade + ')' : ''}|">Lớp</span>
+                    </span>
+                    <span class="stats-hero-badge" th:if="${student != null and student.school != null}">
+                        <i class="fa-solid fa-school me-1"></i>
+                        <span th:text="${student.school.name}">Trường</span>
+                    </span>
+                </div>
             </div>
-            <span class="stats-hero-icon" aria-hidden="true"><i class="fa-solid fa-chart-line fa-lg"></i></span>
+            <div>
+                <a href="/default" class="btn btn-outline-light btn-sm rounded-pill px-3">
+                    <i class="fa-solid fa-arrow-left me-1"></i> Về trang chủ
+                </a>
+            </div>
         </div>
     </header>
 
+    <!-- 4 THẺ KPI TÓM TẮT -->
     <div class="row g-3">
-        <div class="col-6 col-lg-3"><div class="stats-kpi"><span class="icon"><i class="fa-solid fa-file-circle-check" aria-hidden="true"></i></span><span class="label">Bài thi thật</span><strong class="value" th:text="${realResults.size()}">0</strong></div></div>
-        <div class="col-6 col-lg-3"><div class="stats-kpi"><span class="icon"><i class="fa-solid fa-bullseye" aria-hidden="true"></i></span><span class="label">Điểm TB thi thật</span><strong class="value" th:text="${#numbers.formatDecimal(realAverage, 1, 1)}">0,0</strong></div></div>
-        <div class="col-6 col-lg-3"><div class="stats-kpi"><span class="icon" style="background:#fff3df;color:#a46500"><i class="fa-solid fa-flask" aria-hidden="true"></i></span><span class="label">Bài thi thử</span><strong class="value" th:text="${practiceResults.size()}">0</strong></div></div>
-        <div class="col-6 col-lg-3"><div class="stats-kpi"><span class="icon" style="background:#fff3df;color:#a46500"><i class="fa-solid fa-chart-simple" aria-hidden="true"></i></span><span class="label">Điểm TB thi thử</span><strong class="value" th:text="${#numbers.formatDecimal(practiceAverage, 1, 1)}">0,0</strong></div></div>
+        <div class="col-6 col-lg-3">
+            <div class="stats-kpi">
+                <span class="icon"><i class="fa-solid fa-award"></i></span>
+                <span class="label" th:text="|ĐTB các môn (T${month})|">ĐTB các môn</span>
+                <strong class="value" th:text="${scoredSubjectsCount > 0 ? #numbers.formatDecimal(overallSubjectAverage, 1, 2) : '—'}">—</strong>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="stats-kpi">
+                <span class="icon" style="background:#eff6ff;color:#1d4ed8;"><i class="fa-solid fa-book-open"></i></span>
+                <span class="label" th:text="|Môn đã có điểm (T${month})|">Môn đã có điểm</span>
+                <strong class="value" th:text="|${scoredSubjectsCount}/${subjectGrades.size()}|">0/0</strong>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="stats-kpi">
+                <span class="icon" style="background:#ecfdf5;color:#059669;"><i class="fa-solid fa-file-circle-check"></i></span>
+                <span class="label">Bài thi chính thức</span>
+                <strong class="value" th:text="${realResults.size()}">0</strong>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="stats-kpi">
+                <span class="icon" style="background:#fff3df;color:#b45309;"><i class="fa-solid fa-flask"></i></span>
+                <span class="label">Bài thi thử &amp; TB</span>
+                <strong class="value">
+                    <span th:text="${practiceResults.size()}">0</span>
+                    <small class="text-muted fw-semibold" style="font-size:0.85rem;"
+                           th:if="${!practiceResults.isEmpty()}"
+                           th:text="|(${#numbers.formatDecimal(practiceAverage, 1, 1)}đ)|"></small>
+                </strong>
+            </div>
+        </div>
     </div>
 
-    <section class="stats-section">
-        <div class="stats-section-head">
-            <div><h2><i class="fa-solid fa-clipboard-check me-2" style="color:var(--stats-teal)" aria-hidden="true"></i>Thi thật</h2><p>Kết quả được dùng để theo dõi và đánh giá học tập.</p></div>
-            <span class="badge rounded-pill text-bg-light" th:text="${realResults.size() + ' bài'}">0 bài</span>
-        </div>
-        <div class="stats-section-body">
-            <div class="table-responsive" th:if="${realResults != null and !realResults.isEmpty()}">
-                <table class="table stats-table">
-                    <thead><tr><th>Bài thi</th><th>Điểm</th><th>Tháng ghi điểm</th><th>Nộp bài</th></tr></thead>
-                    <tbody>
-                    <tr th:each="result : ${realResults}">
-                        <td><div class="result-name" th:text="${result.exam.nameExam}">Bài thi</div><div class="result-meta"><span th:if="${result.exam.lessonPlanLesson != null}" th:text="${result.exam.lessonPlanLesson.chapter.lessonPlan.subject.name + ' · Khối ' + result.exam.lessonPlanLesson.chapter.lessonPlan.grade.grade}"></span><span th:if="${result.exam.lessonPlanLesson == null and result.exam.lesson != null}" th:text="${result.exam.lesson.chapter.subjectClasses.subject.name}"></span></div></td>
-                        <td><span class="score-badge" th:text="${#numbers.formatDecimal(result.mark, 1, 1)}">0,0</span></td>
-                        <td th:text="${result.scoreMonth != null ? 'Tháng ' + result.scoreMonth : 'Chưa chọn'}">Chưa chọn</td>
-                        <td class="text-muted small" th:text="${result.endTime != null ? result.endTime : '-'}">-</td>
-                    </tr>
-                    </tbody>
-                </table>
-            </div>
-            <div class="empty-state" role="status" th:if="${realResults == null or realResults.isEmpty()}"><i class="fa-regular fa-folder-open d-block" aria-hidden="true"></i><strong>Chưa có kết quả thi thật</strong><span>Khi bạn hoàn thành bài kiểm tra được giao, kết quả sẽ xuất hiện tại đây.</span></div>
-        </div>
-    </section>
+    <!-- THANH CHUYỂN TAB -->
+    <ul class="nav grade-nav-tabs" id="gradeTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" th:classappend="${activeTab != 'practice'} ? 'active'"
+                    id="official-tab" data-bs-toggle="tab" data-bs-target="#official-pane"
+                    type="button" role="tab">
+                <i class="fa-solid fa-table-list"></i>
+                <span>Bảng Điểm Chính Thức (ĐGTX, ĐGK, ĐCK)</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link practice-tab" th:classappend="${activeTab == 'practice'} ? 'active'"
+                    id="practice-tab" data-bs-toggle="tab" data-bs-target="#practice-pane"
+                    type="button" role="tab">
+                <i class="fa-solid fa-flask"></i>
+                <span>Điểm Bài Thi Thử</span>
+                <span class="badge rounded-pill bg-light text-dark ms-1" th:text="${practiceResults.size()}">0</span>
+            </button>
+        </li>
+    </ul>
 
-    <section class="stats-section practice-section">
-        <div class="stats-section-head">
-            <div><h2><i class="fa-solid fa-flask me-2" style="color:#b87812" aria-hidden="true"></i>Thi thử</h2><p>Luyện tập tự do, không ghi vào sổ điểm.</p></div>
-            <span class="badge rounded-pill text-bg-light" th:text="${practiceResults.size() + ' bài'}">0 bài</span>
+    <div class="tab-content" id="gradeTabsContent">
+        <!-- TAB 1: BẢNG ĐIỂM CHÍNH THỨC -->
+        <div class="tab-pane fade" th:classappend="${activeTab != 'practice'} ? 'show active'" id="official-pane" role="tabpanel">
+            <section class="stats-section">
+                <div class="stats-section-head">
+                    <div>
+                        <h2>
+                            <i class="fa-solid fa-clipboard-list me-2 text-primary"></i>
+                            Bảng điểm chi tiết các môn học
+                        </h2>
+                        <p>Tổng hợp điểm ĐGTX 1, ĐGTX 2, Giữa kỳ (ĐGK), Cuối kỳ (ĐCK), Trung bình môn (ĐTBM) và nhận xét của giáo viên.</p>
+                    </div>
+                    <!-- BỘ LỌC HỌC KỲ & THÁNG -->
+                    <div class="d-flex flex-wrap gap-2 align-items-center">
+                        <div class="period-pills">
+                            <a class="period-pill" th:classappend="${semester == 1} ? 'active'"
+                               th:href="@{/student/statistics(semester=1)}">Học kỳ 1</a>
+                            <a class="period-pill" th:classappend="${semester == 2} ? 'active'"
+                               th:href="@{/student/statistics(semester=2)}">Học kỳ 2</a>
+                        </div>
+                        <span class="text-muted d-none d-sm-inline">|</span>
+                        <div class="period-pills">
+                            <a th:each="m : ${months}" class="period-pill"
+                               th:classappend="${m == month} ? 'active'"
+                               th:href="@{/student/statistics(semester=${semester},month=${m})}"
+                               th:text="|Tháng ${m}|">Tháng</a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- BẢNG ĐIỂM THEO MÔN -->
+                <div class="table-responsive" th:if="${subjectGrades != null and !subjectGrades.isEmpty()}">
+                    <table class="table grade-table table-hover">
+                        <thead>
+                        <tr>
+                            <th class="text-center" style="width: 50px;">STT</th>
+                            <th style="min-width: 170px;">Môn học &amp; Giáo viên</th>
+                            <th class="text-center">ĐGTX 1</th>
+                            <th class="text-center">ĐGTX 2</th>
+                            <th class="text-center">ĐGK</th>
+                            <th class="text-center">ĐCK</th>
+                            <th class="text-center">ĐTBM</th>
+                            <th class="text-center">Đánh giá KQ</th>
+                            <th style="min-width: 220px;">Nhận xét của giáo viên</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="row, stat : ${subjectGrades}">
+                            <td class="text-center text-muted fw-bold" th:text="${stat.count}">1</td>
+                            <td>
+                                <div class="fw-bold text-dark" th:text="${row.subjectName}">Môn học</div>
+                                <small class="text-muted" th:if="${row.teacherName != null}">
+                                    <i class="fa-solid fa-chalkboard-user me-1"></i><span th:text="${row.teacherName}">GVBM</span>
+                                </small>
+                            </td>
+                            <td class="text-center">
+                                <span th:if="${row.regularScore1 != null}" class="score-pill"
+                                      th:classappend="${row.regularScore1 >= 8 ? 'score-high' : (row.regularScore1 >= 6.5 ? 'score-good' : (row.regularScore1 >= 5 ? 'score-mid' : 'score-low'))}"
+                                      th:text="${#numbers.formatDecimal(row.regularScore1, 1, 2)}">8.00</span>
+                                <span th:if="${row.regularScore1 == null}" class="score-empty">—</span>
+                            </td>
+                            <td class="text-center">
+                                <span th:if="${row.regularScore2 != null}" class="score-pill"
+                                      th:classappend="${row.regularScore2 >= 8 ? 'score-high' : (row.regularScore2 >= 6.5 ? 'score-good' : (row.regularScore2 >= 5 ? 'score-mid' : 'score-low'))}"
+                                      th:text="${#numbers.formatDecimal(row.regularScore2, 1, 2)}">8.00</span>
+                                <span th:if="${row.regularScore2 == null}" class="score-empty">—</span>
+                            </td>
+                            <td class="text-center">
+                                <span th:if="${row.midtermScore != null}" class="score-pill"
+                                      th:classappend="${row.midtermScore >= 8 ? 'score-high' : (row.midtermScore >= 6.5 ? 'score-good' : (row.midtermScore >= 5 ? 'score-mid' : 'score-low'))}"
+                                      th:text="${#numbers.formatDecimal(row.midtermScore, 1, 2)}">8.00</span>
+                                <span th:if="${row.midtermScore == null}" class="score-empty">—</span>
+                            </td>
+                            <td class="text-center">
+                                <span th:if="${row.finalScore != null}" class="score-pill"
+                                      th:classappend="${row.finalScore >= 8 ? 'score-high' : (row.finalScore >= 6.5 ? 'score-good' : (row.finalScore >= 5 ? 'score-mid' : 'score-low'))}"
+                                      th:text="${#numbers.formatDecimal(row.finalScore, 1, 2)}">8.00</span>
+                                <span th:if="${row.finalScore == null}" class="score-empty">—</span>
+                            </td>
+                            <td class="text-center">
+                                <span th:if="${row.averageScore != null}" class="score-pill score-avg"
+                                      th:classappend="${row.averageScore >= 8 ? 'score-high' : (row.averageScore >= 6.5 ? 'score-good' : (row.averageScore >= 5 ? 'score-mid' : 'score-low'))}"
+                                      th:text="${#numbers.formatDecimal(row.averageScore, 1, 2)}">8.00</span>
+                                <span th:if="${row.averageScore == null}" class="score-empty">—</span>
+                            </td>
+                            <td class="text-center">
+                                <span th:if="${row.resultEvaluation != null}" class="badge"
+                                      th:classappend="${row.resultEvaluation == 'Tốt' ? 'bg-success' : (row.resultEvaluation == 'Khá' ? 'bg-primary' : (row.resultEvaluation == 'Đạt' ? 'bg-info text-dark' : 'bg-danger'))}"
+                                      th:text="${row.resultEvaluation}">Tốt</span>
+                                <span th:if="${row.resultEvaluation == null}" class="score-empty">—</span>
+                            </td>
+                            <td>
+                                <span class="text-dark small" th:if="${row.progressComment != null}" th:text="${row.progressComment}">Nhận xét</span>
+                                <span class="score-empty small" th:if="${row.progressComment == null}">Chưa có nhận xét</span>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="empty-state" th:if="${subjectGrades == null or subjectGrades.isEmpty()}">
+                    <i class="fa-regular fa-folder-open d-block"></i>
+                    <strong>Chưa có dữ liệu bảng điểm cho tháng này</strong>
+                    <span>Lớp học của bạn chưa có môn học phân công hoặc chưa ghi nhận điểm trong Tháng <span th:text="${month}">12</span>.</span>
+                </div>
+
+                <!-- NHẬN XÉT GVCN (NẾU CÓ) -->
+                <div class="homeroom-note-box" th:if="${homeroomRecord != null and (homeroomRecord.progressComment != null or homeroomRecord.resultEvaluation != null)}">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-1">
+                        <strong class="text-primary">
+                            <i class="fa-solid fa-user-tie me-1"></i>
+                            Nhận xét của Giáo viên chủ nhiệm (Tháng <span th:text="${month}">12</span>)
+                        </strong>
+                        <span class="badge bg-primary" th:if="${homeroomRecord.resultEvaluation != null}"
+                              th:text="|Xếp loại: ${homeroomRecord.resultEvaluation}|">Xếp loại</span>
+                    </div>
+                    <p class="mb-0 text-dark small" th:text="${homeroomRecord.progressComment != null ? homeroomRecord.progressComment : '—'}"></p>
+                </div>
+            </section>
+
+            <!-- LỊCH SỬ BÀI KIỂM TRA CHÍNH THỨC ĐÃ NỘP -->
+            <section class="stats-section">
+                <div class="stats-section-head">
+                    <div>
+                        <h2><i class="fa-solid fa-clock-rotate-left me-2 text-success"></i>Lịch sử các bài kiểm tra chính thức đã nộp</h2>
+                        <p>Danh sách từng bài kiểm tra trắc nghiệm &amp; tự luận đã làm và cột điểm tương ứng.</p>
+                    </div>
+                    <span class="badge rounded-pill bg-light text-dark border" th:text="${realResults.size() + ' lượt nộp'}">0 lượt</span>
+                </div>
+                <div class="table-responsive" th:if="${realResults != null and !realResults.isEmpty()}">
+                    <table class="table grade-table table-hover">
+                        <thead>
+                        <tr>
+                            <th>Bài kiểm tra</th>
+                            <th>Môn học</th>
+                            <th class="text-center">Cột điểm</th>
+                            <th class="text-center">Trạng thái</th>
+                            <th class="text-center">Điểm số</th>
+                            <th class="text-end">Thời gian nộp</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="result : ${realResults}">
+                            <td>
+                                <div class="fw-bold text-dark" th:text="${result.exam.nameExam}">Bài thi</div>
+                                <small class="text-muted" th:if="${result.exam.idName != null}" th:text="|Mã đề: ${result.exam.idName}|"></small>
+                            </td>
+                            <td>
+                                <span class="badge bg-info text-dark"
+                                      th:if="${result.exam.resolvedSubjectName != null}"
+                                      th:text="${result.exam.resolvedSubjectName}">Môn học</span>
+                                <span class="text-muted small" th:if="${result.exam.resolvedSubjectName == null}">—</span>
+                            </td>
+                            <td class="text-center">
+                                <span class="badge bg-warning text-dark"
+                                      th:if="${result.exam.scoreTypeLabel != ''}"
+                                      th:text="${result.scoreMonth != null ? result.exam.scoreTypeLabel + ' (T' + result.scoreMonth + ')' : result.exam.scoreTypeLabel}">ĐGTX 1</span>
+                                <span class="text-muted small" th:if="${result.exam.scoreTypeLabel == ''}">—</span>
+                            </td>
+                            <td class="text-center">
+                                <span class="badge bg-warning text-dark" th:if="${result.isPendingEssay()}">Chờ chấm tự luận</span>
+                                <span class="badge bg-success" th:unless="${result.isPendingEssay()}">Đã chấm</span>
+                            </td>
+                            <td class="text-center">
+                                <span class="score-pill"
+                                      th:classappend="${result.mark >= 8 ? 'score-high' : (result.mark >= 6.5 ? 'score-good' : (result.mark >= 5 ? 'score-mid' : 'score-low'))}"
+                                      th:text="${#numbers.formatDecimal(result.mark, 1, 2)}">0.00</span>
+                            </td>
+                            <td class="text-end text-muted small"
+                                th:text="${result.endTime != null ? #dates.format(result.endTime, 'dd/MM/yyyy HH:mm') : '-'}">-</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="empty-state" th:if="${realResults == null or realResults.isEmpty()}">
+                    <i class="fa-regular fa-clipboard d-block"></i>
+                    <strong>Chưa có bài kiểm tra chính thức nào</strong>
+                    <span>Khi bạn hoàn thành bài kiểm tra giáo viên giao, kết quả chi tiết sẽ hiển thị tại đây.</span>
+                </div>
+            </section>
         </div>
-        <div class="stats-section-body">
-            <div class="table-responsive" th:if="${practiceResults != null and !practiceResults.isEmpty()}">
-                <table class="table stats-table">
-                    <thead><tr><th>Bài thi</th><th>Điểm</th><th>Nộp bài</th></tr></thead>
-                    <tbody><tr th:each="result : ${practiceResults}"><td><div class="result-name" th:text="${result.exam.nameExam}">Bài thi</div><div class="result-meta">Luyện tập</div></td><td><span class="score-badge" th:text="${#numbers.formatDecimal(result.mark, 1, 1)}">0,0</span></td><td class="text-muted small" th:text="${result.endTime != null ? result.endTime : '-'}">-</td></tr></tbody>
-                </table>
-            </div>
-            <div class="empty-state" role="status" th:if="${practiceResults == null or practiceResults.isEmpty()}"><i class="fa-solid fa-flask d-block" aria-hidden="true"></i><strong>Chưa có lượt thi thử</strong><span>Chọn một bài thi thử trong phần học tập để bắt đầu luyện tập.</span></div>
+
+        <!-- TAB 2: ĐIỂM THI THỬ & LUYỆN ĐỀ -->
+        <div class="tab-pane fade" th:classappend="${activeTab == 'practice'} ? 'show active'" id="practice-pane" role="tabpanel">
+            <section class="stats-section">
+                <div class="stats-section-head">
+                    <div>
+                        <h2><i class="fa-solid fa-flask me-2 text-warning"></i>Điểm các bài Thi Thử &amp; Luyện Đề</h2>
+                        <p>Kết quả luyện tập tự do — hiển thị tách biệt và không ảnh hưởng tới điểm chính thức trên lớp.</p>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2 align-items-center">
+                        <select id="practiceSubjectFilter" class="form-select form-select-sm" style="width: auto; min-width: 160px;" onchange="filterPracticeTable()">
+                            <option value="">-- Tất cả môn học --</option>
+                            <option th:each="subj : ${practiceSubjects}" th:value="${subj}" th:text="${subj}">Môn</option>
+                        </select>
+                        <input id="practiceSearchInput" type="search" class="form-control form-control-sm"
+                               style="width: 210px;" placeholder="Tìm tên bài thi thử..." oninput="filterPracticeTable()">
+                    </div>
+                </div>
+
+                <div class="table-responsive" th:if="${practiceResults != null and !practiceResults.isEmpty()}">
+                    <table class="table grade-table table-hover" id="practiceTable">
+                        <thead>
+                        <tr>
+                            <th class="text-center" style="width: 55px;">STT</th>
+                            <th>Tên bài thi thử</th>
+                            <th>Môn học</th>
+                            <th class="text-center">Điểm số</th>
+                            <th class="text-end">Thời điểm nộp</th>
+                            <th class="text-center" style="width: 110px;">Thao tác</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="result, stat : ${practiceResults}"
+                            th:attr="data-subject=${result.exam.resolvedSubjectName != null ? result.exam.resolvedSubjectName : ''},data-name=${result.exam.nameExam != null ? result.exam.nameExam : ''}">
+                            <td class="text-center text-muted fw-bold" th:text="${stat.count}">1</td>
+                            <td>
+                                <div class="fw-bold text-dark" th:text="${result.exam.nameExam}">Bài thi thử</div>
+                                <small class="text-muted" th:if="${result.exam.idName != null}" th:text="|Mã đề: ${result.exam.idName}|"></small>
+                            </td>
+                            <td>
+                                <span class="badge bg-warning text-dark"
+                                      th:if="${result.exam.resolvedSubjectName != null}"
+                                      th:text="${result.exam.resolvedSubjectName}">Môn học</span>
+                                <span class="text-muted small" th:if="${result.exam.resolvedSubjectName == null}">Luyện tập</span>
+                            </td>
+                            <td class="text-center">
+                                <span class="practice-badge" th:text="${#numbers.formatDecimal(result.mark, 1, 2)} + ' đ'">0.00 đ</span>
+                            </td>
+                            <td class="text-end text-muted small"
+                                th:text="${result.endTime != null ? #dates.format(result.endTime, 'dd/MM/yyyy HH:mm') : '-'}">-</td>
+                            <td class="text-center">
+                                <a th:href="@{/quiz1/{id}(id=${result.exam.id})}" class="btn btn-sm btn-outline-warning text-dark fw-semibold rounded-pill px-3">
+                                    <i class="fa-solid fa-rotate-right me-1"></i>Làm lại
+                                </a>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="empty-state" th:if="${practiceResults == null or practiceResults.isEmpty()}">
+                    <i class="fa-solid fa-flask d-block"></i>
+                    <strong>Chưa có lượt thi thử nào</strong>
+                    <span>Hãy vào mục <a href="/practice" class="text-decoration-none fw-bold">Thi thử &amp; Luyện đề</a> để rèn luyện kiến thức!</span>
+                </div>
+            </section>
         </div>
-    </section>
+    </div>
 </main>
+
+<div th:replace="~{default-page :: footer}"></div>
+
+<script th:src="@{https://cdn.jsdelivr.net/npm/bootstrap@5.2.0/dist/js/bootstrap.bundle.min.js}"></script>
+<script>
+    function filterPracticeTable() {
+        var subjectVal = (document.getElementById('practiceSubjectFilter')?.value || '').toLowerCase();
+        var queryVal = (document.getElementById('practiceSearchInput')?.value || '').toLowerCase().trim();
+        var rows = document.querySelectorAll('#practiceTable tbody tr');
+        rows.forEach(function (row) {
+            var subj = (row.getAttribute('data-subject') || '').toLowerCase();
+            var name = (row.getAttribute('data-name') || '').toLowerCase();
+            var matchSubject = !subjectVal || subj === subjectVal;
+            var matchQuery = !queryVal || name.indexOf(queryVal) !== -1;
+            row.style.display = (matchSubject && matchQuery) ? '' : 'none';
+        });
+    }
+</script>
 </body>
 </html>

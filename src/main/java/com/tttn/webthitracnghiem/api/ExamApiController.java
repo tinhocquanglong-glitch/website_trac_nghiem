@@ -68,6 +68,12 @@ public class ExamApiController {
     @Autowired(required = false)
     private com.tttn.webthitracnghiem.service.StudentTrackingService studentTrackingService;
 
+    @Autowired(required = false)
+    private com.tttn.webthitracnghiem.service.ExamCodeGeneratorService examCodeGeneratorService;
+
+    @Autowired(required = false)
+    private com.tttn.webthitracnghiem.repository.SubjectRepository subjectRepository;
+
     /**
      * Older edit forms submit empty optional fields. Convert those values to
      * null before Spring tries to bind them to typed properties such as dates.
@@ -106,6 +112,20 @@ public class ExamApiController {
         return ResponseEntity.ok(Map.of("exists", exists));
     }
 
+    @GetMapping("/generate-code")
+    public ResponseEntity<?> generateExamCode(
+            @RequestParam(value = "subjectId", required = false) Integer subjectId,
+            @RequestParam(value = "gradeId", required = false) Integer gradeId) {
+        if (examCodeGeneratorService == null) {
+            return ResponseEntity.status(org.springframework.http.HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("success", false, "message", "Service tạo mã chưa sẵn sàng"));
+        }
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        String username = auth != null ? auth.getName() : "anonymous";
+        String code = examCodeGeneratorService.generateUniqueExamCode(subjectId, gradeId, username);
+        return ResponseEntity.ok(Map.of("success", true, "code", code));
+    }
+
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<?> save(@ModelAttribute Exam exam,
                                   @RequestParam(required = false) Integer school,
@@ -119,7 +139,8 @@ public class ExamApiController {
                                   @RequestParam(required = false) Integer gradeMonth,
                                   @RequestParam(required = false) Integer lessonPlanLessonId,
                                   @RequestParam(required = false, defaultValue = "false") boolean practice,
-                                  @RequestParam(value = "lessonIds", required = false) List<Integer> lessonIds) {
+                                  @RequestParam(value = "lessonIds", required = false) List<Integer> lessonIds,
+                                  @RequestParam(required = false) Integer subjectId) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         boolean isAdmin = auth != null && auth.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_ADMIN"));
         boolean isSchoolAdmin = auth != null && auth.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_SCHOOL_ADMIN"));
@@ -178,6 +199,8 @@ public class ExamApiController {
                 if (exam.getSchool() == null) exam.setSchool(existingExam.getSchool());
                 if (exam.getTargetClass() == null) exam.setTargetClass(existingExam.getTargetClass());
                 if (exam.getQuestions() == null) exam.setQuestions(existingExam.getQuestions());
+                if (exam.getEssayScoreJson() == null) exam.setEssayScoreJson(existingExam.getEssayScoreJson());
+                if (exam.getMaxAttempts() == null) exam.setMaxAttempts(existingExam.getMaxAttempts());
                 if (exam.getGradeMonth() == null) exam.setGradeMonth(existingExam.getGradeMonth());
                 if (exam.getCreateDate() == null) exam.setCreateDate(existingExam.getCreateDate());
                 if (exam.getLastModify() == null) exam.setLastModify(existingExam.getLastModify());
@@ -310,6 +333,9 @@ public class ExamApiController {
             exam.setLessonPlanLesson(customLesson);
             exam.setLesson(null);
         }
+        if (exam.getSubject() == null && subjectId != null && subjectId > 0 && subjectRepository != null) {
+            subjectRepository.findById(subjectId).ifPresent(exam::setSubject);
+        }
         try {
             if (startTimeStr != null && !startTimeStr.trim().isEmpty()) {
                 exam.setStartTime(java.sql.Timestamp.valueOf(startTimeStr.replace("T", " ") + (startTimeStr.length() == 16 ? ":00" : "")));
@@ -319,7 +345,30 @@ public class ExamApiController {
             }
         } catch (Exception ignored) {}
 
-        examService.save(exam);
+        // FIX #1 (Backend): Validate tổng điểm tự luận không được vượt quá 10 điểm
+        if (exam.getQuestions() != null) {
+            double totalEssayMax = exam.getTotalEssayMaxScore();
+            totalEssayMax = Math.round(totalEssayMax * 100.0) / 100.0;
+            if (totalEssayMax > 10.0 + 0.001) {
+                return ResponseEntity.badRequest().body(
+                    "Tổng điểm phần Tự luận (" + String.format("%.1f", totalEssayMax) +
+                    " đ) vượt quá 10 điểm! Vui lòng giảm điểm hoặc bỏ bớt câu tự luận.");
+            }
+        }
+
+        if (exam.getMaxAttempts() == null) {
+            exam.setMaxAttempts(1);
+        }
+
+        try {
+            examService.save(exam);
+        } catch (org.springframework.dao.DataIntegrityViolationException ex) {
+            return ResponseEntity.status(org.springframework.http.HttpStatus.CONFLICT)
+                    .body("Mã đề thi [" + exam.getIdName() + "] đã tồn tại trong hệ thống. Vui lòng chọn mã khác hoặc bấm Tạo mã tự động!");
+        }
+        if (examCodeGeneratorService != null && exam.getIdName() != null) {
+            examCodeGeneratorService.releaseReservation(exam.getIdName());
+        }
         createNotifications(exam);
 
         // Tự động đồng bộ điểm số vào sổ theo dõi nếu cột điểm hoặc tháng ghi điểm bị thay đổi
@@ -340,7 +389,15 @@ public class ExamApiController {
                                   String endTimeStr, String scoreType, Integer lessonPlanLessonId,
                                   boolean practice) {
         return save(exam, school, isPublic, targetType, targetGrade, targetClassId, startTimeStr,
-                endTimeStr, scoreType, null, lessonPlanLessonId, practice, null);
+                endTimeStr, scoreType, null, lessonPlanLessonId, practice, null, null);
+    }
+
+    public ResponseEntity<?> save(Exam exam, Integer school, Boolean isPublic, String targetType,
+                                  Integer targetGrade, Integer targetClassId, String startTimeStr,
+                                  String endTimeStr, String scoreType, Integer gradeMonth,
+                                  Integer lessonPlanLessonId, boolean practice, List<Integer> lessonIds) {
+        return save(exam, school, isPublic, targetType, targetGrade, targetClassId, startTimeStr,
+                endTimeStr, scoreType, gradeMonth, lessonPlanLessonId, practice, lessonIds, null);
     }
 
     @PostMapping(value = "/excel", consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -435,7 +492,13 @@ public class ExamApiController {
                 return ResponseEntity.status(403).body("Bạn không có quyền dùng bài học trong giáo án này.");
             }
         }
-        Exam saved = examService.save(examRequest);
+        Exam saved;
+        try {
+            saved = examService.save(examRequest);
+        } catch (org.springframework.dao.DataIntegrityViolationException ex) {
+            return ResponseEntity.status(org.springframework.http.HttpStatus.CONFLICT)
+                    .body("Mã đề thi [" + examRequest.getIdName() + "] đã tồn tại trong hệ thống. Vui lòng chọn mã khác hoặc bấm Tạo mã tự động!");
+        }
         if (scope != null) {
             examScopeService.applyScope(saved, scope);
         } else if (customLesson != null) {
@@ -512,7 +575,15 @@ public class ExamApiController {
             saved.setSchool(null);
         }
 
-        examService.save(saved);
+        try {
+            examService.save(saved);
+        } catch (org.springframework.dao.DataIntegrityViolationException ex) {
+            return ResponseEntity.status(org.springframework.http.HttpStatus.CONFLICT)
+                    .body("Mã đề thi [" + saved.getIdName() + "] đã tồn tại trong hệ thống. Vui lòng chọn mã khác hoặc bấm Tạo mã tự động!");
+        }
+        if (examCodeGeneratorService != null && saved.getIdName() != null) {
+            examCodeGeneratorService.releaseReservation(saved.getIdName());
+        }
         createNotifications(saved);
         return ResponseEntity.ok(Map.of("id", saved.getId()));
     }
@@ -530,12 +601,31 @@ public class ExamApiController {
             recipients.addAll(userRepository.findStudentsBySchool(exam.getSchool().getId()));
         }
         String teacherName = exam.getUsers() == null ? "Giáo viên" : exam.getUsers().getFullName();
+        String subjectName = exam.getResolvedSubjectName();
+        String scoreLabel = exam.getScoreTypeLabel();
+        StringBuilder msg = new StringBuilder();
+        msg.append(teacherName).append(" vừa tạo bài kiểm tra ");
+        if (subjectName != null && !subjectName.trim().isEmpty()) {
+            msg.append("môn ").append(subjectName.trim()).append(": ");
+        }
+        msg.append(exam.getNameExam());
+        if (!scoreLabel.isEmpty()) {
+            msg.append(" (").append(scoreLabel);
+            if (exam.getGradeMonth() != null) {
+                msg.append(" - Tháng ").append(exam.getGradeMonth());
+            }
+            msg.append(")");
+        } else {
+            msg.append(" có ghi điểm");
+        }
+        msg.append(".");
+        String fullMessage = msg.toString();
         for (User recipient : recipients) {
             if (recipient == null || notificationRepository.existsByRecipientIdAndExamId(recipient.getId(), exam.getId())) continue;
             com.tttn.webthitracnghiem.model.Notification notification = new com.tttn.webthitracnghiem.model.Notification();
             notification.setRecipient(recipient);
             notification.setExam(exam);
-            notification.setMessage(teacherName + " vừa tạo bài kiểm tra " + exam.getNameExam() + " có ghi điểm.");
+            notification.setMessage(fullMessage);
             notificationRepository.save(notification);
         }
     }

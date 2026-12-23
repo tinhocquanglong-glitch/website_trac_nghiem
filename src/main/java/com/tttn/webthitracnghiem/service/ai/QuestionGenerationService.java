@@ -38,6 +38,9 @@ public class QuestionGenerationService {
     private final LessonPlanLessonRepository planLessonRepository;
     private final QuestionRepository questionRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.tttn.webthitracnghiem.service.LessonPlanDocumentService documentService;
+
     public QuestionGenerationService(ObjectProvider<QuestionGenerator> generators,
                                      LessonPlanLessonRepository planLessonRepository,
                                      QuestionRepository questionRepository) {
@@ -74,6 +77,31 @@ public class QuestionGenerationService {
                 wanted, easy, medium, hard);
     }
 
+    /**
+     * Sinh câu hỏi tự luận từ nội dung file KHBD được tải lên kèm theo Barem chấm điểm checklist (Rubrics).
+     */
+    public List<GeneratedEssayQuestion> generateEssayQuestionsFromUploadedFile(
+            String subjectName, Integer grade, String fileContent, int count) {
+        QuestionGenerator generator = generator();
+        if (generator == null) {
+            throw new IllegalStateException("Chức năng sinh câu hỏi bằng AI chưa được cấu hình (thiếu GEMINI_API_KEY).");
+        }
+        if (fileContent == null || fileContent.isBlank()) {
+            throw new IllegalArgumentException("Nội dung tài liệu trống.");
+        }
+        int wanted = Math.max(1, Math.min(count, 20));
+        int easy = Math.max(1, Math.round(wanted * 0.4f));
+        int hard = Math.max(1, Math.round(wanted * 0.2f));
+        int medium = Math.max(0, wanted - easy - hard);
+
+        return generator.generateEssayQuestions(
+                subjectName != null ? subjectName : "",
+                grade != null ? grade : 0,
+                "Tài liệu bài học / KHBD",
+                fileContent,
+                wanted, easy, medium, hard);
+    }
+
     private QuestionGenerator generator() {
         return generators.orderedStream().filter(QuestionGenerator::isAvailable).findFirst().orElse(null);
     }
@@ -89,6 +117,12 @@ public class QuestionGenerationService {
     /** Generates and stores draft questions; returns how many were stored. */
     @Transactional
     public int generateDrafts(int planLessonId, int count, User user) {
+        return generateDrafts(planLessonId, count, Question.TYPE_MULTIPLE_CHOICE, user);
+    }
+
+    /** Generates and stores draft questions (MULTIPLE_CHOICE or ESSAY); returns how many were stored. */
+    @Transactional
+    public int generateDrafts(int planLessonId, int count, String questionType, User user) {
         QuestionGenerator generator = generator();
         if (generator == null) {
             throw new IllegalStateException("Chức năng sinh câu hỏi bằng AI chưa được cấu hình.");
@@ -102,12 +136,33 @@ public class QuestionGenerationService {
         Lesson curriculumLesson = planLesson.getCurriculumLesson();
         String text = planLesson.getContentText() != null ? planLesson.getContentText()
                 : LessonPlanContentSanitizer.toPlainText(planLesson.getContent());
+        if (planLesson.getAttachmentData() != null && planLesson.getAttachmentData().length > 0) {
+            com.tttn.webthitracnghiem.service.LessonPlanDocumentService docSvc = this.documentService != null
+                    ? this.documentService
+                    : new com.tttn.webthitracnghiem.service.LessonPlanDocumentService();
+            String attachmentText = docSvc.extractPlainText(
+                    planLesson.getAttachmentData(), planLesson.getAttachmentOriginalName());
+            if (attachmentText != null && !attachmentText.isBlank()) {
+                if (text == null || text.isBlank()) {
+                    text = attachmentText;
+                } else if (attachmentText.length() > text.length()) {
+                    text = text + "\n\n" + attachmentText;
+                }
+            }
+        }
+        if ((text == null || text.isBlank()) && planLesson.getObjectives() != null && !planLesson.getObjectives().isBlank()) {
+            text = planLesson.getObjectives().trim();
+        }
+        if (text != null && text.length() > 25000) {
+            text = text.substring(0, 25000);
+        }
         if (text == null || text.isBlank()) {
             throw new IllegalStateException("Bài \"" + planLesson.getName() + "\" chưa có nội dung để sinh câu hỏi.");
         }
         int wanted = Math.max(1, Math.min(count, MAX_QUESTIONS_PER_RUN));
         int easy = Math.round(wanted * 0.4f);
         int hard = Math.round(wanted * 0.2f);
+        int medium = Math.max(0, wanted - easy - hard);
 
         String subjectName = "";
         Integer grade = null;
@@ -139,15 +194,6 @@ public class QuestionGenerationService {
         String lessonTitle = (curriculumLesson != null && curriculumLesson.getNameLesson() != null && !curriculumLesson.getNameLesson().isBlank())
                 ? curriculumLesson.getNameLesson() : planLesson.getName();
 
-        QuestionGenerationRequest request = new QuestionGenerationRequest(
-                subjectName != null ? subjectName : "",
-                grade != null ? grade : 0,
-                lessonTitle != null ? lessonTitle : "",
-                planLesson.getObjectives(),
-                text.length() > QuestionGenerationRequest.MAX_CONTENT_LENGTH
-                        ? text.substring(0, QuestionGenerationRequest.MAX_CONTENT_LENGTH) : text,
-                wanted, easy, wanted - easy - hard, hard);
-
         Set<String> seenTitles = new HashSet<>();
         if (curriculumLesson != null) {
             for (Question existing : questionRepository.findByLesson_IdIn(List.of(curriculumLesson.getId()))) {
@@ -157,7 +203,58 @@ public class QuestionGenerationService {
         for (Question existing : questionRepository.findByLessonPlanLesson_Id(planLesson.getId())) {
             seenTitles.add(titleKey(existing.getTitle()));
         }
+
         int stored = 0;
+        boolean essayMode = Question.TYPE_ESSAY.equalsIgnoreCase(questionType);
+        String trimmedContent = text.length() > QuestionGenerationRequest.MAX_CONTENT_LENGTH
+                ? text.substring(0, QuestionGenerationRequest.MAX_CONTENT_LENGTH) : text;
+
+        if (essayMode) {
+            List<GeneratedEssayQuestion> essayList = generator.generateEssayQuestions(
+                    subjectName != null ? subjectName : "",
+                    grade != null ? grade : 0,
+                    lessonTitle != null ? lessonTitle : "",
+                    trimmedContent,
+                    wanted, easy, medium, hard);
+            com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+            for (GeneratedEssayQuestion generated : essayList) {
+                if (stored >= wanted) break;
+                if (generated == null || !notBlank(generated.title())) continue;
+                if (!seenTitles.add(titleKey(generated.title()))) continue;
+
+                Question question = new Question();
+                int lvl = generated.level() >= 1 && generated.level() <= 3 ? generated.level() : 1;
+                question.setTitle(generated.title().trim());
+                question.setQuestionType(Question.TYPE_ESSAY);
+                question.setLevel(lvl);
+                question.setMaxScore(generated.maxScore() > 0 ? generated.maxScore() : (lvl == 3 ? 2.0 : (lvl == 2 ? 1.5 : 1.0)));
+                question.setOptionA(generated.sampleAnswer() != null ? generated.sampleAnswer().trim() : "");
+                question.setOptionB("");
+                question.setOptionC("");
+                question.setOptionD("");
+                question.setAns(1);
+                if (generated.rubrics() != null && !generated.rubrics().isEmpty()) {
+                    try {
+                        question.setRubricJson(mapper.writeValueAsString(generated.rubrics()));
+                    } catch (Exception ignored) {
+                    }
+                }
+                applyLessonMetadata(question, curriculumLesson, planLesson, plan, user);
+                questionRepository.save(question);
+                stored++;
+            }
+            logger.info("Stored {} AI draft ESSAY questions for plan lesson '{}'", stored, planLesson.getName());
+            return stored;
+        }
+
+        QuestionGenerationRequest request = new QuestionGenerationRequest(
+                subjectName != null ? subjectName : "",
+                grade != null ? grade : 0,
+                lessonTitle != null ? lessonTitle : "",
+                planLesson.getObjectives(),
+                trimmedContent,
+                wanted, easy, medium, hard);
+
         List<GeneratedQuestion> generatedList = generator.generate(request);
         logger.info("AI returned {} questions for plan lesson '{}'", generatedList.size(), planLesson.getName());
         for (GeneratedQuestion generated : generatedList) {
@@ -174,40 +271,46 @@ public class QuestionGenerationService {
             }
             Question question = new Question();
             question.setTitle(generated.title().trim());
+            question.setQuestionType(Question.TYPE_MULTIPLE_CHOICE);
             question.setOptionA(generated.optionA().trim());
             question.setOptionB(generated.optionB().trim());
             question.setOptionC(generated.optionC().trim());
             question.setOptionD(generated.optionD().trim());
             question.setAns(generated.answer());
             question.setLevel(generated.level() >= 1 && generated.level() <= 3 ? generated.level() : 1);
-            question.setLesson(curriculumLesson);
-            question.setLessonPlanLesson(planLesson);
-            question.setSource(Question.SOURCE_AI);
-            question.setReviewStatus(Question.REVIEW_PENDING);
-            question.setSourcePlanLessonId(planLesson.getId());
-            question.setAuthor(user);
-            School school = null;
-            if (curriculumLesson != null && curriculumLesson.getChapter() != null) {
-                school = curriculumLesson.getChapter().getSchool();
-            }
-            if (school == null && user != null) {
-                school = user.getSchool();
-            }
-            question.setSchool(school);
-
-            if (curriculumLesson != null && curriculumLesson.getChapter() != null && curriculumLesson.getChapter().getSubjectClasses() != null) {
-                question.setSubject(curriculumLesson.getChapter().getSubjectClasses().getSubject());
-                question.setClasses(curriculumLesson.getChapter().getSubjectClasses().getClasses());
-            } else if (plan != null) {
-                question.setSubject(plan.getSubject());
-                question.setClasses(plan.getGrade());
-            }
-            question.setIsPublic(false);
+            applyLessonMetadata(question, curriculumLesson, planLesson, plan, user);
             questionRepository.save(question);
             stored++;
         }
         logger.info("Stored {} AI draft questions for plan lesson '{}'", stored, planLesson.getName());
         return stored;
+    }
+
+    private void applyLessonMetadata(Question question, Lesson curriculumLesson,
+                                     LessonPlanLesson planLesson, LessonPlan plan, User user) {
+        question.setLesson(curriculumLesson);
+        question.setLessonPlanLesson(planLesson);
+        question.setSource(Question.SOURCE_AI);
+        question.setReviewStatus(Question.REVIEW_PENDING);
+        question.setSourcePlanLessonId(planLesson.getId());
+        question.setAuthor(user);
+        School school = null;
+        if (curriculumLesson != null && curriculumLesson.getChapter() != null) {
+            school = curriculumLesson.getChapter().getSchool();
+        }
+        if (school == null && user != null) {
+            school = user.getSchool();
+        }
+        question.setSchool(school);
+
+        if (curriculumLesson != null && curriculumLesson.getChapter() != null && curriculumLesson.getChapter().getSubjectClasses() != null) {
+            question.setSubject(curriculumLesson.getChapter().getSubjectClasses().getSubject());
+            question.setClasses(curriculumLesson.getChapter().getSubjectClasses().getClasses());
+        } else if (plan != null) {
+            question.setSubject(plan.getSubject());
+            question.setClasses(plan.getGrade());
+        }
+        question.setIsPublic(false);
     }
 
     private static boolean isValid(GeneratedQuestion question) {

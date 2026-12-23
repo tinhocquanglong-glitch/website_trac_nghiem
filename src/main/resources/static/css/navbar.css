@@ -279,3 +279,47 @@ header .mobile-toggler {
     font-size: 18px;
     width: 24px;
 }
+
+@media (max-width: 767.98px) {
+    header.modern-header .container-fluid {
+        padding-left: 0.75rem;
+        padding-right: 0.75rem;
+    }
+
+    header.modern-header .navb-logo {
+        gap: 8px;
+        min-width: 0;
+    }
+
+    header.modern-header .navb-brand-text .title-sub {
+        display: none;
+    }
+
+    header.modern-header .navb-brand-text .title-1,
+    header.modern-header .navb-brand-text .title-2 {
+        font-size: 0.76rem;
+    }
+
+    header.modern-header a[href="/school-admin/users"],
+    header.modern-header a[href="/user/list"],
+    header.modern-header a[href="/exam/list"] {
+        display: none !important;
+    }
+
+    header.modern-header #dropdownMenuUser {
+        padding: 5px 10px !important;
+        gap: 6px !important;
+    }
+
+    header.modern-header #dropdownMenuUser .role-badge-nav {
+        display: none;
+    }
+
+    header.modern-header #dropdownMenuUser span[style*="max-width"] {
+        max-width: 90px !important;
+    }
+
+    header.modern-header .mobile-toggler {
+        margin-left: 4px !important;
+    }
+}

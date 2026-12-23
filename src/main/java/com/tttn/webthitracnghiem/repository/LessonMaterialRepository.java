@@ -33,4 +33,8 @@ public interface LessonMaterialRepository extends JpaRepository<LessonMaterial, 
 
     @Query("SELECT COUNT(lm) FROM LessonMaterial lm WHERE lm.lesson.id = :lessonId AND lm.teacher.id = :teacherId AND (lm.status IS NULL OR lm.status != 0)")
     long countByLessonIdAndTeacherIdActive(@Param("lessonId") int lessonId, @Param("teacherId") String teacherId);
+
+    @org.springframework.data.jpa.repository.Modifying
+    @Query("DELETE FROM LessonMaterial lm WHERE lm.lesson.id = :lessonId")
+    void deleteByLessonId(@Param("lessonId") int lessonId);
 }

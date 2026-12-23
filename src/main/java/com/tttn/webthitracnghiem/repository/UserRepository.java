@@ -48,6 +48,10 @@ public interface UserRepository extends JpaRepository<User, String> {
     void clearTrackingClass(@Param("userId") String userId);
 
     @Modifying
+    @Query(value = "UPDATE user SET class_id = :classId WHERE id = :userId", nativeQuery = true)
+    void assignStudentToClass(@Param("userId") String userId, @Param("classId") Integer classId);
+
+    @Modifying
     @Query(value = "UPDATE user SET class_id = NULL WHERE class_id = :classId", nativeQuery = true)
     void clearClassForStudentsByClassId(@Param("classId") Integer classId);
 
@@ -62,6 +66,10 @@ public interface UserRepository extends JpaRepository<User, String> {
     @Modifying
     @Query("delete from Notification n where n.recipient.id = :userId")
     void deleteStudentNotifications(@Param("userId") String userId);
+
+    @Modifying
+    @Query("delete from SharedDocumentNotification n where n.recipientId = :userId")
+    void deleteSharedDocumentNotifications(@Param("userId") String userId);
 
     @Query(nativeQuery = true,
             value = "SELECT u.* FROM user u JOIN user_role ur ON u.id = ur.username " +
@@ -112,13 +120,19 @@ public interface UserRepository extends JpaRepository<User, String> {
 
     Optional<User> findByEmail(String email);
 
+    @Query("SELECT u FROM User u WHERE u.email = :email AND (u.status IS NULL OR u.status = 1)")
+    Optional<User> findActiveByEmail(@Param("email") String email);
+
+    @Query("SELECT u FROM User u WHERE u.email = :email AND u.id != :excludeUserId AND (u.status IS NULL OR u.status = 1)")
+    Optional<User> findActiveByEmailExcludingUser(@Param("email") String email, @Param("excludeUserId") String excludeUserId);
+
     @Query("SELECT COUNT(u) FROM User u WHERE u.school.id = :schoolId AND (u.status IS NULL OR u.status = 1)")
     long countBySchoolId(@Param("schoolId") Integer schoolId);
 
-    @Query("SELECT u FROM User u WHERE u.status IS NULL OR u.status = 1")
+    @Query("SELECT u FROM User u WHERE (u.status IS NULL OR u.status = 1) AND (u.school IS NULL OR u.school.deleted = false)")
     Page<User> findAllActive(Pageable pageable);
 
-    @Query(value = "SELECT u.* FROM user u WHERE (u.status IS NULL OR u.status = 1) AND (" +
+    @Query(value = "SELECT u.* FROM user u LEFT JOIN school s ON u.school_id = s.id WHERE (u.status IS NULL OR u.status = 1) AND (s.id IS NULL OR s.deleted = 0) AND (" +
             "CONVERT(u.id USING utf8mb4) COLLATE utf8mb4_unicode_ci LIKE " +
             "CONCAT('%', CONVERT(:name USING utf8mb4), '%') COLLATE utf8mb4_unicode_ci OR " +
             "CONVERT(u.address USING utf8mb4) COLLATE utf8mb4_unicode_ci LIKE " +
@@ -129,7 +143,7 @@ public interface UserRepository extends JpaRepository<User, String> {
             "CONCAT('%', CONVERT(:name USING utf8mb4), '%') COLLATE utf8mb4_unicode_ci OR " +
             "CONVERT(u.phone_number USING utf8mb4) COLLATE utf8mb4_unicode_ci LIKE " +
             "CONCAT('%', CONVERT(:name USING utf8mb4), '%') COLLATE utf8mb4_unicode_ci)",
-            countQuery = "SELECT COUNT(*) FROM user u WHERE (u.status IS NULL OR u.status = 1) AND (" +
+            countQuery = "SELECT COUNT(*) FROM user u LEFT JOIN school s ON u.school_id = s.id WHERE (u.status IS NULL OR u.status = 1) AND (s.id IS NULL OR s.deleted = 0) AND (" +
                     "CONVERT(u.id USING utf8mb4) COLLATE utf8mb4_unicode_ci LIKE " +
                     "CONCAT('%', CONVERT(:name USING utf8mb4), '%') COLLATE utf8mb4_unicode_ci OR " +
                     "CONVERT(u.address USING utf8mb4) COLLATE utf8mb4_unicode_ci LIKE " +
@@ -209,7 +223,9 @@ public interface UserRepository extends JpaRepository<User, String> {
         value = "SELECT u.* FROM user u " +
                 "JOIN user_role ur ON u.id = ur.username " +
                 "JOIN role r ON ur.role_id = r.id " +
+                "LEFT JOIN school s ON u.school_id = s.id " +
                 "WHERE r.role_name = 'ROLE_TEACHER' AND (u.status IS NULL OR u.status = 1) " +
+                "AND (s.id IS NULL OR s.deleted = 0) " +
                 "ORDER BY u.full_name ASC")
     List<User> findAllTeachers();
 
@@ -218,7 +234,9 @@ public interface UserRepository extends JpaRepository<User, String> {
         value = "SELECT u.* FROM user u " +
                 "JOIN user_role ur ON u.id = ur.username " +
                 "JOIN role r ON ur.role_id = r.id " +
+                "LEFT JOIN school s ON u.school_id = s.id " +
                 "WHERE r.role_name = 'ROLE_SCHOOL_ADMIN' AND (u.status IS NULL OR u.status = 1) " +
+                "AND (s.id IS NULL OR s.deleted = 0) " +
                 "ORDER BY u.school_id ASC, u.full_name ASC")
     List<User> findAllSchoolAdmins();
 

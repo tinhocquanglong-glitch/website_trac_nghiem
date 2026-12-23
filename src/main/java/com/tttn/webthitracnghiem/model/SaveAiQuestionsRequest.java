@@ -104,5 +104,42 @@ public class SaveAiQuestionsRequest {
         public void setLevel(int level) {
             this.level = level;
         }
+
+        private String questionType;
+        private Double maxScore;
+        private String sampleAnswer;
+        private List<QuestionRubricItem> rubrics;
+
+        public String getQuestionType() {
+            return questionType;
+        }
+
+        public void setQuestionType(String questionType) {
+            this.questionType = questionType;
+        }
+
+        public Double getMaxScore() {
+            return maxScore;
+        }
+
+        public void setMaxScore(Double maxScore) {
+            this.maxScore = maxScore;
+        }
+
+        public String getSampleAnswer() {
+            return sampleAnswer;
+        }
+
+        public void setSampleAnswer(String sampleAnswer) {
+            this.sampleAnswer = sampleAnswer;
+        }
+
+        public List<QuestionRubricItem> getRubrics() {
+            return rubrics;
+        }
+
+        public void setRubrics(List<QuestionRubricItem> rubrics) {
+            this.rubrics = rubrics;
+        }
     }
 }

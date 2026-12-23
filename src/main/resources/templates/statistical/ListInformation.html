@@ -13,8 +13,8 @@
                 background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
                 color: #ffffff;
                 text-align: center;
-                padding: 12px 16px;
-                border-radius: 12px 12px 0 0;
+                padding: 12px 14px;
+                border-radius: 14px 14px 0 0;
                 font-weight: 800;
                 font-size: 0.95rem;
                 letter-spacing: 0.5px;
@@ -22,20 +22,45 @@
                 align-items: center;
                 justify-content: center;
                 gap: 8px;
-                box-shadow: 0 4px 12px rgba(217, 119, 6, 0.25);
+                box-shadow: 0 4px 12px rgba(217, 119, 6, 0.2);
+            }
+            .rank-filter-bar {
+                background: #fffbeb;
+                padding: 10px 12px;
+                border-bottom: 1px solid #fef3c7;
+                display: flex;
+                flex-direction: column;
+                gap: 6px;
+            }
+            .rank-select-sm {
+                font-size: 0.78rem;
+                padding: 5px 8px;
+                border-radius: 8px;
+                border: 1px solid #fcd34d;
+                background-color: #ffffff;
+                color: #78350f;
+                font-weight: 600;
+                outline: none;
+                transition: all 0.2s;
+                width: 100%;
+                cursor: pointer;
+            }
+            .rank-select-sm:focus {
+                border-color: #d97706;
+                box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.2);
             }
             .rank-item {
                 display: flex;
                 align-items: center;
-                gap: 12px;
-                padding: 10px 12px;
+                gap: 8px;
+                padding: 8px 10px;
                 border-bottom: 1px solid #f1f5f9;
                 transition: all 0.2s;
                 background: #ffffff;
             }
             .rank-item:hover {
-                background: #f8fafc;
-                transform: translateX(3px);
+                background: #fffdf5;
+                transform: translateX(2px);
             }
             .rank-badge-pos {
                 width: 28px;
@@ -44,30 +69,98 @@
                 display: flex;
                 align-items: center;
                 justify-content: center;
-                font-size: 0.8rem;
+                font-size: 0.82rem;
                 font-weight: 800;
                 flex-shrink: 0;
             }
-            .rank-1 { background: #fef3c7; color: #b45309; border: 2px solid #f59e0b; box-shadow: 0 2px 6px rgba(245, 158, 11, 0.3); }
+            .rank-1 { background: #fef3c7; color: #b45309; border: 2px solid #f59e0b; box-shadow: 0 2px 6px rgba(245, 158, 11, 0.35); }
             .rank-2 { background: #f1f5f9; color: #475569; border: 2px solid #94a3b8; }
             .rank-3 { background: #ffedd5; color: #c2410c; border: 2px solid #f97316; }
             .rank-other { background: #f8fafc; color: #64748b; border: 1px solid #cbd5e1; }
             .rank-avatar {
-                width: 44px;
-                height: 44px;
+                width: 36px;
+                height: 36px;
                 border-radius: 50%;
                 object-fit: cover;
-                border: 2px solid #e2e8f0;
+                border: 2px solid #fde68a;
                 flex-shrink: 0;
             }
             .rank-score-pill {
-                font-size: 0.76rem;
+                font-size: 0.74rem;
                 font-weight: 700;
                 background: linear-gradient(135deg, #10b981, #059669);
                 color: #fff;
-                padding: 2px 8px;
-                border-radius: 12px;
+                padding: 2px 7px;
+                border-radius: 10px;
                 display: inline-block;
+                white-space: nowrap;
+                flex-shrink: 0;
+            }
+            .rank-tag-class {
+                font-size: 0.68rem;
+                background: #e0f2fe;
+                color: #0369a1;
+                font-weight: 700;
+                padding: 1px 6px;
+                border-radius: 6px;
+                display: inline-block;
+            }
+            .rank-tag-subject {
+                font-size: 0.68rem;
+                background: #fef3c7;
+                color: #92400e;
+                font-weight: 700;
+                padding: 1px 6px;
+                border-radius: 6px;
+                display: inline-block;
+            }
+            .rank-tag-practice {
+                font-size: 0.68rem;
+                background: #f3e8ff;
+                color: #7e22ce;
+                border: 1px solid #d8b4fe;
+                font-weight: 700;
+                padding: 1px 6px;
+                border-radius: 6px;
+                display: inline-block;
+            }
+            .rank-tag-scoretype {
+                font-size: 0.68rem;
+                background: #dcfce7;
+                color: #15803d;
+                border: 1px solid #86efac;
+                font-weight: 700;
+                padding: 1px 6px;
+                border-radius: 6px;
+                display: inline-block;
+            }
+            .rank-footer-btn {
+                display: block;
+                text-align: center;
+                padding: 9px 12px;
+                background: #f8fafc;
+                color: #d97706;
+                font-size: 0.78rem;
+                font-weight: 700;
+                text-decoration: none;
+                border-top: 1px solid #f1f5f9;
+                border-radius: 0 0 14px 14px;
+                transition: all 0.2s;
+            }
+            .rank-footer-btn:hover {
+                background: #fef3c7;
+                color: #b45309;
+                text-decoration: none;
+            }
+            .rank-loading-overlay {
+                position: absolute;
+                inset: 0;
+                background: rgba(255, 255, 255, 0.85);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                z-index: 10;
+                border-radius: 0 0 14px 14px;
             }
         </style>
 
@@ -75,15 +168,64 @@
             <i class="fas fa-trophy" style="color: #fef08a;"></i>
             <span>BẢNG VÀNG TOP 10</span>
         </div>
-        <div class="p-1 bg-white" style="border-radius: 0 0 12px 12px; border: 1px solid #e2e8f0; border-top: none;">
-            <div th:if="${sList == null or sList.isEmpty()}" class="text-center py-4 text-muted small">
-                <i class="fas fa-award fa-2x mb-2 text-warning d-block"></i>
-                Chưa có kết quả xếp hạng.
+
+        <!-- BỘ LỌC KHỐI, MÔN HỌC VÀ BÀI THI -->
+        <div class="rank-filter-bar">
+            <div class="d-flex gap-2">
+                <!-- Dropdown Khối -->
+                <div class="flex-grow-1" style="min-width: 0;">
+                    <select id="rankGradeSelect" class="form-select form-select-sm rank-select-sm" onchange="onGradeOrSubjectChange()">
+                        <option value="">-- Tất cả khối --</option>
+                        <option value="1">Khối 1</option>
+                        <option value="2">Khối 2</option>
+                        <option value="3">Khối 3</option>
+                        <option value="4">Khối 4</option>
+                        <option value="5">Khối 5</option>
+                        <option value="6">Khối 6</option>
+                        <option value="7">Khối 7</option>
+                        <option value="8">Khối 8</option>
+                        <option value="9">Khối 9</option>
+                        <option value="10">Khối 10</option>
+                        <option value="11">Khối 11</option>
+                        <option value="12">Khối 12</option>
+                    </select>
+                </div>
+                <!-- Dropdown Môn học -->
+                <div class="flex-grow-1" style="min-width: 0;">
+                    <select id="rankSubjectSelect" class="form-select form-select-sm rank-select-sm" onchange="onGradeOrSubjectChange()">
+                        <option value="">-- Tất cả môn --</option>
+                        <!-- Danh sách môn học được nạp động từ API -->
+                    </select>
+                </div>
             </div>
-            <div th:if="${sList != null and !sList.isEmpty()}"
-                 id="rankScrollContainer"
+            <!-- Dropdown Bài thi -->
+            <div>
+                <select id="rankExamSelect" class="form-select form-select-sm rank-select-sm" onchange="onRankFilterChange()">
+                    <option value="">-- Tất cả bài thi --</option>
+                    <!-- Danh sách bài thi được nạp động từ API -->
+                </select>
+            </div>
+        </div>
+
+        <div class="bg-white position-relative" style="border: 1px solid #e2e8f0; border-top: none;">
+            <!-- Loading overlay khi AJAX lọc -->
+            <div id="rankLoadingOverlay" class="rank-loading-overlay d-none">
+                <div class="spinner-border spinner-border-sm text-warning" role="status">
+                    <span class="sr-only">Đang tải...</span>
+                </div>
+            </div>
+
+            <!-- Empty message -->
+            <div id="rankEmptyMsg" class="text-center py-4 text-muted small d-none">
+                <i class="fas fa-award fa-2x mb-2 text-warning d-block opacity-75"></i>
+                <span>Chưa có kết quả xếp hạng cho bộ lọc này.</span>
+            </div>
+
+            <!-- Scroll Container -->
+            <div id="rankScrollContainer"
                  style="height: 480px; max-height: 480px; overflow-y: hidden; position: relative;">
                 <div id="rankScrollTrack">
+                    <!-- SSR Initial Render hoặc JS Update -->
                     <div th:each="result, stat : ${sList}" class="rank-item">
                         <!-- Vị trí xếp hạng -->
                         <div th:class="'rank-badge-pos ' + (${stat.count == 1} ? 'rank-1' : (${stat.count == 2} ? 'rank-2' : (${stat.count == 3} ? 'rank-3' : 'rank-other')))">
@@ -95,21 +237,36 @@
 
                         <!-- Avatar -->
                         <img th:src="@{${result.users != null and result.users.img != null ? result.users.img : '/img/avatar/default.jpg'}}"
-                             alt="Avatar" class="rank-avatar">
+                             alt="Avatar" class="rank-avatar"
+                             onerror="this.src='/img/avatar/default.jpg'">
 
                         <!-- Chi tiết -->
                         <div class="flex-grow-1" style="min-width: 0;">
-                            <div class="d-flex align-items-center justify-content-between mb-1">
-                                <strong class="text-truncate text-dark" style="font-size: 0.88rem; max-width: 110px;"
+                            <div class="d-flex align-items-start justify-content-between gap-1 mb-1">
+                                <strong class="text-dark" style="font-size: 0.84rem; line-height: 1.25; word-break: break-word;"
                                         th:text="${result.users != null ? result.users.fullName : 'Học sinh'}">Họ tên</strong>
                                 <span class="rank-score-pill" th:text="${new java.text.DecimalFormat('0.#').format(result.mark)} + ' đ'">10 đ</span>
                             </div>
 
-                            <div class="text-muted text-truncate" style="font-size: 0.75rem;" th:if="${result.exam != null}">
-                                <i class="fas fa-file-alt mr-1 text-primary"></i>
-                                <span th:text="${result.exam.idName != null ? result.exam.idName : 'Bài kiểm tra'}">Đề thi</span>
+                            <div class="d-flex align-items-center gap-1 mb-1 flex-wrap">
+                                <span class="rank-tag-class"
+                                      th:if="${result.users != null and result.users.trackingClass != null}"
+                                      th:text="${(result.users.trackingClass.grade != null ? 'Khối ' + result.users.trackingClass.grade + ' · ' : '') + result.users.trackingClass.className}">Lớp</span>
+                                <span class="rank-tag-subject"
+                                      th:if="${result.exam != null and result.exam.resolvedSubjectName != null}"
+                                      th:text="${result.exam.resolvedSubjectName}">Môn</span>
+                                <span class="rank-tag-practice"
+                                      th:if="${result.exam != null and result.exam.practice}">Thi thử</span>
+                                <span class="rank-tag-scoretype"
+                                      th:if="${result.exam != null and !result.exam.practice and result.exam.scoreTypeLabel != ''}"
+                                      th:text="${result.exam.scoreTypeLabel}">ĐGTX 1</span>
                             </div>
-                            <div class="text-muted text-truncate" style="font-size: 0.75rem;" th:if="${result.exam == null}">
+
+                            <div class="text-muted text-truncate" style="font-size: 0.73rem;" th:if="${result.exam != null}">
+                                <i class="fas fa-file-alt mr-1 text-primary"></i>
+                                <span th:text="${result.exam.nameExam != null ? result.exam.nameExam : (result.exam.idName != null ? result.exam.idName : 'Bài kiểm tra')}">Đề thi</span>
+                            </div>
+                            <div class="text-muted text-truncate" style="font-size: 0.73rem;" th:if="${result.exam == null}">
                                 <i class="fas fa-brain mr-1 text-warning"></i>
                                 <span>Bài kiểm tra IQ</span>
                             </div>
@@ -122,46 +279,249 @@
                     </div>
                 </div>
             </div>
-            <script>
-                (function() {
-                    var container = document.getElementById('rankScrollContainer');
-                    var track = document.getElementById('rankScrollTrack');
-                    if (!container || !track) return;
 
-                    var isHovered = false;
+            <!-- Xem thêm toàn trường -->
+            <a href="/scoreboard" id="rankViewDetailBtn" class="rank-footer-btn">
+                <i class="fas fa-award mr-1"></i> Xem Bảng Vinh Danh Chi Tiết <i class="fas fa-chevron-right ml-1"></i>
+            </a>
+        </div>
+
+        <script>
+            (function() {
+                var container = document.getElementById('rankScrollContainer');
+                var track = document.getElementById('rankScrollTrack');
+                var loadingEl = document.getElementById('rankLoadingOverlay');
+                var emptyEl = document.getElementById('rankEmptyMsg');
+                var gradeSelect = document.getElementById('rankGradeSelect');
+                var subjectSelect = document.getElementById('rankSubjectSelect');
+                var examSelect = document.getElementById('rankExamSelect');
+                var viewDetailBtn = document.getElementById('rankViewDetailBtn');
+
+                var isHovered = false;
+                var tickerInterval = null;
+
+                if (container) {
                     container.addEventListener('mouseenter', function() { isHovered = true; });
                     container.addEventListener('mouseleave', function() { isHovered = false; });
                     container.addEventListener('wheel', function(e) {
                         container.scrollTop += e.deltaY;
                         e.preventDefault();
                     }, { passive: false });
+                }
 
-                    function initRankTicker() {
-                        var originalHeight = track.offsetHeight;
-                        if (originalHeight > container.clientHeight) {
-                            if (!container.dataset.cloned) {
-                                container.dataset.cloned = "true";
-                                var clone = track.cloneNode(true);
-                                clone.removeAttribute('id');
-                                container.appendChild(clone);
+                function stopTicker() {
+                    if (tickerInterval) {
+                        clearInterval(tickerInterval);
+                        tickerInterval = null;
+                    }
+                    if (container) {
+                        container.scrollTop = 0;
+                    }
+                }
+
+                function startTicker() {
+                    stopTicker();
+                    if (!container || !track) return;
+                    var originalHeight = track.offsetHeight;
+                    if (originalHeight > container.clientHeight) {
+                        // Xóa các node clone cũ nếu có
+                        var oldClones = container.querySelectorAll('.rank-track-clone');
+                        oldClones.forEach(function(c) { c.remove(); });
+
+                        var clone = track.cloneNode(true);
+                        clone.removeAttribute('id');
+                        clone.classList.add('rank-track-clone');
+                        container.appendChild(clone);
+
+                        tickerInterval = setInterval(function() {
+                            if (isHovered) return;
+                            container.scrollTop += 1;
+                            if (container.scrollTop >= originalHeight) {
+                                container.scrollTop = 0;
                             }
-                            setInterval(function() {
-                                if (isHovered) return;
-                                container.scrollTop += 1;
-                                if (container.scrollTop >= originalHeight) {
-                                    container.scrollTop = 0;
+                        }, 40);
+                    }
+                }
+
+                // Tải danh sách môn học và bài thi vào Dropdown
+                function loadFilters(updateSubjects, callback) {
+                    var grade = gradeSelect ? gradeSelect.value : '';
+                    var subjectId = subjectSelect ? subjectSelect.value : '';
+                    var filterUrl = '/api/rank/filters';
+                    var qs = [];
+                    if (grade) qs.push('grade=' + encodeURIComponent(grade));
+                    if (subjectId) qs.push('subjectId=' + encodeURIComponent(subjectId));
+                    if (qs.length > 0) filterUrl += '?' + qs.join('&');
+
+                    fetch(filterUrl)
+                        .then(function(res) { return res.json(); })
+                        .then(function(data) {
+                            if (data && data.success) {
+                                if (updateSubjects && data.subjects && subjectSelect) {
+                                    var currentSub = subjectSelect.value;
+                                    subjectSelect.innerHTML = '<option value="">-- Tất cả môn --</option>';
+                                    data.subjects.forEach(function(sub) {
+                                        var opt = document.createElement('option');
+                                        opt.value = sub.id;
+                                        opt.textContent = sub.name;
+                                        if (currentSub && currentSub == sub.id) {
+                                            opt.selected = true;
+                                        }
+                                        subjectSelect.appendChild(opt);
+                                    });
                                 }
-                            }, 40);
+                                if (data.exams && examSelect) {
+                                    var currentExam = examSelect.value;
+                                    var kept = false;
+                                    examSelect.innerHTML = '<option value="">-- Tất cả bài thi --</option>';
+                                    data.exams.forEach(function(ex) {
+                                        var opt = document.createElement('option');
+                                        opt.value = ex.id;
+                                        opt.textContent = ex.label || ex.name;
+                                        if (currentExam && currentExam == ex.id) {
+                                            opt.selected = true;
+                                            kept = true;
+                                        }
+                                        examSelect.appendChild(opt);
+                                    });
+                                    if (!kept) {
+                                        examSelect.value = '';
+                                    }
+                                }
+                            }
+                            if (typeof callback === 'function') callback();
+                        })
+                        .catch(function(err) {
+                            console.warn('Không thể tải bộ lọc xếp hạng:', err);
+                            if (typeof callback === 'function') callback();
+                        });
+                }
+
+                window.onGradeOrSubjectChange = function() {
+                    loadFilters(false, function() {
+                        onRankFilterChange();
+                    });
+                };
+
+                // Hàm fetch bảng xếp hạng qua AJAX
+                window.onRankFilterChange = function() {
+                    var grade = gradeSelect ? gradeSelect.value : '';
+                    var subjectId = subjectSelect ? subjectSelect.value : '';
+                    var examId = examSelect ? examSelect.value : '';
+
+                    // Cập nhật link xem chi tiết
+                    if (viewDetailBtn) {
+                        var params = [];
+                        if (grade) params.push('grade=' + encodeURIComponent(grade));
+                        if (subjectId) params.push('subjectId=' + encodeURIComponent(subjectId));
+                        if (examId) params.push('examId=' + encodeURIComponent(examId));
+                        viewDetailBtn.href = '/scoreboard' + (params.length > 0 ? '?' + params.join('&') : '');
+                    }
+
+                    if (loadingEl) loadingEl.classList.remove('d-none');
+                    stopTicker();
+
+                    var url = '/api/rank?limit=10';
+                    if (grade) url += '&grade=' + encodeURIComponent(grade);
+                    if (subjectId) url += '&subjectId=' + encodeURIComponent(subjectId);
+                    if (examId) url += '&examId=' + encodeURIComponent(examId);
+
+                    fetch(url)
+                        .then(function(res) { return res.json(); })
+                        .then(function(resp) {
+                            if (loadingEl) loadingEl.classList.add('d-none');
+                            if (resp && resp.success) {
+                                renderRankItems(resp.data || []);
+                            }
+                        })
+                        .catch(function(err) {
+                            if (loadingEl) loadingEl.classList.add('d-none');
+                            console.error('Lỗi tải bảng xếp hạng:', err);
+                        });
+                };
+
+                function renderRankItems(items) {
+                    if (!track) return;
+                    // Xóa các clone cũ
+                    if (container) {
+                        var oldClones = container.querySelectorAll('.rank-track-clone');
+                        oldClones.forEach(function(c) { c.remove(); });
+                    }
+
+                    if (!items || items.length === 0) {
+                        track.innerHTML = '';
+                        if (emptyEl) emptyEl.classList.remove('d-none');
+                        if (container) container.style.height = '140px';
+                        return;
+                    }
+
+                    if (emptyEl) emptyEl.classList.add('d-none');
+                    if (container) container.style.height = '480px';
+
+                    var html = '';
+                    items.forEach(function(item) {
+                        var posClass = item.rank === 1 ? 'rank-1' : (item.rank === 2 ? 'rank-2' : (item.rank === 3 ? 'rank-3' : 'rank-other'));
+                        var posBadge = item.rank === 1 ? '🥇' : (item.rank === 2 ? '🥈' : (item.rank === 3 ? '🥉' : item.rank));
+                        var markStr = (typeof item.mark === 'number') ? item.mark.toFixed(1).replace(/\.0$/, '') + ' đ' : item.mark + ' đ';
+                        var avatar = item.avatar || '/img/avatar/default.jpg';
+                        var name = item.fullName || item.username || 'Học sinh';
+                        var examName = item.examName || 'Bài kiểm tra';
+                        var duration = item.formattedDuration ? item.formattedDuration : '';
+                        var timeStr = item.formattedEndTime ? item.formattedEndTime : '';
+
+                        var tags = '';
+                        if (item.grade) {
+                            tags += '<span class="rank-tag-class mr-1">Khối ' + item.grade + (item.className ? ' · ' + item.className : '') + '</span> ';
+                        } else if (item.className) {
+                            tags += '<span class="rank-tag-class mr-1">' + item.className + '</span> ';
                         }
-                    }
-                    if (document.readyState === 'complete') {
-                        setTimeout(initRankTicker, 300);
-                    } else {
-                        window.addEventListener('load', function() { setTimeout(initRankTicker, 300); });
-                    }
-                })();
-            </script>
-        </div>
+
+                        if (item.subjectName) {
+                            tags += '<span class="rank-tag-subject">' + item.subjectName + '</span>';
+                        }
+                        if (item.practice) {
+                            tags += ' <span class="rank-tag-practice">Thi thử</span>';
+                        } else if (item.scoreTypeLabel) {
+                            tags += ' <span class="rank-tag-scoretype">' + item.scoreTypeLabel + '</span>';
+                        }
+
+                        html += '<div class="rank-item">'
+                              + '  <div class="rank-badge-pos ' + posClass + '">' + posBadge + '</div>'
+                              + '  <img src="' + avatar + '" alt="Avatar" class="rank-avatar" onerror="this.src=\'/img/avatar/default.jpg\'">'
+                              + '  <div class="flex-grow-1" style="min-width: 0;">'
+                              + '    <div class="d-flex align-items-start justify-content-between gap-1 mb-1">'
+                              + '      <strong class="text-dark" style="font-size: 0.84rem; line-height: 1.25; word-break: break-word;" title="' + name + '">' + name + '</strong>'
+                              + '      <span class="rank-score-pill">' + markStr + '</span>'
+                              + '    </div>'
+                              + '    <div class="d-flex align-items-center gap-1 mb-1 flex-wrap">' + tags + '</div>'
+                              + '    <div class="text-muted text-truncate" style="font-size: 0.73rem;" title="' + examName + '">'
+                              + '      <i class="fas fa-file-alt mr-1 text-primary"></i>' + examName
+                              + '    </div>'
+                              + '    <div class="text-muted d-flex align-items-center justify-content-between" style="font-size: 0.69rem; margin-top: 2px;">'
+                              + '      <span><i class="far fa-clock mr-1"></i>' + timeStr + '</span>'
+                              + (duration ? '      <span class="badge bg-light text-secondary border"><i class="fas fa-stopwatch mr-1"></i>' + duration + '</span>' : '')
+                              + '    </div>'
+                              + '  </div>'
+                              + '</div>';
+                    });
+
+                    track.innerHTML = html;
+                    setTimeout(startTicker, 200);
+                }
+
+                // Khởi tạo
+                function init() {
+                    loadFilters(true);
+                    startTicker();
+                }
+
+                if (document.readyState === 'complete') {
+                    setTimeout(init, 300);
+                } else {
+                    window.addEventListener('load', function() { setTimeout(init, 300); });
+                }
+            })();
+        </script>
     </div>
 </div>
 </body>

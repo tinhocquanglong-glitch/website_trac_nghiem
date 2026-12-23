@@ -19,8 +19,7 @@ public class ClassSubjectAssignment {
     private Subject subject;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "teacher_id", nullable = false,
-            columnDefinition = "varchar(255) CHARACTER SET utf8 COLLATE utf8_unicode_ci")
+    @JoinColumn(name = "teacher_id", nullable = false, foreignKey = @ForeignKey(ConstraintMode.NO_CONSTRAINT))
     private User teacher;
 
     public ClassSubjectAssignment() {

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{shared-document/layout :: head('Thư viện tài liệu')}"></head>
+<body class="shared-page">
+<header th:replace="~{shared-document/layout :: header}"></header>
+<main class="container shared-main">
+    <header class="shared-header">
+        <h1>Thư viện tài liệu</h1>
+        <div class="shared-actions">
+            <a th:href="@{/tai-lieu/chia-se/thong-bao}">Thông báo tài liệu</a>
+        </div>
+    </header>
+    <form class="shared-panel row g-3" th:action="@{/tai-lieu/chia-se}" method="get">
+        <div class="col-sm-5">
+            <label for="subject" class="form-label">Môn học</label>
+            <select id="subject" name="subject" class="form-select">
+                <option value="">Tất cả môn</option>
+                <option th:each="item : ${subjects}" th:value="${item.id()}" th:text="${item.name()}"
+                        th:selected="${subject == item.id()}"></option>
+            </select>
+        </div>
+        <div class="col-sm-5">
+            <label for="audience" class="form-label">Phạm vi</label>
+            <select id="audience" name="audience" class="form-select">
+                <option value="">Tất cả phạm vi</option>
+                <option value="CLASSES" th:selected="${audience != null and audience.name() == 'CLASSES'}">Lớp của em</option>
+                <option value="GRADE" th:selected="${audience != null and audience.name() == 'GRADE'}">Khối của em</option>
+                <option value="SCHOOL" th:selected="${audience != null and audience.name() == 'SCHOOL'}">Tự do trong trường</option>
+            </select>
+        </div>
+        <div class="col-sm-2 d-flex align-items-end"><button class="btn btn-primary w-100">Lọc</button></div>
+    </form>
+    <p class="shared-panel" th:if="${documents.isEmpty() and articles.isEmpty()}">Chưa có tài liệu phù hợp.</p>
+    <div class="shared-grid">
+        <article class="shared-panel shared-card" th:each="doc : ${documents}">
+            <div class="shared-meta"><strong th:text="${doc.subject.name}">Môn học</strong><span th:text="${doc.hasFile() ? #strings.toUpperCase(doc.extension) : 'Bài viết'}">PDF</span></div>
+            <h2><a th:href="@{/tai-lieu/chia-se/{id}(id=${doc.id})}" th:text="${doc.title}">Tài liệu</a></h2>
+            <div th:replace="~{shared-document/layout :: scope(${doc})}"></div>
+            <p class="shared-meta mb-0"><span th:text="${doc.author.fullName}">Giáo viên</span>
+                <time th:text="${#temporals.format(doc.publishedAt, 'dd/MM/yyyy')}"></time></p>
+        </article>
+        <article class="shared-panel shared-card" th:each="article : ${articles}">
+            <div class="shared-meta"><strong th:text="${article.subject == null ? 'Tài liệu' : article.subject.name}"></strong><span>Bài viết</span></div>
+            <h2><a th:href="@{/tai-lieu/{id}(id=${article.id})}" th:text="${article.title}">Bài viết</a></h2>
+            <p class="shared-meta mb-0"><span th:if="${article.users != null}" th:text="${article.users.fullName}"></span>
+                <time th:if="${article.createDate != null}" th:text="${#dates.format(article.createDate, 'dd/MM/yyyy')}"></time></p>
+        </article>
+    </div>
+    <nav class="shared-pages" aria-label="Phân trang tài liệu" th:if="${totalPages > 1}">
+        <a th:if="${documents.number > 0}" th:href="@{/tai-lieu/chia-se(subject=${subject},audience=${audience},page=${documents.number - 1})}">Trang trước</a>
+        <span th:text="${documents.number + 1} + ' / ' + ${totalPages}"></span>
+        <a th:if="${documents.number + 1 < totalPages}" th:href="@{/tai-lieu/chia-se(subject=${subject},audience=${audience},page=${documents.number + 1})}">Trang sau</a>
+    </nav>
+</main>
+</body>
+</html>

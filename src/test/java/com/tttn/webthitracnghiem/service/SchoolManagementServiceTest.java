@@ -34,7 +34,7 @@ class SchoolManagementServiceTest {
 
         Query query = mock(Query.class);
         when(query.setParameter(anyString(), any())).thenReturn(query);
-        when(entityManager.createQuery(anyString())).thenReturn(query);
+        when(entityManager.createNativeQuery(anyString())).thenReturn(query);
         ReflectionTestUtils.setField(service, "entityManager", entityManager);
 
         School result = service.deleteSchool(4);
@@ -42,9 +42,19 @@ class SchoolManagementServiceTest {
         assertThat(result.isDeleted()).isTrue();
         assertThat(result.isActive()).isFalse();
         verify(schoolRepository).save(school);
-        verify(entityManager).createQuery("UPDATE Subject s SET s.status = 0 WHERE s.school.id = :schoolId");
-        verify(query).setParameter("schoolId", 4);
-        verify(query).executeUpdate();
+        verify(entityManager).createNativeQuery("UPDATE subject SET status = 0 WHERE school_id = :schoolId");
+        verify(entityManager).createNativeQuery("UPDATE user SET status = 0 WHERE school_id = :schoolId");
+        verify(entityManager).createNativeQuery("UPDATE user SET status = 0 WHERE class_id IN (SELECT id FROM student_tracking_class WHERE school_id = :schoolId)");
+        verify(entityManager).createNativeQuery("UPDATE student_tracking_class SET status = 0 WHERE school_id = :schoolId");
+        verify(query, atLeastOnce()).setParameter("schoolId", 4);
+        verify(query, atLeastOnce()).executeUpdate();
+    }
+
+    @Test
+    void cannotDeleteFreeStudentSchool() {
+        assertThatThrownBy(() -> service.deleteSchool(1))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Không thể xóa trường Thí sinh tự do");
     }
 
     @Test

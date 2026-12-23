@@ -44,7 +44,13 @@ class LessonPlanTemplateTest {
                 .contains("enctype=\"multipart/form-data\"")
                 .contains("Chủ đề")
                 .contains("content")
-                .contains("attachment");
+                .contains("attachment")
+                .contains("btn-khtn-symbols")
+                .contains("btn-khtn-formula")
+                .contains("btn-khtn-ai")
+                .contains("khtnFormulaModal")
+                .contains("khtnAiModal")
+                .contains("katex.min.js");
     }
 
     @Test
@@ -78,7 +84,10 @@ class LessonPlanTemplateTest {
                 .contains("lesson.content")
                 .contains("lesson.attachmentOriginalName")
                 .contains("/lesson-plans/lesson/{lessonId}/attachment")
-                .contains("custom.min.js");
+                .contains("custom.min.js")
+                .contains("katex.min.css")
+                .contains("katex.min.js")
+                .contains("renderMathOnPage");
     }
 
     @Test

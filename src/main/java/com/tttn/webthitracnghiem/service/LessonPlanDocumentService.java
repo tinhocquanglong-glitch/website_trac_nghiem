@@ -15,6 +15,7 @@ import org.apache.poi.xwpf.usermodel.XWPFDocument;
 import org.apache.poi.xwpf.usermodel.XWPFParagraph;
 import org.apache.poi.xwpf.usermodel.XWPFRun;
 import org.apache.poi.xwpf.usermodel.XWPFTable;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -36,7 +37,18 @@ import java.util.regex.Pattern;
 public class LessonPlanDocumentService {
     public static final String FULL_STRUCTURE = "FULL_STRUCTURE";
     public static final String LESSON_CONTENT = "LESSON_CONTENT";
-    private static final long MAX_FILE_SIZE = 5L * 1024L * 1024L;
+    private static final long MAX_FILE_SIZE = 30L * 1024L * 1024L; // 30 MB to accommodate illustrated lesson plans
+
+    private final LessonPlanImageStorageService imageStorageService;
+
+    public LessonPlanDocumentService() {
+        this(new LessonPlanImageStorageService());
+    }
+
+    @Autowired
+    public LessonPlanDocumentService(LessonPlanImageStorageService imageStorageService) {
+        this.imageStorageService = imageStorageService != null ? imageStorageService : new LessonPlanImageStorageService();
+    }
 
     public void importInto(LessonPlanRequest request) {
         MultipartFile file = request.getDocumentFile();
@@ -52,6 +64,53 @@ public class LessonPlanDocumentService {
         } catch (IOException ex) {
             throw new IllegalArgumentException("Khong the doc noi dung file Word");
         }
+    }
+
+    public String extractPlainText(byte[] data, String filename) {
+        if (data == null || data.length == 0) return "";
+        String lowerName = filename == null ? "" : filename.toLowerCase(java.util.Locale.ROOT);
+        StringBuilder sb = new StringBuilder();
+        try (java.io.ByteArrayInputStream bais = new java.io.ByteArrayInputStream(data)) {
+            if (lowerName.endsWith(".doc") && !lowerName.endsWith(".docx")) {
+                try (HWPFDocument doc = new HWPFDocument(bais)) {
+                    Range range = doc.getRange();
+                    for (int i = 0; i < range.numParagraphs(); i++) {
+                        String line = range.getParagraph(i).text();
+                        if (line != null && !line.isBlank()) {
+                            sb.append(line.trim()).append('\n');
+                        }
+                    }
+                }
+            } else {
+                try (XWPFDocument doc = new XWPFDocument(bais)) {
+                    for (var bodyElement : doc.getBodyElements()) {
+                        if (bodyElement instanceof XWPFParagraph p) {
+                            String line = p.getText();
+                            if (line != null && !line.isBlank()) {
+                                sb.append(line.trim()).append('\n');
+                            }
+                        } else if (bodyElement instanceof XWPFTable table) {
+                            for (var row : table.getRows()) {
+                                StringBuilder rowText = new StringBuilder();
+                                for (var cell : row.getTableCells()) {
+                                    String cellTxt = cell.getText();
+                                    if (cellTxt != null && !cellTxt.isBlank()) {
+                                        if (rowText.length() > 0) rowText.append(" | ");
+                                        rowText.append(cellTxt.trim());
+                                    }
+                                }
+                                if (rowText.length() > 0) {
+                                    sb.append(rowText).append('\n');
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (Exception ex) {
+            return "";
+        }
+        return sb.toString().trim();
     }
 
     public byte[] export(LessonPlan plan) {
@@ -122,7 +181,8 @@ public class LessonPlanDocumentService {
 
     private void addParagraphBlock(List<DocumentBlock> blocks, XWPFDocument document, XWPFParagraph paragraph) {
         String text = paragraph.getText() == null ? "" : paragraph.getText().trim();
-        if (!text.isEmpty()) {
+        boolean hasPics = hasPictures(paragraph);
+        if (!text.isEmpty() || hasPics) {
             String styleName = null;
             if (document != null && paragraph.getStyleID() != null && document.getStyles() != null
                     && document.getStyles().getStyle(paragraph.getStyleID()) != null) {
@@ -137,6 +197,15 @@ public class LessonPlanDocumentService {
         }
     }
 
+    private boolean hasPictures(XWPFParagraph paragraph) {
+        if (paragraph == null || paragraph.getRuns() == null) return false;
+        for (XWPFRun run : paragraph.getRuns()) {
+            List<org.apache.poi.xwpf.usermodel.XWPFPicture> pics = run.getEmbeddedPictures();
+            if (pics != null && !pics.isEmpty()) return true;
+        }
+        return false;
+    }
+
     private List<DocumentBlock> readDoc(InputStream input) throws IOException {
         List<DocumentBlock> blocks = new ArrayList<>();
         try (HWPFDocument document = new HWPFDocument(input)) {
@@ -144,7 +213,8 @@ public class LessonPlanDocumentService {
             for (int i = 0; i < range.numParagraphs(); i++) {
                 Paragraph paragraph = range.getParagraph(i);
                 String text = paragraph.text() == null ? "" : paragraph.text().trim();
-                if (!text.isEmpty()) {
+                boolean hasPics = hasPictures(paragraph, document);
+                if (!text.isEmpty() || hasPics) {
                     String styleName = null;
                     var style = document.getStyleSheet().getStyleDescription(paragraph.getStyleIndex());
                     if (style != null && !paragraph.isInTable()) {
@@ -155,12 +225,20 @@ public class LessonPlanDocumentService {
                         CharacterRun run = paragraph.getCharacterRun(r);
                         if (run.text() != null && !run.text().isBlank() && !run.isBold()) allBold = false;
                     }
-                    blocks.add(new DocumentBlock(text, renderRuns(paragraph, range),
+                    blocks.add(new DocumentBlock(text, renderRuns(paragraph, range, document),
                             maxFontSize(paragraph, range), headingLevel(styleName), emphasized(text, allBold)));
                 }
             }
         }
         return blocks;
+    }
+
+    private boolean hasPictures(Paragraph paragraph, HWPFDocument document) {
+        if (paragraph == null || document == null || document.getPicturesTable() == null) return false;
+        for (int i = 0; i < paragraph.numCharacterRuns(); i++) {
+            if (document.getPicturesTable().hasPicture(paragraph.getCharacterRun(i))) return true;
+        }
+        return false;
     }
 
     /** 1 for title/heading 1 styles, 2 for heading 2, otherwise 0. */
@@ -175,6 +253,25 @@ public class LessonPlanDocumentService {
     private String renderRuns(List<XWPFRun> runs) {
         StringBuilder html = new StringBuilder("<p>");
         for (XWPFRun run : runs) {
+            // Extract embedded pictures from run
+            List<org.apache.poi.xwpf.usermodel.XWPFPicture> pictures = run.getEmbeddedPictures();
+            if (pictures != null && !pictures.isEmpty()) {
+                for (var pic : pictures) {
+                    var picData = pic.getPictureData();
+                    if (picData != null && picData.getData() != null && picData.getData().length > 0) {
+                        try {
+                            String ext = picData.suggestFileExtension();
+                            String url = imageStorageService.storeImage(picData.getData(), ext, picData.getFileName());
+                            if (url != null) {
+                                html.append("<img src=\"").append(url)
+                                        .append("\" class=\"img-fluid lesson-plan-img\" alt=\"Hình ảnh bài dạy\" style=\"max-width: 100%; height: auto; margin: 8px 0; border-radius: 4px;\">");
+                            }
+                        } catch (Exception ignored) {
+                        }
+                    }
+                }
+            }
+
             String text = run.text();
             if (text == null || text.isEmpty()) continue;
             html.append(formatText(text, run.isBold(), run.isItalic(),
@@ -183,10 +280,25 @@ public class LessonPlanDocumentService {
         return html.append("</p>").toString();
     }
 
-    private String renderRuns(Paragraph paragraph, Range range) {
+    private String renderRuns(Paragraph paragraph, Range range, HWPFDocument document) {
         StringBuilder html = new StringBuilder("<p>");
         for (int i = 0; i < paragraph.numCharacterRuns(); i++) {
             CharacterRun run = paragraph.getCharacterRun(i);
+            if (document != null && document.getPicturesTable() != null && document.getPicturesTable().hasPicture(run)) {
+                try {
+                    org.apache.poi.hwpf.usermodel.Picture pic = document.getPicturesTable().extractPicture(run, true);
+                    if (pic != null && pic.getContent() != null && pic.getContent().length > 0) {
+                        String ext = pic.suggestFileExtension();
+                        String url = imageStorageService.storeImage(pic.getContent(), ext, "pic." + ext);
+                        if (url != null) {
+                            html.append("<img src=\"").append(url)
+                                    .append("\" class=\"img-fluid lesson-plan-img\" alt=\"Hình ảnh bài dạy\" style=\"max-width: 100%; height: auto; margin: 8px 0; border-radius: 4px;\">");
+                        }
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+
             String text = run.text();
             if (text == null || text.isEmpty()) continue;
             html.append(formatText(text, run.isBold(), run.isItalic(),
@@ -248,185 +360,188 @@ public class LessonPlanDocumentService {
      * Each lesson also gets its objectives ("I. Mục tiêu" section) and period count when present.
      */
     private List<LessonPlanChapterRequest> toStructure(List<DocumentBlock> blocks) {
-        if (blocks.isEmpty()) return new ArrayList<>();
-        // A file that uses heading styles is trusted as is; exercise lines such as "Bài 1: Tính..." stay content.
-        boolean styled = blocks.stream().anyMatch(block -> block.headingLevel() > 0);
-        boolean hasBaiLines = blocks.stream().anyMatch(block -> isShort(block) && block.emphasized()
-                && LESSON_LINE.matcher(CurriculumMatcher.normalize(block.text())).matches());
-        int[] levels = new int[blocks.size()];
-        boolean anyHeading = false;
-        for (int i = 0; i < blocks.size(); i++) {
-            levels[i] = styled ? blocks.get(i).headingLevel() : classify(blocks.get(i), hasBaiLines);
-            anyHeading |= levels[i] > 0;
-        }
-        if (!anyHeading) {
-            return toStructureByFontSize(blocks);
-        }
+        int baseLevel = blocks.stream().mapToInt(DocumentBlock::headingLevel).filter(l -> l > 0).min().orElse(0);
+        boolean hasHeadingStyles = baseLevel > 0;
+        boolean hasLessons = blocks.stream().anyMatch(b -> matches(b.text(), LESSON_LINE));
+        boolean hasTopics = blocks.stream().anyMatch(b -> matches(b.text(), TOPIC_LINE));
 
-        List<LessonPlanChapterRequest> result = new ArrayList<>();
+        List<LessonPlanChapterRequest> chapters = new ArrayList<>();
         LessonPlanChapterRequest currentChapter = null;
         LessonPlanLessonRequest currentLesson = null;
-        List<DocumentBlock> lessonBlocks = new ArrayList<>();
+        StringBuilder currentLessonContent = new StringBuilder();
+
         for (int i = 0; i < blocks.size(); i++) {
             DocumentBlock block = blocks.get(i);
-            if (levels[i] == 1) {
-                finishLesson(currentLesson, lessonBlocks);
-                currentChapter = new LessonPlanChapterRequest();
-                currentChapter.setName(block.text());
-                result.add(currentChapter);
+            String text = block.text();
+            boolean isTopic = isTopicHeading(block, baseLevel, hasHeadingStyles, hasTopics);
+            boolean isLesson = !isTopic && isLessonHeading(block, baseLevel, hasHeadingStyles, hasLessons);
+
+            if (isTopic) {
+                flushContent(currentLesson, currentLessonContent);
                 currentLesson = null;
-            } else if (levels[i] == 2) {
-                finishLesson(currentLesson, lessonBlocks);
+                currentChapter = new LessonPlanChapterRequest();
+                currentChapter.setName(text);
+                chapters.add(currentChapter);
+            } else if (isLesson) {
+                flushContent(currentLesson, currentLessonContent);
                 if (currentChapter == null) {
                     currentChapter = new LessonPlanChapterRequest();
-                    currentChapter.setName("Nội dung chung");
-                    result.add(currentChapter);
+                    currentChapter.setName("Chủ đề chung");
+                    chapters.add(currentChapter);
                 }
                 currentLesson = new LessonPlanLessonRequest();
-                currentLesson.setName(block.text());
+                currentLesson.setName(text);
                 currentChapter.getLessons().add(currentLesson);
-            } else {
-                if (currentChapter == null) {
-                    currentChapter = new LessonPlanChapterRequest();
-                    currentChapter.setName("Nội dung chung");
-                    result.add(currentChapter);
-                }
-                if (currentLesson == null) {
-                    currentLesson = new LessonPlanLessonRequest();
-                    currentLesson.setName("Giới thiệu " + currentChapter.getName());
-                    currentChapter.getLessons().add(currentLesson);
-                }
-                lessonBlocks.add(block);
+                currentLesson.setObjectives(extractObjectives(blocks, i + 1));
+                currentLesson.setPeriods(extractPeriods(blocks, i + 1));
+            } else if (currentLesson != null) {
+                currentLessonContent.append(block.html());
+            } else if (currentChapter != null) {
+                currentLesson = new LessonPlanLessonRequest();
+                currentLesson.setName("Nội dung mở đầu");
+                currentChapter.getLessons().add(currentLesson);
+                currentLessonContent.append(block.html());
             }
         }
-        finishLesson(currentLesson, lessonBlocks);
-        return result;
-    }
+        flushContent(currentLesson, currentLessonContent);
 
-    /** Numbered-line rule for unstyled files; lesson titles must be emphasized so numbered exercises are not split. */
-    private int classify(DocumentBlock block, boolean hasBaiLines) {
-        if (!isShort(block)) return 0;
-        String normalized = CurriculumMatcher.normalize(block.text());
-        if (TOPIC_LINE.matcher(normalized).matches()) return 1;
-        if (!block.emphasized()) return 0;
-        if (LESSON_LINE.matcher(normalized).matches()) return 2;
-        if (!hasBaiLines && PERIOD_LINE.matcher(normalized).matches()) return 2;
-        return 0;
-    }
-
-    private static boolean isShort(DocumentBlock block) {
-        return block.text().length() <= MAX_HEADING_LENGTH;
-    }
-
-    /** Content HTML, plus objectives and period count read from the lesson's own blocks. */
-    private void finishLesson(LessonPlanLessonRequest lesson, List<DocumentBlock> lessonBlocks) {
-        if (lesson == null) {
-            lessonBlocks.clear();
-            return;
+        if (chapters.isEmpty() && !blocks.isEmpty()) {
+            LessonPlanChapterRequest fallbackChapter = new LessonPlanChapterRequest();
+            fallbackChapter.setName(blocks.get(0).text().isBlank() ? "Chủ đề 1" : blocks.get(0).text());
+            LessonPlanLessonRequest fallbackLesson = new LessonPlanLessonRequest();
+            fallbackLesson.setName("Bài 1");
+            StringBuilder all = new StringBuilder();
+            for (DocumentBlock b : blocks) all.append(b.html());
+            fallbackLesson.setContent(all.toString());
+            fallbackChapter.getLessons().add(fallbackLesson);
+            chapters.add(fallbackChapter);
         }
-        StringBuilder html = new StringBuilder();
+        return chapters;
+    }
+
+    private boolean isTopicHeading(DocumentBlock block, int baseLevel, boolean hasHeadingStyles, boolean hasTopics) {
+        if (block.text().length() > MAX_HEADING_LENGTH) return false;
+        if (hasHeadingStyles && block.headingLevel() == baseLevel) return true;
+        if (matches(block.text(), TOPIC_LINE)) return true;
+        return !hasHeadingStyles && !hasTopics && block.emphasized() && block.fontSize() >= 16;
+    }
+
+    private boolean isLessonHeading(DocumentBlock block, int baseLevel, boolean hasHeadingStyles, boolean hasLessons) {
+        if (block.text().length() > MAX_HEADING_LENGTH) return false;
+        if (hasHeadingStyles && block.headingLevel() == baseLevel + 1) return true;
+        if (matches(block.text(), LESSON_LINE)) return true;
+        if (!hasLessons && matches(block.text(), PERIOD_LINE)) return true;
+        return !hasHeadingStyles && block.emphasized() && block.fontSize() >= 13 && block.fontSize() < 16;
+    }
+
+    private static boolean matches(String text, Pattern pattern) {
+        String ascii = stripAccents(text).toLowerCase(java.util.Locale.ROOT).trim();
+        return pattern.matcher(ascii).matches();
+    }
+
+    private static String stripAccents(String value) {
+        if (value == null) return "";
+        String normalized = java.text.Normalizer.normalize(value, java.text.Normalizer.Form.NFD);
+        return normalized.replaceAll("\\p{M}", "").replace('đ', 'd').replace('Đ', 'D');
+    }
+
+    private String extractObjectives(List<DocumentBlock> blocks, int startIndex) {
         StringBuilder objectives = new StringBuilder();
-        boolean inObjectives = false;
-        for (DocumentBlock block : lessonBlocks) {
-            html.append(block.html());
-            String normalized = CurriculumMatcher.normalize(block.text());
-            if (lesson.getPeriods() == null) {
-                Matcher periods = PERIODS_COUNT.matcher(normalized);
-                if (periods.find()) lesson.setPeriods(Integer.valueOf(periods.group(2)));
-            }
-            if (OBJECTIVES_LINE.matcher(normalized).matches()) {
-                inObjectives = true;
+        boolean inside = false;
+        int max = Math.min(blocks.size(), startIndex + 12);
+        for (int i = startIndex; i < max; i++) {
+            String text = blocks.get(i).text();
+            if (matches(text, OBJECTIVES_LINE)) {
+                inside = true;
                 continue;
             }
-            if (inObjectives && NEXT_SECTION_LINE.matcher(normalized).matches()) {
-                inObjectives = false;
-            }
-            if (inObjectives) {
-                objectives.append(block.text()).append('\n');
+            if (inside) {
+                if (matches(text, NEXT_SECTION_LINE) || isHeading(blocks.get(i))) break;
+                if (!text.isBlank()) {
+                    if (objectives.length() > 0) objectives.append('\n');
+                    objectives.append(text);
+                }
             }
         }
-        if (html.length() > 0) lesson.setContent(html.toString());
-        if (objectives.length() > 0) lesson.setObjectives(objectives.toString().trim());
-        lessonBlocks.clear();
+        return objectives.length() == 0 ? null : objectives.toString();
     }
 
-    private List<LessonPlanChapterRequest> toStructureByFontSize(List<DocumentBlock> blocks) {
-        List<LessonPlanChapterRequest> result = new ArrayList<>();
-        if (blocks.isEmpty()) return result;
-        List<Integer> sizes = blocks.stream().map(DocumentBlock::fontSize).filter(size -> size > 0)
-                .distinct().sorted(Comparator.reverseOrder()).toList();
-        if (sizes.size() < 2) {
-            LessonPlanChapterRequest chapter = new LessonPlanChapterRequest();
-            chapter.setName(blocks.get(0).text());
-            LessonPlanLessonRequest lesson = new LessonPlanLessonRequest();
-            lesson.setName(blocks.size() > 1 ? blocks.get(1).text() : "Bai hoc");
-            lesson.setContent(joinHtml(blocks, blocks.size() > 1 ? 2 : 1));
-            chapter.setLessons(List.of(lesson));
-            result.add(chapter);
-            return result;
-        }
-
-        int topicSize = sizes.get(0);
-        int lessonSize = sizes.get(1);
-        LessonPlanChapterRequest currentChapter = null;
-        LessonPlanLessonRequest currentLesson = null;
-        StringBuilder content = new StringBuilder();
-        for (DocumentBlock block : blocks) {
-            if (block.fontSize() == topicSize) {
-                flushContent(currentLesson, content);
-                currentChapter = new LessonPlanChapterRequest();
-                currentChapter.setName(block.text());
-                currentChapter.setLessons(new ArrayList<>());
-                result.add(currentChapter);
-                currentLesson = null;
-            } else if (block.fontSize() == lessonSize && currentChapter != null) {
-                flushContent(currentLesson, content);
-                currentLesson = new LessonPlanLessonRequest();
-                currentLesson.setName(block.text());
-                currentChapter.getLessons().add(currentLesson);
-            } else {
-                if (currentChapter == null) {
-                    currentChapter = new LessonPlanChapterRequest();
-                    currentChapter.setName("Noi dung tu file Word");
-                    currentChapter.setLessons(new ArrayList<>());
-                    result.add(currentChapter);
+    private Integer extractPeriods(List<DocumentBlock> blocks, int startIndex) {
+        int max = Math.min(blocks.size(), startIndex + 6);
+        for (int i = startIndex; i < max; i++) {
+            String ascii = stripAccents(blocks.get(i).text()).toLowerCase(java.util.Locale.ROOT);
+            Matcher matcher = PERIODS_COUNT.matcher(ascii);
+            if (matcher.find()) {
+                try {
+                    return Integer.parseInt(matcher.group(2));
+                } catch (NumberFormatException ignored) {
+                    return null;
                 }
-                if (currentLesson == null) {
-                    currentLesson = new LessonPlanLessonRequest();
-                    currentLesson.setName("Bai hoc tu file Word");
-                    currentChapter.getLessons().add(currentLesson);
-                }
-                content.append(block.html());
             }
         }
-        flushContent(currentLesson, content);
-        return result;
+        return null;
+    }
+
+    private boolean isHeading(DocumentBlock block) {
+        return block.headingLevel() > 0 || block.fontSize() >= 13;
     }
 
     private void writeLessonContent(LessonPlanRequest request, List<DocumentBlock> blocks) {
-        if (blocks.isEmpty()) throw new IllegalArgumentException("File Word khong co noi dung");
-        List<LessonPlanChapterRequest> chapters = request.getChapters();
-        if (chapters == null) chapters = new ArrayList<>();
-        int chapterIndex = request.getDocumentChapterIndex() == null ? 0 : request.getDocumentChapterIndex();
-        int lessonIndex = request.getDocumentLessonIndex() == null ? 0 : request.getDocumentLessonIndex();
-        while (chapters.size() <= chapterIndex) {
-            LessonPlanChapterRequest chapter = new LessonPlanChapterRequest();
-            chapter.setName("Noi dung tu file Word");
-            chapters.add(chapter);
+        if (request.getChapters() == null || request.getChapters().isEmpty()) return;
+        List<LessonPlanLessonRequest> targetLessons = new ArrayList<>();
+        for (LessonPlanChapterRequest chapter : request.getChapters()) {
+            if (chapter.getLessons() != null) targetLessons.addAll(chapter.getLessons());
         }
-        LessonPlanChapterRequest chapter = chapters.get(chapterIndex);
-        if (chapter.getLessons() == null) chapter.setLessons(new ArrayList<>());
-        while (chapter.getLessons().size() <= lessonIndex) {
-            LessonPlanLessonRequest lesson = new LessonPlanLessonRequest();
-            lesson.setName("Bai hoc tu file Word");
-            chapter.getLessons().add(lesson);
+        if (targetLessons.isEmpty()) return;
+
+        if (targetLessons.size() == 1) {
+            StringBuilder all = new StringBuilder();
+            for (DocumentBlock block : blocks) all.append(block.html());
+            targetLessons.get(0).setContent(all.toString());
+            return;
         }
-        chapter.getLessons().get(lessonIndex).setContent(joinHtml(blocks, 0));
-        request.setChapters(chapters);
+
+        int[] boundaries = new int[targetLessons.size()];
+        int cursor = 0;
+        for (int b = 0; b < blocks.size() && cursor < targetLessons.size(); b++) {
+            if (matchesLesson(blocks.get(b).text(), targetLessons.get(cursor).getName())) {
+                boundaries[cursor++] = b;
+            }
+        }
+
+        if (cursor == 0) {
+            int perLesson = Math.max(1, blocks.size() / targetLessons.size());
+            for (int i = 0; i < targetLessons.size(); i++) {
+                int start = i * perLesson;
+                int end = (i == targetLessons.size() - 1) ? blocks.size() : Math.min(blocks.size(), (i + 1) * perLesson);
+                targetLessons.get(i).setContent(sliceHtml(blocks, start, end));
+            }
+            return;
+        }
+
+        for (int i = 0; i < cursor; i++) {
+            int start = boundaries[i];
+            int end = (i + 1 < cursor) ? boundaries[i + 1] : (cursor == targetLessons.size() ? blocks.size() : boundaries[i] + 1);
+            targetLessons.get(i).setContent(sliceHtml(blocks, start, end));
+        }
+        for (int i = cursor; i < targetLessons.size(); i++) {
+            targetLessons.get(i).setContent(sliceHtml(blocks, boundaries[cursor - 1], blocks.size()));
+        }
     }
 
-    private String joinHtml(List<DocumentBlock> blocks, int start) {
+    private boolean matchesLesson(String blockText, String lessonName) {
+        if (blockText == null || lessonName == null) return false;
+        String b = stripAccents(blockText).toLowerCase(java.util.Locale.ROOT).trim();
+        String l = stripAccents(lessonName).toLowerCase(java.util.Locale.ROOT).trim();
+        if (b.equals(l)) return true;
+        Matcher mb = Pattern.compile("^(bai|tiet)\\s*([0-9]+)\\b").matcher(b);
+        Matcher ml = Pattern.compile("^(bai|tiet)\\s*([0-9]+)\\b").matcher(l);
+        return mb.find() && ml.find() && mb.group(2).equals(ml.group(2));
+    }
+
+    private String sliceHtml(List<DocumentBlock> blocks, int start, int end) {
         StringBuilder result = new StringBuilder();
+        for (int i = start; i < end && i < blocks.size(); i++) result.append(blocks.get(i).html());
         for (int i = start; i < blocks.size(); i++) result.append(blocks.get(i).html());
         return result.toString();
     }
@@ -441,7 +556,7 @@ public class LessonPlanDocumentService {
             document.createParagraph();
             return;
         }
-        new ParserDelegator().parse(new StringReader(html), new WordHtmlCallback(document), true);
+        new ParserDelegator().parse(new StringReader(html), new WordHtmlCallback(document, imageStorageService), true);
     }
 
     private String scopeText(LessonPlan plan) {
@@ -455,7 +570,7 @@ public class LessonPlanDocumentService {
         if (!(filename.endsWith(".doc") || filename.endsWith(".docx"))) {
             throw new IllegalArgumentException("Chi chap nhan file Word .doc hoac .docx");
         }
-        if (file.getSize() > MAX_FILE_SIZE) throw new IllegalArgumentException("File Word khong duoc lon hon 5 MB");
+        if (file.getSize() > MAX_FILE_SIZE) throw new IllegalArgumentException("File Word khong duoc lon hon 30 MB");
     }
 
     /** One paragraph; emphasized = all bold or all upper case, as lesson titles usually are. */
@@ -469,23 +584,31 @@ public class LessonPlanDocumentService {
 
     private static final class WordHtmlCallback extends HTMLEditorKit.ParserCallback {
         private final XWPFDocument document;
+        private final LessonPlanImageStorageService imageStorageService;
         private XWPFParagraph paragraph;
         private boolean bold;
         private boolean italic;
         private boolean underline;
+        private boolean subscript;
+        private boolean superscript;
         private int fontSize;
         private int listDepth;
         private boolean orderedList;
         private int listItemNumber;
 
-        private WordHtmlCallback(XWPFDocument document) {
+        private WordHtmlCallback(XWPFDocument document, LessonPlanImageStorageService imageStorageService) {
             this.document = document;
+            this.imageStorageService = imageStorageService;
         }
 
         @Override
         public void handleStartTag(HTML.Tag tag, MutableAttributeSet attributes, int position) {
             if (tag == HTML.Tag.P || tag == HTML.Tag.DIV) finishParagraph();
             if (tag == HTML.Tag.P || tag == HTML.Tag.DIV || tag == HTML.Tag.LI) ensureParagraph();
+            if (tag == HTML.Tag.IMG) {
+                handleImg(attributes);
+                return;
+            }
             if (tag == HTML.Tag.LI) {
                 addPlainText(orderedList ? (listItemNumber++) + ". " : "- ");
             } else if (tag == HTML.Tag.UL || tag == HTML.Tag.OL) {
@@ -498,6 +621,10 @@ public class LessonPlanDocumentService {
                 italic = true;
             } else if (tag == HTML.Tag.U) {
                 underline = true;
+            } else if (tag == HTML.Tag.SUB) {
+                subscript = true;
+            } else if (tag == HTML.Tag.SUP) {
+                superscript = true;
             } else if (tag == HTML.Tag.FONT) {
                 fontSize = parseSize(attributes.getAttribute(HTML.Attribute.SIZE));
             }
@@ -508,6 +635,8 @@ public class LessonPlanDocumentService {
             if (tag == HTML.Tag.STRONG || tag == HTML.Tag.B) bold = false;
             if (tag == HTML.Tag.EM || tag == HTML.Tag.I) italic = false;
             if (tag == HTML.Tag.U) underline = false;
+            if (tag == HTML.Tag.SUB) subscript = false;
+            if (tag == HTML.Tag.SUP) superscript = false;
             if (tag == HTML.Tag.FONT) fontSize = 0;
             if (tag == HTML.Tag.P || tag == HTML.Tag.DIV || tag == HTML.Tag.LI) finishParagraph();
             if (tag == HTML.Tag.UL || tag == HTML.Tag.OL) listDepth = Math.max(0, listDepth - 1);
@@ -515,7 +644,67 @@ public class LessonPlanDocumentService {
 
         @Override
         public void handleSimpleTag(HTML.Tag tag, MutableAttributeSet attributes, int position) {
-            if (tag == HTML.Tag.BR) ensureParagraph().createRun().addBreak();
+            if (tag == HTML.Tag.BR) {
+                ensureParagraph().createRun().addBreak();
+            } else if (tag == HTML.Tag.IMG) {
+                handleImg(attributes);
+            }
+        }
+
+        private void handleImg(MutableAttributeSet attributes) {
+            if (attributes == null || imageStorageService == null) return;
+            Object srcObj = attributes.getAttribute(HTML.Attribute.SRC);
+            if (srcObj == null) return;
+            String src = srcObj.toString();
+            try {
+                byte[] data = imageStorageService.loadImage(src);
+                if (data != null && data.length > 0) {
+                    finishParagraph();
+                    XWPFParagraph imgPara = document.createParagraph();
+                    imgPara.setAlignment(org.apache.poi.xwpf.usermodel.ParagraphAlignment.CENTER);
+                    XWPFRun run = imgPara.createRun();
+                    int picType = determinePictureType(src, data);
+                    int[] dims = computeDimensions(data);
+                    run.addPicture(new java.io.ByteArrayInputStream(data), picType, "image",
+                            org.apache.poi.util.Units.toEMU(dims[0]),
+                            org.apache.poi.util.Units.toEMU(dims[1]));
+                }
+            } catch (Exception ignored) {
+            }
+        }
+
+        private static int determinePictureType(String src, byte[] data) {
+            String lower = src.toLowerCase(java.util.Locale.ROOT);
+            if (lower.endsWith(".jpg") || lower.endsWith(".jpeg") || lower.contains("image/jpeg")) {
+                return XWPFDocument.PICTURE_TYPE_JPEG;
+            }
+            if (lower.endsWith(".gif") || lower.contains("image/gif")) {
+                return XWPFDocument.PICTURE_TYPE_GIF;
+            }
+            if (data != null && data.length >= 3 && (data[0] & 0xFF) == 0xFF && (data[1] & 0xFF) == 0xD8) {
+                return XWPFDocument.PICTURE_TYPE_JPEG;
+            }
+            return XWPFDocument.PICTURE_TYPE_PNG;
+        }
+
+        private static int[] computeDimensions(byte[] data) {
+            int width = 400;
+            int height = 300;
+            try {
+                java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(data));
+                if (img != null) {
+                    width = img.getWidth();
+                    height = img.getHeight();
+                }
+            } catch (Exception ignored) {
+            }
+            double maxWidth = 450.0;
+            if (width > maxWidth) {
+                double scale = maxWidth / width;
+                width = (int) maxWidth;
+                height = Math.max(30, (int) (height * scale));
+            }
+            return new int[]{width, height};
         }
 
         @Override
@@ -527,6 +716,8 @@ public class LessonPlanDocumentService {
             run.setItalic(italic);
             if (underline) run.setUnderline(UnderlinePatterns.SINGLE);
             if (fontSize > 0) run.setFontSize(fontSize);
+            if (subscript) run.setSubscript(org.apache.poi.xwpf.usermodel.VerticalAlign.SUBSCRIPT);
+            if (superscript) run.setSubscript(org.apache.poi.xwpf.usermodel.VerticalAlign.SUPERSCRIPT);
             run.setText(new String(data));
         }
 

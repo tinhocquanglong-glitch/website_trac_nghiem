@@ -42,6 +42,11 @@
         <span class="text-dark">Tài liệu tham khảo</span>
     </nav>
 
+    <div class="d-flex flex-wrap gap-2 mb-4">
+        <a class="btn btn-primary" sec:authorize="hasRole('USER')" th:href="@{/tai-lieu/chia-se}">Tài liệu giáo viên chia sẻ</a>
+        <a class="btn btn-primary" sec:authorize="hasRole('TEACHER')" th:href="@{/tai-lieu/chia-se/cua-toi}">Tài liệu tôi chia sẻ</a>
+    </div>
+
     <!-- Danh sách thẻ tài liệu -->
     <div class="row g-4" th:if="${!documents.isEmpty()}">
         <div class="col-sm-12 col-md-6 col-lg-4" th:each="doc : ${documents}">

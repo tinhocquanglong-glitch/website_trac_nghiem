@@ -15,6 +15,8 @@ import com.tttn.webthitracnghiem.service.CurriculumService;
 import com.tttn.webthitracnghiem.service.ILessonPlanService;
 import com.tttn.webthitracnghiem.service.IUserService;
 import com.tttn.webthitracnghiem.service.LessonPlanDocumentService;
+import com.tttn.webthitracnghiem.service.LessonPlanImageStorageService;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -60,6 +62,10 @@ public class LessonPlanController {
     private com.tttn.webthitracnghiem.service.ai.QuestionGenerationService generationService;
     @Autowired
     private com.tttn.webthitracnghiem.repository.QuestionRepository questionRepository;
+    @Autowired
+    private com.tttn.webthitracnghiem.service.ai.LessonPlanAiFormulaService aiFormulaService;
+    @Autowired
+    private LessonPlanImageStorageService imageStorageService;
 
     @GetMapping({"", "/"})
     public String list(@RequestParam(required = false) String q,
@@ -147,6 +153,7 @@ public class LessonPlanController {
     @PostMapping("/lesson/{lessonId}/generate-questions")
     public String generateQuestions(@PathVariable int lessonId,
                                     @RequestParam(defaultValue = "10") int count,
+                                    @RequestParam(value = "questionType", defaultValue = "MULTIPLE_CHOICE") String questionType,
                                     RedirectAttributes ra) {
         LessonPlanLesson lesson = lessonPlanService.findLesson(lessonId);
         if (lesson == null) {
@@ -154,8 +161,10 @@ public class LessonPlanController {
             return "redirect:/lesson-plans";
         }
         try {
-            int stored = generationService.generateDrafts(lessonId, count, currentUser());
-            ra.addFlashAttribute("message", "Đã sinh " + stored + " câu hỏi cho bài \"" + lesson.getName()
+            int stored = generationService.generateDrafts(lessonId, count, questionType, currentUser());
+            String typeLabel = com.tttn.webthitracnghiem.model.Question.TYPE_ESSAY.equalsIgnoreCase(questionType)
+                    ? "tự luận" : "trắc nghiệm";
+            ra.addFlashAttribute("message", "Đã sinh " + stored + " câu hỏi " + typeLabel + " cho bài \"" + lesson.getName()
                     + "\". Câu hỏi ở trạng thái chờ duyệt trong Ngân hàng câu hỏi.");
         } catch (IllegalArgumentException | IllegalStateException | SecurityException ex) {
             ra.addFlashAttribute("error", ex.getMessage());
@@ -164,7 +173,9 @@ public class LessonPlanController {
     }
 
     @GetMapping("/lesson/{lessonId}/attachment")
-    public ResponseEntity<byte[]> attachment(@PathVariable int lessonId) {
+    public ResponseEntity<byte[]> attachment(
+            @PathVariable int lessonId,
+            @RequestParam(value = "inline", defaultValue = "false") boolean inline) {
         LessonPlanLesson lesson = lessonPlanService.findLesson(lessonId);
         if (lesson == null || lesson.getAttachmentData() == null
                 || lesson.getChapter() == null || lesson.getChapter().getLessonPlan() == null
@@ -179,13 +190,17 @@ public class LessonPlanController {
                 // Keep a safe download type when an old record has an invalid MIME type.
             }
         }
+        String fileName = lesson.getAttachmentOriginalName() == null ? "bai-hoc.docx" : lesson.getAttachmentOriginalName();
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(mediaType);
-        headers.setContentDisposition(ContentDisposition.attachment()
-                .filename(lesson.getAttachmentOriginalName() == null ? "bai-hoc.docx" : lesson.getAttachmentOriginalName(),
-                        StandardCharsets.UTF_8)
+        headers.setContentDisposition((inline ? ContentDisposition.inline() : ContentDisposition.attachment())
+                .filename(fileName, StandardCharsets.UTF_8)
                 .build());
         return ResponseEntity.ok().headers(headers).body(lesson.getAttachmentData());
+    }
+
+    public ResponseEntity<byte[]> attachment(int lessonId) {
+        return attachment(lessonId, false);
     }
 
     @GetMapping("/{id}/edit")
@@ -397,6 +412,47 @@ public class LessonPlanController {
         User user = userService.findById(auth.getName());
         if (user == null) throw new IllegalStateException("Không tìm thấy người dùng hiện tại");
         return user;
+    }
+
+    @PostMapping("/api/ai-format-formula")
+    @ResponseBody
+    public ResponseEntity<?> aiFormatFormula(@org.springframework.web.bind.annotation.RequestBody java.util.Map<String, String> request) {
+        String content = request != null ? request.get("content") : null;
+        String subject = request != null ? request.get("subject") : null;
+        if (content == null || content.trim().isEmpty()) {
+            return ResponseEntity.badRequest().body(java.util.Map.of("error", "Nội dung cần chuẩn hóa không được để trống."));
+        }
+        try {
+            String formatted = aiFormulaService.formatScientificContent(content, subject);
+            return ResponseEntity.ok(java.util.Map.of("formatted", formatted));
+        } catch (Exception e) {
+            return ResponseEntity.status(500).body(java.util.Map.of("error", "Lỗi khi chuẩn hóa công thức: " + e.getMessage()));
+        }
+    }
+
+    @PostMapping("/api/upload-image")
+    @ResponseBody
+    public ResponseEntity<?> uploadImage(@RequestParam("file") MultipartFile file) {
+        User user = currentUser();
+        if (user == null) {
+            return ResponseEntity.status(org.springframework.http.HttpStatus.UNAUTHORIZED)
+                    .body(java.util.Map.of("success", false, "message", "Vui lòng đăng nhập để tải ảnh."));
+        }
+        if (file == null || file.isEmpty()) {
+            return ResponseEntity.badRequest()
+                    .body(java.util.Map.of("success", false, "message", "File ảnh không được để trống."));
+        }
+        try {
+            String url = imageStorageService.storeImage(file);
+            return ResponseEntity.ok(java.util.Map.of(
+                    "success", true,
+                    "url", url,
+                    "fileName", file.getOriginalFilename() != null ? file.getOriginalFilename() : "image.png"
+            ));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest()
+                    .body(java.util.Map.of("success", false, "message", e.getMessage()));
+        }
     }
 
     private boolean isOwner(LessonPlan plan) {

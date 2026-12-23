@@ -138,7 +138,7 @@
                                 <div class="d-flex align-items-center">
                                     <a class="btn btn-link btn-sm" th:if="${plan.owner.id == #authentication.name}" th:href="@{/lesson-plans/{id}/edit(id=${plan.id})}" aria-label="Chỉnh sửa KHBD" title="Chỉnh sửa KHBD"><i class="fas fa-edit"></i></a>
                                     <th:block sec:authorize="hasAnyRole('ADMIN', 'SCHOOL_ADMIN')">
-                                        <button type="button" class="btn btn-link btn-sm text-danger p-0 ml-2" th:onclick="|openDeleteModal(${plan.id}, '${plan.name}')|" title="Xóa (ẩn) KHBD"><i class="fas fa-trash-alt"></i></button>
+                                        <button type="button" class="btn btn-link btn-sm text-danger p-0 ml-2" th:data-id="${plan.id}" th:data-name="${plan.name}" onclick="openDeleteModal(this.getAttribute('data-id'), this.getAttribute('data-name'))" title="Xóa (ẩn) KHBD"><i class="fas fa-trash-alt"></i></button>
                                     </th:block>
                                 </div>
                             </div>

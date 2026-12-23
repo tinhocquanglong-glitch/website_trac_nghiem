@@ -28,7 +28,7 @@ public class LessonPlanLesson {
     private String name;
     private int displayOrder;
 
-    @javax.persistence.Column(columnDefinition = "text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci")
+    @javax.persistence.Column(columnDefinition = "mediumtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci")
     private String content;
 
     private String attachmentOriginalName;
@@ -53,7 +53,7 @@ public class LessonPlanLesson {
     private String objectives;
 
     // Plain text of content, kept for search and as input for question generation.
-    @javax.persistence.Column(columnDefinition = "text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci")
+    @javax.persistence.Column(columnDefinition = "mediumtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci")
     private String contentText;
 
     public Integer getId() { return id; }

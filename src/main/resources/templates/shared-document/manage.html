@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{shared-document/layout :: head('Thư viện tài liệu') }"></head>
+<body class="shared-page">
+<header th:replace="~{shared-document/layout :: header}"></header>
+<main class="container shared-main">
+    <header class="shared-header">
+        <h1>Thư viện tài liệu</h1>
+        <a class="btn btn-primary" th:href="@{/tai-lieu/chia-se/dang}">Tạo tài liệu</a>
+    </header>
+    <nav class="shared-tabs" aria-label="Trạng thái tài liệu">
+        <a th:href="@{/tai-lieu/chia-se/cua-toi}" th:aria-current="${tab == 'tat-ca' ? 'page' : null}">Tất cả</a>
+        <a th:href="@{/tai-lieu/chia-se/cua-toi(tab='nhap')}" th:aria-current="${tab == 'nhap' ? 'page' : null}">Bản nháp</a>
+        <a th:href="@{/tai-lieu/chia-se/cua-toi(tab='da-dang')}" th:aria-current="${tab == 'da-dang' ? 'page' : null}">Đã đăng</a>
+        <a th:href="@{/tai-lieu/chia-se/cua-toi(tab='da-an')}" th:aria-current="${tab == 'da-an' ? 'page' : null}">Đã ẩn</a>
+    </nav>
+    <p class="alert alert-danger" role="alert" th:if="${error}" th:text="${error}"></p>
+    <p class="alert alert-success" role="status" th:if="${message}" th:text="${message}"></p>
+    <div class="alert alert-info shared-actions align-items-center" role="status" th:if="${hiddenDocument != null}">
+        <span>Đã ẩn tài liệu.</span>
+        <form th:action="@{/tai-lieu/chia-se/{id}/khoi-phuc(id=${hiddenDocument})}" method="post">
+            <button class="btn btn-sm btn-outline-primary">Hoàn tác</button>
+        </form>
+    </div>
+    <div class="alert alert-info shared-actions align-items-center" role="status" th:if="${hiddenArticle != null}">
+        <span>Đã ẩn bài viết.</span>
+        <form th:action="@{/tai-lieu/chia-se/bai-viet/{id}/trang-thai(id=${hiddenArticle})}" method="post">
+            <input type="hidden" name="visible" value="true">
+            <button class="btn btn-sm btn-outline-primary">Hoàn tác</button>
+        </form>
+    </div>
+    <p class="shared-panel" th:if="${documents.isEmpty() and articles.isEmpty()}">Chưa có tài liệu ở trạng thái này.</p>
+    <div class="shared-grid">
+        <article class="shared-panel shared-card" th:each="doc : ${documents}" th:with="state=${doc.state.name()}">
+            <div class="shared-meta"><strong th:text="${doc.subject.name}">Môn học</strong>
+                <span th:if="${state == 'PUBLISHED'}" class="text-success">Đã đăng</span>
+                <span th:if="${state == 'DRAFT'}">Bản nháp</span>
+                <span th:if="${doc.processing}">Đang chuẩn bị bản xem</span>
+                <span th:if="${state == 'FAILED' or state == 'DRAFT_FAILED'}" class="text-danger">Lỗi xử lý</span>
+                <span th:if="${state == 'HIDDEN'}">Đã ẩn</span>
+            </div>
+            <h2 th:text="${doc.displayTitle}">Tài liệu</h2>
+            <div th:replace="~{shared-document/layout :: scope(${doc})}"></div>
+            <p class="small text-muted mb-0" th:if="${doc.hasFile()}" th:text="${doc.fileName}">Tệp</p>
+            <p th:if="${doc.failure != null and state != 'HIDDEN'}" class="small text-danger mb-0" th:text="${doc.failure}"></p>
+            <div class="shared-actions">
+                <a th:if="${state == 'PUBLISHED'}" class="btn btn-sm btn-outline-primary"
+                   th:href="@{/tai-lieu/chia-se/{id}(id=${doc.id})}">Xem tài liệu</a>
+                <a th:if="${state != 'HIDDEN'}" class="btn btn-sm btn-outline-secondary"
+                   th:href="@{/tai-lieu/chia-se/{id}/chinh-sua(id=${doc.id})}"
+                   th:text="${state == 'PUBLISHED' ? 'Chỉnh sửa' : 'Mở bản nháp'}">Chỉnh sửa</a>
+                <form th:if="${state == 'FAILED' or state == 'DRAFT_FAILED'}"
+                      th:action="@{/tai-lieu/chia-se/{id}/thu-lai(id=${doc.id})}" method="post">
+                    <button class="btn btn-sm btn-outline-secondary">Thử lại</button>
+                </form>
+                <form th:if="${state != 'HIDDEN'}" th:action="@{/tai-lieu/chia-se/{id}/an(id=${doc.id})}" method="post">
+                    <button class="btn btn-sm btn-outline-danger">Ẩn</button>
+                </form>
+                <form th:if="${state == 'HIDDEN'}" th:action="@{/tai-lieu/chia-se/{id}/khoi-phuc(id=${doc.id})}" method="post">
+                    <button class="btn btn-sm btn-outline-primary">Khôi phục</button>
+                </form>
+            </div>
+        </article>
+        <article class="shared-panel shared-card" th:each="article : ${articles}">
+            <div class="shared-meta">
+                <strong th:text="${article.subject == null ? 'Bài viết' : article.subject.name}">Bài viết</strong>
+                <span th:text="${article.active ? 'Đã đăng' : 'Đã ẩn'}"></span>
+            </div>
+            <h2 th:text="${article.title}">Bài viết</h2>
+            <div class="shared-actions">
+                <a th:if="${article.active}" class="btn btn-sm btn-outline-primary" th:href="@{/tai-lieu/{id}(id=${article.id})}">Xem bài viết</a>
+                <a th:if="${article.active}" class="btn btn-sm btn-outline-secondary" th:href="@{/document/edit/{id}(id=${article.id})}">Chỉnh sửa</a>
+                <form th:action="@{/tai-lieu/chia-se/bai-viet/{id}/trang-thai(id=${article.id})}" method="post">
+                    <input type="hidden" name="visible" th:value="${!article.active}">
+                    <button class="btn btn-sm" th:classappend="${article.active ? 'btn-outline-danger' : 'btn-outline-primary'}"
+                            th:text="${article.active ? 'Ẩn' : 'Khôi phục'}">Ẩn</button>
+                </form>
+            </div>
+        </article>
+    </div>
+    <nav class="shared-pages" aria-label="Phân trang tài liệu" th:if="${totalPages > 1}">
+        <a th:if="${documents.number > 0}" th:href="@{/tai-lieu/chia-se/cua-toi(tab=${tab},page=${documents.number - 1})}">Trang trước</a>
+        <span th:text="${documents.number + 1} + ' / ' + ${totalPages}"></span>
+        <a th:if="${documents.number + 1 < totalPages}" th:href="@{/tai-lieu/chia-se/cua-toi(tab=${tab},page=${documents.number + 1})}">Trang sau</a>
+    </nav>
+</main>
+</body>
+</html>

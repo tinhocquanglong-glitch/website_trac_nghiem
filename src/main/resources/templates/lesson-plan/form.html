@@ -8,6 +8,7 @@
     <link th:href="@{/vendors/font-awesome/css/font-awesome.min.css}" rel="stylesheet">
     <link th:href="@{/build/css/custom.min.css}" rel="stylesheet">
     <link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.15.4/css/all.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
     <style>
         :root { --ink: #173042; --muted: #6a7b87; --line: #dbe6eb; --accent: #1b7282; --soft: #f4f8fa; }
         html, body { min-height: 100%; }
@@ -43,6 +44,20 @@
         .rich-editor { min-height: 140px; padding: 10px 12px; background: #fff; border: 1px solid var(--line); border-radius: 0 0 6px 6px; outline: 0; }
         .rich-editor:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(27, 114, 130, .12); }
         .rich-editor:empty:before { content: attr(data-placeholder); color: #9aaab2; }
+        .rich-editor sub { vertical-align: sub; font-size: 0.75em; line-height: 0; }
+        .rich-editor sup { vertical-align: super; font-size: 0.75em; line-height: 0; }
+        .rich-editor.editor-dragover { border-color: #0284c7 !important; background-color: #f0f9ff !important; box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15) !important; }
+        .rich-editor img.lesson-plan-img { max-width: 100%; height: auto; border-radius: 6px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); margin: 8px 0; display: inline-block; }
+        .toolbar-divider { display: inline-block; width: 1px; height: 22px; background: #dbe6eb; margin: 0 4px; vertical-align: middle; }
+        .khtn-palette-box { background: #f0f7fa; border: 1px solid #bce1ec; border-top: none; padding: 10px 12px; font-size: 13px; }
+        .khtn-tabs { display: flex; gap: 6px; border-bottom: 2px solid #d0e7ef; padding-bottom: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+        .khtn-tab-btn { background: #fff; border: 1px solid #c2e0ec; border-radius: 6px; padding: 3px 10px; font-size: 12px; font-weight: 600; color: #173042; cursor: pointer; transition: all 0.15s; }
+        .khtn-tab-btn.active { background: #1b7282; color: #fff; border-color: #1b7282; box-shadow: 0 2px 4px rgba(27,114,130,0.25); }
+        .khtn-sym-group { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-bottom: 4px; }
+        .khtn-sym-group-title { font-size: 11px; font-weight: 700; color: #5a7382; text-transform: uppercase; margin: 4px 0 2px; width: 100%; }
+        .khtn-sym-btn { background: #fff; border: 1px solid #cce2eb; border-radius: 4px; min-width: 28px; height: 28px; padding: 1px 6px; font-size: 13px; font-family: 'Times New Roman', serif, sans-serif; font-weight: 500; color: #173042; cursor: pointer; transition: all 0.1s; display: inline-flex; align-items: center; justify-content: center; user-select: none; }
+        .khtn-sym-btn:hover { background: #e0f2f7; border-color: #1b7282; color: #1b7282; transform: translateY(-1px); }
+        .formula-preview-box { background: #fdfefe; border: 1px solid #cfe2ea; border-radius: 6px; padding: 12px; min-height: 54px; display: flex; align-items: center; justify-content: center; font-size: 1.25em; overflow-x: auto; }
         .empty-copy { color: var(--muted); font-size: 13px; }
         @media (max-width: 768px) { .scope-grid, .start-options, .lesson-meta { grid-template-columns: 1fr; } .lesson-hero { padding: 22px; } }
     </style>
@@ -209,9 +224,11 @@
                                     <textarea class="form-control lesson-content-field" th:name="${prefix + '.content'}" th:text="${lesson.content}"></textarea>
                                     <div>
                                         <div class="rich-toolbar" role="toolbar" aria-label="Định dạng nội dung bài học">
-                                            <button type="button" class="btn btn-light btn-sm" data-command="bold" title="In đậm"><strong>B</strong></button>
-                                            <button type="button" class="btn btn-light btn-sm" data-command="italic" title="In nghiêng"><em>I</em></button>
-                                            <button type="button" class="btn btn-light btn-sm" data-command="underline" title="Gạch chân"><u>U</u></button>
+                                            <button type="button" class="btn btn-light btn-sm" data-command="bold" title="In đậm (Ctrl+B)"><strong>B</strong></button>
+                                            <button type="button" class="btn btn-light btn-sm" data-command="italic" title="In nghiêng (Ctrl+I)"><em>I</em></button>
+                                            <button type="button" class="btn btn-light btn-sm" data-command="underline" title="Gạch chân (Ctrl+U)"><u>U</u></button>
+                                            <button type="button" class="btn btn-light btn-sm" data-command="subscript" title="Chỉ số dưới (Ctrl+=, ví dụ: H₂SO₄, x₁)">X<sub>2</sub></button>
+                                            <button type="button" class="btn btn-light btn-sm" data-command="superscript" title="Chỉ số trên / Lũy thừa (Ctrl+Shift+=, ví dụ: x², 10⁻³, Fe³⁺)">X<sup>2</sup></button>
                                             <button type="button" class="btn btn-light btn-sm" data-command="insertUnorderedList" title="Danh sách"><i class="fas fa-list-ul"></i></button>
                                             <button type="button" class="btn btn-light btn-sm" data-command="insertOrderedList" title="Danh sách đánh số"><i class="fas fa-list-ol"></i></button>
                                             <select class="form-control form-control-sm" data-command="fontSize" title="Cỡ chữ" aria-label="Cỡ chữ">
@@ -220,7 +237,15 @@
                                                 <option value="4">Lớn</option>
                                                 <option value="5">Rất lớn</option>
                                             </select>
+                                            <span class="toolbar-divider"></span>
+                                            <button type="button" class="btn btn-outline-info btn-sm btn-khtn-symbols" title="Bảng ký tự Khoa học Tự nhiên (Toán - Lý - Hóa - Sinh)"><i class="fas fa-atom mr-1"></i> Ký tự KHTN</button>
+                                            <button type="button" class="btn btn-outline-primary btn-sm btn-khtn-formula" title="Soạn công thức Toán / Hóa trực quan có xem trước"><i class="fas fa-square-root-alt mr-1"></i> Công thức</button>
+                                            <button type="button" class="btn btn-outline-success btn-sm btn-khtn-ai" title="AI Chuẩn hóa công thức khoa học trong bài"><i class="fas fa-magic mr-1"></i> AI KHTN</button>
+                                            <span class="toolbar-divider"></span>
+                                            <button type="button" class="btn btn-outline-secondary btn-sm btn-insert-image" title="Chèn hình ảnh từ máy tính (hoặc kéo thả / dán Ctrl+V trực tiếp vào bài)"><i class="fas fa-image mr-1"></i> Chèn ảnh</button>
+                                            <input type="file" class="lesson-image-file-input" accept="image/png,image/jpeg,image/gif,image/webp" style="display: none;">
                                         </div>
+                                        <div class="khtn-palette-box" style="display: none;"></div>
                                         <div class="rich-editor" contenteditable="true" data-placeholder="Soạn nội dung bài học tại đây..."></div>
                                     </div>
                                     <div class="lesson-file">
@@ -250,7 +275,105 @@
             </form>
         </div>
     </main>
-    <div th:insert="~{index.html :: footerAdmin}"></div>
+
+    <!-- Modal 1: Soạn công thức Toán / Khoa học trực quan (KaTeX Live Preview) -->
+    <div class="modal fade" id="khtnFormulaModal" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-lg" role="document">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title font-weight-bold"><i class="fas fa-square-root-alt mr-2"></i>Soạn công thức Toán / Khoa học trực quan</h5>
+                    <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group mb-2">
+                        <label class="font-weight-bold small text-muted text-uppercase mb-1">1. Mẫu công thức thường dùng (Click để chọn):</label>
+                        <div class="d-flex flex-wrap gap-2 mb-2" id="formulaTemplates" style="gap: 6px;">
+                            <button type="button" class="btn btn-outline-secondary btn-sm template-btn" data-code="\frac{a}{b}">Phân số a/b</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm template-btn" data-code="\sqrt{x}">Căn bậc 2 √x</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm template-btn" data-code="\sqrt[n]{x}">Căn bậc n</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm template-btn" data-code="x^{2} - 4x + 3 = 0">PT bậc 2</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm template-btn" data-code="\int_{a}^{b} f(x)dx">Tích phân ∫</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm template-btn" data-code="\lim_{x \to x_0} f(x)">Giới hạn lim</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm template-btn" data-code="\begin{cases} 2x + y = 5 \\\\ x - y = 1 \end{cases}">Hệ phương trình</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm template-btn" data-code="\vec{F} = m\vec{a}">Vector F⃗</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm template-btn" data-code="\ce{Fe + H2SO4 -> FeSO4 + H2 ^}">Phương trình Hóa học (mhchem)</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm template-btn" data-code="\ce{CaCO3 ->[t^o] CaO + CO2 ^}">Phản ứng có t°</button>
+                        </div>
+                    </div>
+
+                    <div class="form-group mb-3">
+                        <label for="formulaInput" class="font-weight-bold small text-muted text-uppercase mb-1">2. Mã công thức (LaTeX / mhchem):</label>
+                        <textarea id="formulaInput" class="form-control" rows="3" placeholder="Nhập hoặc click mẫu phía trên... (ví dụ: \frac{a}{b} hoặc \ce{H2SO4})"></textarea>
+                        <small class="form-text text-muted">Mẹo: Hệ thống tự động xem trước công thức ngay phía dưới theo thời gian thực.</small>
+                    </div>
+
+                    <div class="form-group mb-2">
+                        <label class="font-weight-bold small text-muted text-uppercase mb-1">3. Xem trước công thức (Live Preview):</label>
+                        <div id="formulaLivePreview" class="formula-preview-box">
+                            <span class="text-muted small">Công thức hiển thị tại đây...</span>
+                        </div>
+                    </div>
+
+                    <div class="custom-control custom-checkbox mt-2">
+                        <input type="checkbox" class="custom-control-input" id="chkDisplayBlock">
+                        <label class="custom-control-label small" for="chkDisplayBlock">Hiển thị dạng khối riêng biệt (Block / Căn giữa dòng - $$...$$)</label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Đóng</button>
+                    <button type="button" class="btn btn-primary font-weight-bold" id="btnInsertFormula"><i class="fas fa-check mr-1"></i> Chèn vào bài dạy</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal 2: Trợ lý AI Chuẩn hóa công thức Khoa học Tự nhiên -->
+    <div class="modal fade" id="khtnAiModal" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-lg" role="document">
+            <div class="modal-content">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title font-weight-bold"><i class="fas fa-magic mr-2"></i>Trợ lý AI: Chuẩn hóa công thức Khoa học Tự nhiên</h5>
+                    <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-info py-2 small mb-3">
+                        <i class="fas fa-info-circle mr-1"></i> AI sẽ tự động rà soát nội dung bài dạy, nhận diện các công thức viết thô (Toán, Vật lý, Hóa học, Sinh học) và chuyển hóa thành định dạng công thức khoa học chuẩn đẹp mắt, giữ nguyên 100% lời văn của bạn.
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="font-weight-bold small text-muted text-uppercase">Nội dung bài học hiện tại:</label>
+                            <div id="aiOriginalContent" class="form-control" style="height: 180px; overflow-y: auto; background: #f8fafc; font-size: 13px; white-space: pre-wrap;"></div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="font-weight-bold small text-muted text-uppercase">Kết quả sau khi AI chuẩn hóa:</label>
+                            <div id="aiFormattedResult" class="form-control" style="height: 180px; overflow-y: auto; background: #fff; font-size: 13px; white-space: pre-wrap;">
+                                <span class="text-muted font-italic">Bấm nút "Bắt đầu chuẩn hóa" bên dưới...</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="aiPreviewBox" class="p-2 border rounded bg-light" style="display: none; max-height: 140px; overflow-y: auto;">
+                        <div class="small font-weight-bold text-muted mb-1">Xem trước kết xuất công thức:</div>
+                        <div id="aiPreviewRendered" style="font-size: 14px;"></div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Hủy bỏ</button>
+                    <button type="button" class="btn btn-outline-success font-weight-bold" id="btnTriggerAiFormat">
+                        <i class="fas fa-robot mr-1"></i> Bắt đầu chuẩn hóa bằng AI
+                    </button>
+                    <button type="button" class="btn btn-success font-weight-bold" id="btnApplyAiResult" disabled>
+                        <i class="fas fa-check mr-1"></i> Áp dụng vào bài dạy
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+        <div th:insert="~{index.html :: footerAdmin}"></div>
 </div></div>
 
 <template id="chapterTemplate">
@@ -297,9 +420,11 @@
         <textarea class="form-control lesson-content-field" name="__PREFIX__.content"></textarea>
         <div>
             <div class="rich-toolbar" role="toolbar" aria-label="Định dạng nội dung bài học">
-                <button type="button" class="btn btn-light btn-sm" data-command="bold" title="In đậm"><strong>B</strong></button>
-                <button type="button" class="btn btn-light btn-sm" data-command="italic" title="In nghiêng"><em>I</em></button>
-                <button type="button" class="btn btn-light btn-sm" data-command="underline" title="Gạch chân"><u>U</u></button>
+                <button type="button" class="btn btn-light btn-sm" data-command="bold" title="In đậm (Ctrl+B)"><strong>B</strong></button>
+                <button type="button" class="btn btn-light btn-sm" data-command="italic" title="In nghiêng (Ctrl+I)"><em>I</em></button>
+                <button type="button" class="btn btn-light btn-sm" data-command="underline" title="Gạch chân (Ctrl+U)"><u>U</u></button>
+                <button type="button" class="btn btn-light btn-sm" data-command="subscript" title="Chỉ số dưới (Ctrl+=, ví dụ: H₂SO₄, x₁)">X<sub>2</sub></button>
+                <button type="button" class="btn btn-light btn-sm" data-command="superscript" title="Chỉ số trên / Lũy thừa (Ctrl+Shift+=, ví dụ: x², 10⁻³, Fe³⁺)">X<sup>2</sup></button>
                 <button type="button" class="btn btn-light btn-sm" data-command="insertUnorderedList" title="Danh sách"><i class="fas fa-list-ul"></i></button>
                 <button type="button" class="btn btn-light btn-sm" data-command="insertOrderedList" title="Danh sách đánh số"><i class="fas fa-list-ol"></i></button>
                 <select class="form-control form-control-sm" data-command="fontSize" title="Cỡ chữ" aria-label="Cỡ chữ">
@@ -308,7 +433,15 @@
                     <option value="4">Lớn</option>
                     <option value="5">Rất lớn</option>
                 </select>
+                <span class="toolbar-divider"></span>
+                <button type="button" class="btn btn-outline-info btn-sm btn-khtn-symbols" title="Bảng ký tự Khoa học Tự nhiên (Toán - Lý - Hóa - Sinh)"><i class="fas fa-atom mr-1"></i> Ký tự KHTN</button>
+                <button type="button" class="btn btn-outline-primary btn-sm btn-khtn-formula" title="Soạn công thức Toán / Hóa trực quan có xem trước"><i class="fas fa-square-root-alt mr-1"></i> Công thức</button>
+                <button type="button" class="btn btn-outline-success btn-sm btn-khtn-ai" title="AI Chuẩn hóa công thức khoa học trong bài"><i class="fas fa-magic mr-1"></i> AI KHTN</button>
+                <span class="toolbar-divider"></span>
+                <button type="button" class="btn btn-outline-secondary btn-sm btn-insert-image" title="Chèn hình ảnh từ máy tính (hoặc kéo thả / dán Ctrl+V trực tiếp vào bài)"><i class="fas fa-image mr-1"></i> Chèn ảnh</button>
+                <input type="file" class="lesson-image-file-input" accept="image/png,image/jpeg,image/gif,image/webp" style="display: none;">
             </div>
+            <div class="khtn-palette-box" style="display: none;"></div>
             <div class="rich-editor" contenteditable="true" data-placeholder="Soạn nội dung bài học tại đây..."></div>
         </div>
         <div class="lesson-file"><input type="file" accept=".doc,.docx" name="__PREFIX__.attachment"></div>
@@ -364,6 +497,94 @@
                     field.value = editor.innerHTML;
                 });
             }
+        }
+
+        function insertHtmlAtCursor(editor, html) {
+            editor.focus();
+            const sel = window.getSelection();
+            if (sel && sel.rangeCount > 0) {
+                let range = sel.getRangeAt(0);
+                if (!editor.contains(range.commonAncestorContainer)) {
+                    range = document.createRange();
+                    range.selectNodeContents(editor);
+                    range.collapse(false);
+                }
+                const temp = document.createElement('div');
+                temp.innerHTML = html;
+                const frag = document.createDocumentFragment();
+                let node, lastNode;
+                while ((node = temp.firstChild)) {
+                    lastNode = frag.appendChild(node);
+                }
+                range.deleteContents();
+                range.insertNode(frag);
+                if (lastNode) {
+                    range = range.cloneRange();
+                    range.setStartAfter(lastNode);
+                    range.collapse(true);
+                    sel.removeAllRanges();
+                    sel.addRange(range);
+                }
+            } else {
+                editor.innerHTML += html;
+            }
+            editor.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+
+        function uploadAndInsertImage(file, editor) {
+            if (!file || !editor) return;
+            if (!file.type || !file.type.startsWith('image/')) {
+                alert('Vui lòng chọn file hình ảnh hợp lệ (PNG, JPG, JPEG, GIF, WEBP).');
+                return;
+            }
+            if (file.size > 15 * 1024 * 1024) {
+                alert('Dung lượng ảnh vượt quá giới hạn 15 MB.');
+                return;
+            }
+
+            const placeholderId = 'upload_ph_' + Date.now();
+            const placeholderHtml = '<div id="' + placeholderId + '" class="alert alert-info py-2 px-3 my-2 text-center small" style="border: 1px dashed #0284c7; background: #f0f9ff; color: #0369a1;"><i class="fas fa-spinner fa-spin mr-1"></i> Đang tải ảnh lên máy chủ, vui lòng đợi...</div>';
+            insertHtmlAtCursor(editor, placeholderHtml);
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            $.ajax({
+                url: '/lesson-plans/api/upload-image',
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                success: function(res) {
+                    const ph = document.getElementById(placeholderId);
+                    if (res && res.success && res.url) {
+                        const alt = res.fileName ? res.fileName.replace(/"/g, '&quot;') : 'Hình ảnh bài dạy';
+                        const imgTag = '<p class="text-center my-2"><img src="' + res.url + '" class="img-fluid lesson-plan-img" alt="' + alt + '" style="max-width: 100%; height: auto; border-radius: 6px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); margin: 8px 0;"></p>';
+                        if (ph) {
+                            const temp = document.createElement('div');
+                            temp.innerHTML = imgTag;
+                            ph.replaceWith(...temp.childNodes);
+                        } else {
+                            insertHtmlAtCursor(editor, imgTag);
+                        }
+                    } else {
+                        if (ph) ph.remove();
+                        alert(res && res.message ? res.message : 'Lỗi tải ảnh lên');
+                    }
+                    editor.dispatchEvent(new Event('input', { bubbles: true }));
+                },
+                error: function(xhr) {
+                    const ph = document.getElementById(placeholderId);
+                    if (ph) ph.remove();
+                    let msg = 'Không thể tải ảnh lên.';
+                    try {
+                        const json = JSON.parse(xhr.responseText);
+                        if (json && json.message) msg = json.message;
+                    } catch (e) {}
+                    alert(msg);
+                    editor.dispatchEvent(new Event('input', { bubbles: true }));
+                }
+            });
         }
 
         function syncAllEditors() {
@@ -478,7 +699,7 @@
         function loadCurriculum() {
             curriculum = { editable: false, topics: [] };
             if (!subjectSelect.value || !gradeSelect.value) {
-                curriculumStatus.textContent = 'Chọn môn và khối để gắn giáo án với chương trình học.';
+                curriculumStatus.textContent = 'Chọn môn và khối để gắn Kế hoạch bài dạy với chương trình học.';
                 builder.querySelectorAll('.curriculum-lesson').forEach(fillCurriculumSelect);
                 return Promise.resolve();
             }
@@ -575,6 +796,16 @@
             if (event.target.closest('button[data-command]')) event.preventDefault();
         });
         builder.addEventListener('click', function (event) {
+            const insertImgBtn = event.target.closest('.btn-insert-image');
+            if (insertImgBtn) {
+                const lesson = insertImgBtn.closest('.lesson-editor');
+                const fileInput = lesson ? lesson.querySelector('.lesson-image-file-input') : null;
+                if (fileInput) {
+                    fileInput.value = '';
+                    fileInput.click();
+                }
+                return;
+            }
             const command = event.target.closest('button[data-command]');
             if (command) {
                 const lesson = command.closest('.lesson-editor');
@@ -594,6 +825,15 @@
             if (addLessonButton) { appendLesson(addLessonButton.closest('.chapter-editor')); refreshBuilder(); }
         });
         builder.addEventListener('change', function (event) {
+            if (event.target.classList.contains('lesson-image-file-input')) {
+                const file = event.target.files && event.target.files[0];
+                const lesson = event.target.closest('.lesson-editor');
+                const editor = lesson ? lesson.querySelector('.rich-editor') : null;
+                if (file && editor) {
+                    uploadAndInsertImage(file, editor);
+                }
+                return;
+            }
             if (event.target.matches('[data-command="fontSize"]')) {
                 const lesson = event.target.closest('.lesson-editor');
                 const editor = lesson && lesson.querySelector('.rich-editor');
@@ -609,6 +849,51 @@
                 updateLinkStatus(event.target.closest('.lesson-editor'));
             }
             if (event.target.classList.contains('lesson-name')) syncDocumentTargets();
+        });
+
+        // Global Paste (Ctrl+V) & Drag-and-Drop for images in rich editors
+        document.addEventListener('paste', function(e) {
+            const editor = e.target.closest('.rich-editor');
+            if (!editor) return;
+            const clipboard = (e.clipboardData || window.clipboardData);
+            if (!clipboard || !clipboard.items) return;
+            for (let i = 0; i < clipboard.items.length; i++) {
+                const item = clipboard.items[i];
+                if (item.type && item.type.indexOf('image') !== -1) {
+                    const file = item.getAsFile();
+                    if (file) {
+                        e.preventDefault();
+                        uploadAndInsertImage(file, editor);
+                        return;
+                    }
+                }
+            }
+        });
+
+        document.addEventListener('dragover', function(e) {
+            const editor = e.target.closest('.rich-editor');
+            if (editor) {
+                e.preventDefault();
+                editor.classList.add('editor-dragover');
+            }
+        });
+        document.addEventListener('dragleave', function(e) {
+            const editor = e.target.closest('.rich-editor');
+            if (editor) editor.classList.remove('editor-dragover');
+        });
+        document.addEventListener('drop', function(e) {
+            const editor = e.target.closest('.rich-editor');
+            if (editor) {
+                editor.classList.remove('editor-dragover');
+                const dt = (e.dataTransfer || window.dataTransfer);
+                if (dt && dt.files && dt.files.length > 0) {
+                    const file = dt.files[0];
+                    if (file && file.type && file.type.indexOf('image') !== -1) {
+                        e.preventDefault();
+                        uploadAndInsertImage(file, editor);
+                    }
+                }
+            }
         });
         if (targetSelect) targetSelect.addEventListener('change', function () {
             if (targetSelect.selectedOptions.length) targetChapter.value = targetSelect.selectedOptions[0].dataset.chapterIndex;
@@ -635,5 +920,430 @@
         loadCurriculum();
     })();
 </script>
+<!-- KaTeX Scripts for Mathematics & Science -->
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/mhchem.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<script>
+    // Palette HTML Generator
+    function getSciencePaletteHtml() {
+        return `
+        <div class="khtn-palette-inner">
+            <div class="khtn-tabs">
+                <button type="button" class="khtn-tab-btn active" data-tab="math"><i class="fas fa-square-root-alt mr-1"></i> 📐 Toán học</button>
+                <button type="button" class="khtn-tab-btn" data-tab="physics"><i class="fas fa-bolt mr-1"></i> ⚡ Vật lý</button>
+                <button type="button" class="khtn-tab-btn" data-tab="chem"><i class="fas fa-flask mr-1"></i> 🧪 Hóa học</button>
+                <button type="button" class="khtn-tab-btn" data-tab="bio"><i class="fas fa-dna mr-1"></i> 🧬 Sinh học</button>
+                <button type="button" class="btn btn-sm btn-link ml-auto text-secondary p-0 btn-close-palette" title="Đóng bảng ký tự" style="line-height: 1;"><i class="fas fa-times"></i></button>
+            </div>
+            
+            <!-- Tab Toán -->
+            <div class="khtn-tab-pane khtn-pane-math">
+                <div class="khtn-sym-group">
+                    <span class="khtn-sym-group-title">Phép tính & So sánh:</span>
+                    <button type="button" class="khtn-sym-btn" data-sym="±">±</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="×">×</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="÷">÷</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="≠">≠</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="≈">≈</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="≤">≤</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="≥">≥</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="∞">∞</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="π">π</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="°">°</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="|x|">|x|</button>
+                </div>
+                <div class="khtn-sym-group">
+                    <span class="khtn-sym-group-title">Mẫu công thức (LaTeX):</span>
+                    <button type="button" class="khtn-sym-btn" data-sym="$\\frac{a}{b}$" title="Phân số">a/b</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="$\\sqrt{x}$" title="Căn bậc hai">√x</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="$\\sqrt[n]{x}$" title="Căn bậc n">ⁿ√x</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="x^2" data-mode="sup" title="Số mũ x²">x²</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="x_1" data-mode="sub" title="Chỉ số dưới x₁">x₁</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="$\\int_{a}^{b} f(x)dx$" title="Tích phân">∫</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="$\\sum_{i=1}^{n}$" title="Tổng sigma">∑</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="$\\lim_{x \\to x_0}$" title="Giới hạn">lim</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="$\\begin{cases} x + y = 1 \\\\ x - y = 0 \\end{cases}$" title="Hệ phương trình">{hpt</button>
+                </div>
+                <div class="khtn-sym-group">
+                    <span class="khtn-sym-group-title">Hình học, Vector & Tập hợp:</span>
+                    <button type="button" class="khtn-sym-btn" data-sym="⊥">⊥</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="∥">∥</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="∠">∠</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="△">△</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="∼">∼</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="≅">≅</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="$\\vec{v}$" title="Vector v">v⃗</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="$\\vec{AB}$" title="Vector AB">AB⃗</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="$\\widehat{ABC}$" title="Góc ABC">ABĈ</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="∈">∈</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="∉">∉</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="⊂">⊂</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="⊆">⊆</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="∪">∪</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="∩">∩</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="∅">∅</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="∀">∀</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="∃">∃</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="⇒">⇒</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="⇔">⇔</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="$\\mathbb{R}$">ℝ</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="$\\mathbb{N}$">ℕ</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="$\\mathbb{Z}$">ℤ</button>
+                </div>
+            </div>
+
+            <!-- Tab Vật lý -->
+            <div class="khtn-tab-pane khtn-pane-physics" style="display: none;">
+                <div class="khtn-sym-group">
+                    <span class="khtn-sym-group-title">Ký tự Hy Lạp trong Vật lý:</span>
+                    <button type="button" class="khtn-sym-btn" data-sym="α">α</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="β">β</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="γ">γ</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="δ">δ</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="Δ">Δ</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="ε">ε</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="η">η</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="θ">θ</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="λ">λ</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="μ">μ</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="π">π</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="ρ">ρ</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="σ">σ</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="τ">τ</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="φ">φ</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="ω">ω</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="Ω">Ω (Ohm)</button>
+                </div>
+                <div class="khtn-sym-group">
+                    <span class="khtn-sym-group-title">Đại lượng Vector & Đơn vị:</span>
+                    <button type="button" class="khtn-sym-btn" data-sym="$\\vec{F}$">F⃗</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="$\\vec{v}$">v⃗</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="$\\vec{a}$">a⃗</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="$\\vec{E}$">E⃗</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="$\\vec{B}$">B⃗</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="$\\vec{P}$">P⃗</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="v₀">v₀</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="t₀">t₀</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="Δt">Δt</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="°C">°C</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="kΩ">kΩ</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="μF">μF</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="mH">mH</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="rad/s">rad/s</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="m/s²">m/s²</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="10⁻³">10⁻³</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="10⁻⁶">10⁻⁶</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="10⁻⁹">10⁻⁹</button>
+                </div>
+            </div>
+
+            <!-- Tab Hóa học -->
+            <div class="khtn-tab-pane khtn-pane-chem" style="display: none;">
+                <div class="khtn-sym-group">
+                    <span class="khtn-sym-group-title">Mũi tên phản ứng & Hiện tượng:</span>
+                    <button type="button" class="khtn-sym-btn" data-sym=" → ">→</button>
+                    <button type="button" class="khtn-sym-btn" data-sym=" ⇌ ">⇌ (thuận nghịch)</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="↓">↓ (kết tủa)</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="↑">↑ (khí bay lên)</button>
+                    <button type="button" class="khtn-sym-btn" data-sym=" $\\xrightarrow{t^\\circ}$ ">→(t°)</button>
+                    <button type="button" class="khtn-sym-btn" data-sym=" $\\xrightarrow{xt, t^\\circ}$ ">→(xt, t°)</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="−">−</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="=">=</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="≡">≡</button>
+                </div>
+                <div class="khtn-sym-group">
+                    <span class="khtn-sym-group-title">Ion & Điện tích:</span>
+                    <button type="button" class="khtn-sym-btn" data-sym="H⁺">H⁺</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="OH⁻">OH⁻</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="Fe²⁺">Fe²⁺</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="Fe³⁺">Fe³⁺</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="Cu²⁺">Cu²⁺</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="Al³⁺">Al³⁺</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="SO₄²⁻">SO₄²⁻</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="NO₃⁻">NO₃⁻</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="Cl⁻">Cl⁻</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="(dd)">(dd)</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="(k)">(k)</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="(r)">(r)</button>
+                </div>
+                <div class="khtn-sym-group">
+                    <span class="khtn-sym-group-title">Hợp chất thông dụng:</span>
+                    <button type="button" class="khtn-sym-btn" data-sym="H₂SO₄">H₂SO₄</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="HCl">HCl</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="HNO₃">HNO₃</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="NaOH">NaOH</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="Ca(OH)₂">Ca(OH)₂</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="Ba(OH)₂">Ba(OH)₂</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="CaCO₃">CaCO₃</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="BaSO₄">BaSO₄</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="CO₂">CO₂</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="SO₂">SO₂</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="H₂O">H₂O</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="Fe₂O₃">Fe₂O₃</button>
+                </div>
+            </div>
+
+            <!-- Tab Sinh học -->
+            <div class="khtn-tab-pane khtn-pane-bio" style="display: none;">
+                <div class="khtn-sym-group">
+                    <span class="khtn-sym-group-title">Ký hiệu lai giống & Giới tính:</span>
+                    <button type="button" class="khtn-sym-btn" data-sym="♂">♂ (đực)</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="♀">♀ (cái)</button>
+                    <button type="button" class="khtn-sym-btn" data-sym=" × ">× (phép lai)</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="P: ">P:</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="F₁: ">F₁:</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="F₂: ">F₂:</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="F₃: ">F₃:</button>
+                </div>
+                <div class="khtn-sym-group">
+                    <span class="khtn-sym-group-title">Kiểu gen & Cấu trúc:</span>
+                    <button type="button" class="khtn-sym-btn" data-sym="Aa">Aa</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="Bb">Bb</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="AaBb">AaBb</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="$\\frac{AB}{ab}$">AB/ab</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="$\\frac{Ab}{aB}$">Ab/aB</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="μm">μm</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="nm">nm</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="bp">bp</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="kb">kb</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="ADN">ADN</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="ARN">ARN</button>
+                    <button type="button" class="khtn-sym-btn" data-sym="NST">NST</button>
+                </div>
+            </div>
+        </div>
+        `;
+    }
+
+    let activeEditorRef = null;
+
+    function insertTextToEditor(editor, text) {
+        if (!editor) return;
+        editor.focus();
+        const sel = window.getSelection();
+        if (sel && sel.getRangeAt && sel.rangeCount) {
+            const range = sel.getRangeAt(0);
+            range.deleteContents();
+            const node = document.createTextNode(text);
+            range.insertNode(node);
+            range.setStartAfter(node);
+            range.setEndAfter(node);
+            sel.removeAllRanges();
+            sel.addRange(range);
+        } else {
+            document.execCommand('insertText', false, text);
+        }
+        editor.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+
+    document.addEventListener('focusin', function (e) {
+        if (e.target && e.target.classList.contains('rich-editor')) {
+            activeEditorRef = e.target;
+        }
+    });
+
+    document.addEventListener('click', function (e) {
+        // 1. Toggle KHTN Symbols Palette
+        const btnSymbols = e.target.closest('.btn-khtn-symbols');
+        if (btnSymbols) {
+            const lesson = btnSymbols.closest('.lesson-editor');
+            const paletteBox = lesson.querySelector('.khtn-palette-box');
+            activeEditorRef = lesson.querySelector('.rich-editor');
+            if (paletteBox.style.display === 'none' || !paletteBox.style.display) {
+                if (!paletteBox.innerHTML.trim()) {
+                    paletteBox.innerHTML = getSciencePaletteHtml();
+                }
+                paletteBox.style.display = 'block';
+                btnSymbols.classList.add('active');
+            } else {
+                paletteBox.style.display = 'none';
+                btnSymbols.classList.remove('active');
+            }
+            return;
+        }
+
+        // Close Palette
+        const btnClose = e.target.closest('.btn-close-palette');
+        if (btnClose) {
+            const paletteBox = btnClose.closest('.khtn-palette-box');
+            paletteBox.style.display = 'none';
+            const lesson = paletteBox.closest('.lesson-editor');
+            const btn = lesson.querySelector('.btn-khtn-symbols');
+            if (btn) btn.classList.remove('active');
+            return;
+        }
+
+        // Palette Tab Switch
+        const tabBtn = e.target.closest('.khtn-tab-btn');
+        if (tabBtn) {
+            const inner = tabBtn.closest('.khtn-palette-inner');
+            inner.querySelectorAll('.khtn-tab-btn').forEach(b => b.classList.remove('active'));
+            tabBtn.classList.add('active');
+            const tab = tabBtn.dataset.tab;
+            inner.querySelectorAll('.khtn-tab-pane').forEach(p => p.style.display = 'none');
+            const pane = inner.querySelector('.khtn-pane-' + tab);
+            if (pane) pane.style.display = 'block';
+            return;
+        }
+
+        // Insert Symbol Button
+        const symBtn = e.target.closest('.khtn-sym-btn');
+        if (symBtn) {
+            const lesson = symBtn.closest('.lesson-editor');
+            const editor = lesson ? lesson.querySelector('.rich-editor') : activeEditorRef;
+            if (editor) {
+                const sym = symBtn.dataset.sym;
+                const mode = symBtn.dataset.mode;
+                if (mode === 'sup') {
+                    editor.focus();
+                    document.execCommand('superscript', false, null);
+                    document.execCommand('insertText', false, '2');
+                    document.execCommand('superscript', false, null);
+                } else if (mode === 'sub') {
+                    editor.focus();
+                    document.execCommand('subscript', false, null);
+                    document.execCommand('insertText', false, '1');
+                    document.execCommand('subscript', false, null);
+                } else {
+                    insertTextToEditor(editor, sym);
+                }
+            }
+            return;
+        }
+
+        // 2. Open Formula Modal
+        const btnFormula = e.target.closest('.btn-khtn-formula');
+        if (btnFormula) {
+            const lesson = btnFormula.closest('.lesson-editor');
+            activeEditorRef = lesson ? lesson.querySelector('.rich-editor') : null;
+            $('#khtnFormulaModal').modal('show');
+            setTimeout(function() {
+                $('#formulaInput').focus();
+                updateFormulaPreview();
+            }, 300);
+            return;
+        }
+
+        // 3. Open AI KHTN Modal
+        const btnAi = e.target.closest('.btn-khtn-ai');
+        if (btnAi) {
+            const lesson = btnAi.closest('.lesson-editor');
+            activeEditorRef = lesson ? lesson.querySelector('.rich-editor') : null;
+            if (!activeEditorRef) return;
+            const content = activeEditorRef.innerHTML.trim();
+            if (!content) {
+                alert('Nội dung bài học đang trống. Vui lòng soạn nội dung trước khi dùng AI chuẩn hóa công thức!');
+                return;
+            }
+            $('#aiOriginalContent').html(content);
+            $('#aiFormattedResult').html('<span class="text-muted font-italic">Bấm nút "Bắt đầu chuẩn hóa" bên dưới...</span>');
+            $('#aiPreviewBox').hide();
+            $('#btnApplyAiResult').prop('disabled', true);
+            $('#khtnAiModal').modal('show');
+            return;
+        }
+    });
+
+    // Formula Modal Handlers
+    $('#formulaTemplates').on('click', '.template-btn', function() {
+        const code = $(this).data('code');
+        $('#formulaInput').val(code);
+        updateFormulaPreview();
+    });
+
+    $('#formulaInput').on('input', updateFormulaPreview);
+    $('#chkDisplayBlock').on('change', updateFormulaPreview);
+
+    function updateFormulaPreview() {
+        const code = $('#formulaInput').val().trim();
+        const previewEl = document.getElementById('formulaLivePreview');
+        if (!code) {
+            previewEl.innerHTML = '<span class="text-muted small">Công thức hiển thị tại đây...</span>';
+            return;
+        }
+        try {
+            if (window.katex) {
+                previewEl.innerHTML = '';
+                katex.render(code, previewEl, {
+                    displayMode: $('#chkDisplayBlock').is(':checked'),
+                    throwOnError: false
+                });
+            } else {
+                previewEl.textContent = code;
+            }
+        } catch (err) {
+            previewEl.innerHTML = '<span class="text-danger small">' + err.message + '</span>';
+        }
+    }
+
+    $('#btnInsertFormula').on('click', function() {
+        const code = $('#formulaInput').val().trim();
+        if (!code) return;
+        const isBlock = $('#chkDisplayBlock').is(':checked');
+        const wrapped = isBlock ? ('$$' + code + '$$\n') : ('$' + code + '$ ');
+        if (activeEditorRef) {
+            insertTextToEditor(activeEditorRef, wrapped);
+        }
+        $('#khtnFormulaModal').modal('hide');
+    });
+
+    // AI KHTN Handlers
+    $('#btnTriggerAiFormat').on('click', function() {
+        if (!activeEditorRef) return;
+        const $btn = $(this);
+        const origText = $btn.html();
+        $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin mr-1"></i> AI đang phân tích & chuẩn hóa...');
+
+        const subjectSelect = document.getElementById('subject');
+        const subjectName = subjectSelect && subjectSelect.selectedIndex >= 0 ? subjectSelect.options[subjectSelect.selectedIndex].text : '';
+
+        $.ajax({
+            url: '/lesson-plans/api/ai-format-formula',
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({
+                content: activeEditorRef.innerHTML,
+                subject: subjectName
+            }),
+            success: function(res) {
+                $btn.prop('disabled', false).html(origText);
+                if (res && res.formatted) {
+                    $('#aiFormattedResult').html(res.formatted);
+                    $('#btnApplyAiResult').prop('disabled', false);
+
+                    const previewEl = document.getElementById('aiPreviewRendered');
+                    previewEl.innerHTML = res.formatted;
+                    $('#aiPreviewBox').show();
+                    if (window.renderMathInElement) {
+                        renderMathInElement(previewEl, {
+                            delimiters: [
+                                {left: '$$', right: '$$', display: true},
+                                {left: '$', right: '$', display: false}
+                            ],
+                            throwOnError: false
+                        });
+                    }
+                } else {
+                    alert('Không nhận được kết quả chuẩn hóa từ AI.');
+                }
+            },
+            error: function(xhr) {
+                $btn.prop('disabled', false).html(origText);
+                alert('Lỗi khi gọi AI: ' + (xhr.responseJSON && xhr.responseJSON.error ? xhr.responseJSON.error : 'Không thể kết nối máy chủ.'));
+            }
+        });
+    });
+
+    $('#btnApplyAiResult').on('click', function() {
+        const formatted = $('#aiFormattedResult').html();
+        if (formatted && activeEditorRef) {
+            activeEditorRef.innerHTML = formatted;
+            activeEditorRef.dispatchEvent(new Event('input', { bubbles: true }));
+            $('#khtnAiModal').modal('hide');
+        }
+    });
+</script>
 </body>
+
 </html>

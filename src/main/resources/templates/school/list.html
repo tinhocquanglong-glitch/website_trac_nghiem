@@ -79,6 +79,7 @@
                             <th>#</th>
                             <th>Mã trường</th>
                             <th>Tên trường</th>
+                            <th>Cấp học</th>
                             <th>Tỉnh / Thành phố</th>
                             <th>Quận / Huyện</th>
                             <th>Xã / Phường</th>
@@ -88,12 +89,18 @@
                         </thead>
                         <tbody>
                         <tr th:if="${schools.content.empty}">
-                            <td colspan="8" class="text-muted">Không tìm thấy trường học nào.</td>
+                            <td colspan="9" class="text-muted">Không tìm thấy trường học nào.</td>
                         </tr>
                         <tr th:each="s, state : ${schools.content}">
                             <td th:text="${state.count + (schools.number * schools.size)}"></td>
                             <td><strong th:text="${s.schoolCode != null ? s.schoolCode : '-'}"></strong></td>
                             <td class="text-left font-weight-bold" th:text="${s.name}"></td>
+                            <td>
+                                <span th:if="${s.schoolLevel == 1}" class="badge badge-info">Tiểu học</span>
+                                <span th:if="${s.schoolLevel == 2}" class="badge badge-primary">THCS</span>
+                                <span th:if="${s.schoolLevel == 3}" class="badge badge-success">THPT</span>
+                                <span th:if="${s.schoolLevel == null}" class="badge badge-secondary">Liên cấp</span>
+                            </td>
                             <td th:text="${s.provinceName != null ? s.provinceName : '-'}"></td>
                             <td th:text="${s.districtName != null ? s.districtName : '-'}"></td>
                             <td th:text="${s.wardName != null ? s.wardName : '-'}"></td>
@@ -104,12 +111,14 @@
                             <td>
                                 <div class="btn-group">
                                     <a th:href="@{'/school/edit/' + ${s.id}}" class="btn btn-sm btn-info" title="Sửa"><i class="fa fa-edit"></i></a>
-                                    <a th:href="@{'/school/toggle/' + ${s.id}}" class="btn btn-sm btn-warning"
+                                    <a th:if="${s.id != 1 and s.schoolCode != 'FREE-001'}"
+                                       th:href="@{'/school/toggle/' + ${s.id}}" class="btn btn-sm btn-warning"
                                        th:title="${s.active ? 'Khóa' : 'Kích hoạt'}"
                                        onclick="return confirm('Bạn có chắc muốn đổi trạng thái trường này? Khi khóa, tài khoản của trường sẽ không đăng nhập được.')">
                                         <i th:class="${s.active ? 'fa fa-ban' : 'fa fa-check'}"></i>
                                     </a>
-                                    <button type="button" class="btn btn-sm btn-danger js-delete-school" title="Xóa"
+                                    <button th:if="${s.id != 1 and s.schoolCode != 'FREE-001'}"
+                                            type="button" class="btn btn-sm btn-danger js-delete-school" title="Xóa"
                                             th:data-action="@{/school/delete/{id}(id=${s.id})}"
                                             th:data-name="${s.name}">
                                         <i class="fa fa-trash"></i>

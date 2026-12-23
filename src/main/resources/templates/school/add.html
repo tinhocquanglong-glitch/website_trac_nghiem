@@ -41,6 +41,17 @@
                                     <input type="text" class="form-control" th:field="*{schoolCode}" placeholder="Ví dụ: THPT-NT">
                                 </div>
 
+                                <div class="form-group">
+                                    <label>Kiểu trường / Cấp học <span class="text-danger">*</span></label>
+                                    <select class="form-control" th:field="*{schoolLevel}">
+                                        <option value="">-- Toàn cấp / Liên cấp (Khối 1 đến 12) --</option>
+                                        <option value="1">Cấp 1: Tiểu học (Khối 1 đến 5)</option>
+                                        <option value="2">Cấp 2: THCS (Khối 6 đến 9)</option>
+                                        <option value="3">Cấp 3: THPT (Khối 10 đến 12)</option>
+                                    </select>
+                                    <small class="text-muted">Chọn cấp học của trường để hệ thống tự động phân loại khối lớp và phân quyền giáo viên tương ứng.</small>
+                                </div>
+
                                 <div class="form-row">
                                     <div class="form-group col-md-4">
                                         <label>Tỉnh / Thành phố <span class="text-danger">*</span></label>

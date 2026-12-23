@@ -6,6 +6,7 @@ import com.tttn.webthitracnghiem.model.Lesson;
 import com.tttn.webthitracnghiem.model.School;
 import com.tttn.webthitracnghiem.model.SubjectClasses;
 import com.tttn.webthitracnghiem.model.User;
+import com.tttn.webthitracnghiem.repository.ClassesRepository;
 import com.tttn.webthitracnghiem.repository.ExamRepository;
 import com.tttn.webthitracnghiem.repository.QuestionRepository;
 import com.tttn.webthitracnghiem.repository.LessonMaterialRepository;
@@ -47,6 +48,7 @@ public class CurriculumController {
     private final ILessonPlanService lessonPlanService;
     private final IUserService userService;
     private final LessonMaterialRepository lessonMaterialRepository;
+    private final ClassesRepository classesRepository;
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder passwordEncoder;
 
@@ -57,7 +59,8 @@ public class CurriculumController {
                                 ExamRepository examRepository,
                                 ILessonPlanService lessonPlanService,
                                 IUserService userService,
-                                LessonMaterialRepository lessonMaterialRepository) {
+                                LessonMaterialRepository lessonMaterialRepository,
+                                ClassesRepository classesRepository) {
         this.curriculumService = curriculumService;
         this.subjectClassRepository = subjectClassRepository;
         this.schoolRepository = schoolRepository;
@@ -66,6 +69,7 @@ public class CurriculumController {
         this.lessonPlanService = lessonPlanService;
         this.userService = userService;
         this.lessonMaterialRepository = lessonMaterialRepository;
+        this.classesRepository = classesRepository;
     }
 
     @GetMapping({"", "/"})
@@ -76,8 +80,16 @@ public class CurriculumController {
         User user = currentUser();
         boolean admin = isAdmin();
         Integer targetSchoolId = admin ? schoolId : curriculumService.schoolIdOf(user);
-        List<Classes> grades = lessonPlanService.findGrades(user, admin);
-        Classes grade = grades.stream().filter(item -> item.getId().equals(gradeId)).findFirst().orElse(null);
+        List<Classes> grades = findCurriculumGrades(user, admin, targetSchoolId);
+        Classes grade = null;
+        if (gradeId != null) {
+            grade = classesRepository.findById(gradeId).orElse(null);
+            if (grade != null && !grades.contains(grade)) {
+                grades = new ArrayList<>(grades);
+                grades.add(grade);
+                grades.sort(Comparator.comparing(Classes::getGrade));
+            }
+        }
         List<SubjectClasses> subjectClasses;
         if (grade == null) {
             subjectClasses = List.of();
@@ -134,7 +146,8 @@ public class CurriculumController {
                 List<LessonNode> lessons = curriculumService.lessonsOf(chapter).stream()
                         .map(lesson -> new LessonNode(lesson, questionRepository.countByLesson_Id(lesson.getId()),
                                 examRepository.countCoveringLesson(lesson.getId()),
-                                lessonMaterialRepository.countByLessonIdActive(lesson.getId())))
+                                lessonMaterialRepository.countByLessonIdActive(lesson.getId()),
+                                curriculumService.deleteBlocker(lesson)))
                         .collect(Collectors.toList());
                 tree.add(new ChapterNode(chapter, lessons));
             }
@@ -261,6 +274,10 @@ public class CurriculumController {
             }
         } catch (SecurityException | IllegalArgumentException | IllegalStateException ex) {
             ra.addFlashAttribute("error", ex.getMessage());
+        } catch (org.springframework.dao.DataIntegrityViolationException ex) {
+            ra.addFlashAttribute("error", "Không thể xóa: Dữ liệu bài học/chủ đề này đang có ràng buộc liên kết trong hệ thống (câu hỏi, đề thi hoặc tài liệu). Vui lòng gỡ bỏ các liên kết trước.");
+        } catch (Exception ex) {
+            ra.addFlashAttribute("error", "Không thể thực hiện thao tác: " + (ex.getMessage() != null ? ex.getMessage() : ex.getClass().getSimpleName()));
         }
         if (subjectClass == null) {
             return "redirect:/curriculum";
@@ -272,6 +289,26 @@ public class CurriculumController {
             target.queryParam("schoolId", schoolId);
         }
         return "redirect:" + target.toUriString();
+    }
+
+    private List<Classes> findCurriculumGrades(User user, boolean admin, Integer targetSchoolId) {
+        List<Classes> allClasses = classesRepository.findAll().stream()
+                .filter(item -> item.getGrade() != null)
+                .sorted(Comparator.comparing(Classes::getGrade))
+                .collect(Collectors.toList());
+        if (admin && targetSchoolId == null) {
+            return allClasses;
+        }
+        School school = targetSchoolId == null ? null : schoolRepository.findById(targetSchoolId).orElse(null);
+        if (school != null && school.getSchoolLevel() != null) {
+            int level = school.getSchoolLevel();
+            int minG = (level == 1) ? 1 : (level == 2) ? 6 : (level == 3) ? 10 : 1;
+            int maxG = (level == 1) ? 5 : (level == 2) ? 9 : (level == 3) ? 12 : 12;
+            return allClasses.stream()
+                    .filter(c -> c.getGrade() >= minG && c.getGrade() <= maxG)
+                    .collect(Collectors.toList());
+        }
+        return allClasses;
     }
 
     private User currentUser() {
@@ -308,21 +345,29 @@ public class CurriculumController {
         private final long questionCount;
         private final long examCount;
         private final long materialCount;
+        private final String blocker;
 
         public LessonNode(Lesson lesson, long questionCount, long examCount) {
-            this(lesson, questionCount, examCount, 0L);
+            this(lesson, questionCount, examCount, 0L, null);
         }
 
         public LessonNode(Lesson lesson, long questionCount, long examCount, long materialCount) {
+            this(lesson, questionCount, examCount, materialCount, null);
+        }
+
+        public LessonNode(Lesson lesson, long questionCount, long examCount, long materialCount, String blocker) {
             this.lesson = lesson;
             this.questionCount = questionCount;
             this.examCount = examCount;
             this.materialCount = materialCount;
+            this.blocker = blocker;
         }
 
         public Lesson getLesson() { return lesson; }
         public long getQuestionCount() { return questionCount; }
         public long getExamCount() { return examCount; }
         public long getMaterialCount() { return materialCount; }
+        public String getBlocker() { return blocker; }
+        public boolean isCanDelete() { return blocker == null; }
     }
 }

@@ -6,6 +6,7 @@ import com.tttn.webthitracnghiem.service.IDocumentService;
 import com.tttn.webthitracnghiem.service.IClassesService;
 import com.tttn.webthitracnghiem.service.ISubjectService;
 import com.tttn.webthitracnghiem.service.IUserService;
+import com.tttn.webthitracnghiem.service.LegacyDocumentLibrary;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -35,12 +36,15 @@ public class DocumentController {
     private IUserService userService;
     @Autowired
     private BCryptPasswordEncoder passwordEncoder;
+    @Autowired
+    private LegacyDocumentLibrary legacy;
 
     @GetMapping("/list")
     public String index(@RequestParam("keyword") Optional<String> name,
                         @RequestParam("create") Optional<Boolean> create,
                         @RequestParam("update") Optional<Boolean> update,
                         Model model, @PageableDefault(value = 5) Pageable pageable){
+        if (teacherOnly()) return "redirect:/tai-lieu/chia-se/cua-toi";
         Page<Document> documents;
         if(create.isPresent()){
             model.addAttribute("message","Tạo tài liệu thành công!");
@@ -61,6 +65,7 @@ public class DocumentController {
 
     @GetMapping("/create")
     public String create(Model model){
+        if (teacherOnly()) return "redirect:/tai-lieu/chia-se/dang";
         model.addAttribute("document",new Document());
         model.addAttribute("subjects",subjectService.findAll());
         model.addAttribute("grades", classesService.findAll());
@@ -69,7 +74,9 @@ public class DocumentController {
 
     @GetMapping("/edit/{id}")
     public String edit(@PathVariable String id, Model model){
-        Document document = documentService.findById(Integer.parseInt(id));
+        Document document = teacherOnly()
+                ? legacy.owned(userService.findById(SecurityContextHolder.getContext().getAuthentication().getName()), Integer.parseInt(id))
+                : documentService.findById(Integer.parseInt(id));
         model.addAttribute("document",document);
         model.addAttribute("subjects",subjectService.findAll());
         model.addAttribute("grades", classesService.findAll());
@@ -122,5 +129,14 @@ public class DocumentController {
     public String removeLegacy(@PathVariable String id, RedirectAttributes ra){
         ra.addFlashAttribute("error", "Hành động xóa tài liệu yêu cầu xác thực mật khẩu qua biểu mẫu bảo mật!");
         return "redirect:/document/list";
+    }
+
+    private boolean teacherOnly() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null) return false;
+        var roles = auth.getAuthorities();
+        return roles.contains(new SimpleGrantedAuthority("ROLE_TEACHER"))
+                && !roles.contains(new SimpleGrantedAuthority("ROLE_ADMIN"))
+                && !roles.contains(new SimpleGrantedAuthority("ROLE_SCHOOL_ADMIN"));
     }
 }

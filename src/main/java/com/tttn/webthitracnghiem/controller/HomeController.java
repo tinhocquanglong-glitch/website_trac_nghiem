@@ -4,7 +4,9 @@ import com.tttn.webthitracnghiem.model.*;
 import com.tttn.webthitracnghiem.service.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.Authentication;
@@ -33,6 +35,10 @@ public class HomeController {
     IResultService rService;
     @Autowired
     IDocumentService documentService;
+    @Autowired
+    LegacyDocumentLibrary legacyDocumentLibrary;
+    @Autowired
+    SharedDocumentService sharedDocumentService;
     @Autowired
     INewsService newsService;
     @Autowired
@@ -143,7 +149,10 @@ public class HomeController {
 
     @GetMapping("/tai-lieu")
     public String document(Model model, @PageableDefault(value = 6) Pageable pageable) {
-        Page<Document> documents = documentService.findAll(pageable);
+        User user = currentUser();
+        if (DocumentSharingPolicy.hasRole(user, "ROLE_TEACHER")) return "redirect:/tai-lieu/chia-se/cua-toi";
+        if (isStudent(user)) return "redirect:/tai-lieu/chia-se";
+        Page<Document> documents = legacyDocumentLibrary.visible(user, null, pageable);
         model.addAttribute("documents", documents);
         return "document";
     }
@@ -159,7 +168,7 @@ public class HomeController {
 
     @GetMapping("/tai-lieu/{id}")
     public String documentDetail(@PathVariable int id, Model model) {
-        Document document = documentService.findById(id);
+        Document document = legacyDocumentLibrary.read(currentUser(), id);
         model.addAttribute("document", document);
         document.setView(document.getView() + 1);
         documentService.save(document);
@@ -407,7 +416,84 @@ public class HomeController {
         model.addAttribute("subjectTeachers", assignmentRepository.findByTrackingClassId(user.getTrackingClass().getId()));
         model.addAttribute("homeroomTeacher", user.getTrackingClass().getHomeroomTeacher());
         model.addAttribute("studentClass", user.getTrackingClass());
-        model.addAttribute("studentNotifications", notificationRepository.findByRecipientIdOrderByCreatedAtDesc(user.getId()));
+
+        List<Notification> notifications = notificationRepository.findByRecipientIdOrderByCreatedAtDesc(user.getId());
+        model.addAttribute("studentNotifications", notifications);
+        if (sharedDocumentService != null) {
+            PageRequest recent = PageRequest.of(0, 8, Sort.by(Sort.Direction.DESC, "createdAt", "id"));
+            model.addAttribute("sharedDocumentNotices", sharedDocumentService.notices(user, recent).getContent());
+        }
+
+        List<Result> history = rService != null ? rService.findByHistory(user.getId()) : List.of();
+        Map<Integer, List<Result>> resultsByExam = new HashMap<>();
+        for (Result r : history) {
+            if (r != null && r.getExam() != null) {
+                resultsByExam.computeIfAbsent(r.getExam().getId(), k -> new ArrayList<>()).add(r);
+            }
+        }
+        java.text.DecimalFormat df = new java.text.DecimalFormat("0.##");
+        Map<Integer, Map<String, Object>> attemptStats = new HashMap<>();
+        for (Notification n : notifications) {
+            if (n.getExam() == null) continue;
+            Exam ex = n.getExam();
+            int examId = ex.getId();
+            if (attemptStats.containsKey(examId)) continue;
+
+            List<Result> examResults = resultsByExam.getOrDefault(examId, Collections.emptyList());
+            if (examResults.size() > 1) {
+                examResults.sort(Comparator.comparing(Result::getEndTime, Comparator.nullsLast(Comparator.naturalOrder()))
+                        .thenComparingInt(Result::getId));
+            }
+
+            Integer maxAttempts = ex.getMaxAttempts();
+            boolean unlimited = (maxAttempts == null || maxAttempts <= 0);
+            int attemptCount = examResults.size();
+            int remaining = unlimited ? Integer.MAX_VALUE : Math.max(0, maxAttempts - attemptCount);
+            boolean exhausted = !unlimited && remaining <= 0;
+
+            List<String> attemptScores = new ArrayList<>();
+            List<Map<String, Object>> attemptDetails = new ArrayList<>();
+            for (int i = 0; i < examResults.size(); i++) {
+                Result res = examResults.get(i);
+                String scoreStr = "Lần " + (i + 1) + ": " + df.format(res.getMark()) + " đ";
+                if (res.isPendingEssay()) {
+                    scoreStr += " (Chờ chấm TL)";
+                }
+                attemptScores.add(scoreStr);
+                Map<String, Object> det = new HashMap<>();
+                det.put("id", res.getId());
+                det.put("label", scoreStr);
+                attemptDetails.add(det);
+            }
+
+            Map<String, Object> info = new HashMap<>();
+            info.put("maxAttempts", maxAttempts);
+            info.put("unlimited", unlimited);
+            info.put("attemptCount", attemptCount);
+            info.put("remaining", remaining);
+            info.put("exhausted", exhausted);
+            info.put("attemptScores", attemptScores);
+            info.put("attemptDetails", attemptDetails);
+            info.put("latestResultId", examResults.isEmpty() ? null : examResults.get(examResults.size() - 1).getId());
+            attemptStats.put(examId, info);
+        }
+
+        List<Notification> todoNotifications = new ArrayList<>();
+        List<Notification> doneNotifications = new ArrayList<>();
+        for (Notification n : notifications) {
+            if (n.getExam() != null) {
+                Map<String, Object> info = attemptStats.get(n.getExam().getId());
+                if (info != null && Boolean.TRUE.equals(info.get("exhausted"))) {
+                    doneNotifications.add(n);
+                    continue;
+                }
+            }
+            todoNotifications.add(n);
+        }
+
+        model.addAttribute("studentExamAttempts", attemptStats);
+        model.addAttribute("studentTodoNotifications", todoNotifications);
+        model.addAttribute("studentDoneNotifications", doneNotifications);
     }
 
     private boolean canStudentTakeExam(Exam exam, User student) {

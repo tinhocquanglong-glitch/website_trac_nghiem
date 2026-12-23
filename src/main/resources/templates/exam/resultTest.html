@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta content="width=device-width, initial-scale=1, shrink-to-fit=no" name="viewport">
-    <title>Website Trắc nghiệm</title>
+    <title>Hệ Thống Học Liệu Số, Ngân Hàng Đề Thi & Quản Trị Giáo Dục</title>
     <link rel="icon" href=
             "https://aztest.vn/uploads/news/2019/1_6.jpg"
           type="image/x-icon">
@@ -37,7 +37,24 @@
     <div class="card bg-dark text-light py-5 px-4 mx-auto">
         <!--        <img th:src="@{../image/logo.jpg}" alt="image">-->
 
-        <h3 class="bg-info text-center mb-5 p-2">Kết quả bài thi</h3>
+        <h3 class="bg-info text-center mb-4 p-2 text-white font-weight-bold" style="border-radius: 8px;">
+            <i class="fa-solid fa-square-poll-vertical me-2"></i>Kết quả bài thi
+        </h3>
+
+        <!-- Banner thông báo khi có phần tự luận chờ chấm -->
+        <div th:if="${result != null and result.pendingEssay}" class="alert alert-warning text-dark border-0 p-3 mb-4 rounded-3 shadow-sm">
+            <div class="d-flex align-items-center">
+                <i class="fa-solid fa-hourglass-half fs-2 text-warning me-3"></i>
+                <div>
+                    <h5 class="font-weight-bold mb-1 text-dark">
+                        Bài thi có phần Tự luận đang chờ giáo viên chấm
+                    </h5>
+                    <p class="mb-0 text-secondary small">
+                        Hệ thống đã tự động chấm phần Trắc nghiệm. Bài làm Tự luận (văn bản & hình ảnh) của bạn đã được chuyển đến giáo viên phụ trách để chấm theo Barem tiêu chí. Điểm tổng kết 10 điểm sẽ được cập nhật và ghi nhận vào Sổ theo dõi sau khi giáo viên hoàn tất!
+                    </p>
+                </div>
+            </div>
+        </div>
 
         <div class="result-more">
             <div class="d-flex">
@@ -48,17 +65,38 @@
                 <p>Thời gian làm bài:&nbsp;&nbsp;</p>
                 <p class="more-value" th:if="${result}" th:text="${time}"></p>
             </div>
-            <div class="d-flex">
-                <p>Tổng số câu trả lời đúng:&nbsp;&nbsp;</p>
-                <p class="more-value" th:if="${result}" th:text="${#numbers.formatDecimal((qForm.questions.size() * result.mark) / 10,0,0)} + ' câu'"></p>
+
+            <!-- Nếu có điểm trắc nghiệm riêng -->
+            <div class="d-flex" th:if="${result != null and result.mcqMark != null}">
+                <p>Điểm phần Trắc nghiệm:&nbsp;&nbsp;</p>
+                <p class="more-value text-info font-weight-bold" th:text="${new java.text.DecimalFormat('0.#').format(result.mcqMark)} + ' điểm'"></p>
             </div>
-            <div class="d-flex">
-                <p>Tổng số câu trả lời sai:&nbsp;&nbsp;</p>
-                <p class="more-value" th:if="${result}" th:text="${#numbers.formatDecimal(qForm.questions.size - ((qForm.questions.size() * result.mark) / 10),0,0)} + ' câu'"></p>
+
+            <!-- Trạng thái hoặc điểm phần tự luận -->
+            <div class="d-flex" th:if="${result != null and result.pendingEssay}">
+                <p>Điểm phần Tự luận:&nbsp;&nbsp;</p>
+                <p class="more-value text-warning font-weight-bold">
+                    <i class="fa-solid fa-spinner fa-spin me-1"></i>Đang chờ giáo viên chấm
+                </p>
             </div>
+            <div class="d-flex" th:if="${result != null and !result.pendingEssay and result.essayMark != null and result.essayMark > 0}">
+                <p>Điểm phần Tự luận:&nbsp;&nbsp;</p>
+                <p class="more-value text-success font-weight-bold" th:text="${new java.text.DecimalFormat('0.#').format(result.essayMark)} + ' điểm'"></p>
+            </div>
+
+            <!-- Điểm tổng kết -->
             <div class="d-flex">
-                <p>Điểm thi:&nbsp;&nbsp;</p>
-                <p class="more-value" th:if="${result}" th:text="${new java.text.DecimalFormat('0.#').format(result.mark)} + ' điểm'"></p>
+                <p>Điểm tổng kết:&nbsp;&nbsp;</p>
+                <p class="more-value text-warning font-weight-bold" th:if="${result != null and result.pendingEssay}" th:text="${new java.text.DecimalFormat('0.#').format(result.mark)} + ' điểm (Tạm tính)'"></p>
+                <p class="more-value text-success font-weight-bold fs-5" th:if="${result != null and !result.pendingEssay}" th:text="${new java.text.DecimalFormat('0.#').format(result.mark)} + ' điểm'"></p>
+            </div>
+
+            <!-- Lời nhận xét của giáo viên (nếu có) -->
+            <div class="d-flex flex-column mt-2 p-2 bg-secondary rounded" th:if="${result != null and result.generalFeedback != null and !result.generalFeedback.isEmpty()}">
+                <div class="font-weight-bold text-warning small mb-1">
+                    <i class="fa-solid fa-comment-dots me-1"></i>Lời phê của giáo viên:
+                </div>
+                <div class="small text-light font-italic" th:text="${result.generalFeedback}"></div>
             </div>
         </div>
         <div class="d-flex justify-content-center mt-4" style="gap: 15px;">

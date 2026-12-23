@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{shared-document/layout :: head('Soạn tài liệu')}"></head>
+<body class="shared-page">
+<header th:replace="~{shared-document/layout :: header}"></header>
+<main class="container shared-main">
+    <a th:href="@{/tai-lieu/chia-se/cua-toi}">← Thư viện tài liệu</a>
+    <header class="shared-header mt-3"><h1 th:text="${draft == null ? 'Tạo tài liệu' : 'Chỉnh sửa tài liệu'}">Tạo tài liệu</h1></header>
+    <p class="shared-panel" th:if="${!published and options.subjects().isEmpty()}">Bạn chưa được phân công môn học tại trường.</p>
+    <form id="share-document" method="post" enctype="multipart/form-data" class="shared-editor"
+          th:if="${published or !options.subjects().isEmpty()}" th:action="@{/tai-lieu/chia-se/ban-nhap}"
+          th:data-base="@{/tai-lieu/chia-se}" th:data-manage-url="@{/tai-lieu/chia-se/cua-toi}"
+          th:data-csrf-header="${_csrf.headerName}" th:data-csrf-token="${_csrf.token}"
+          th:data-published="${published}">
+        <input type="hidden" name="id" th:value="${draft == null ? '' : draft.id}">
+        <section class="shared-panel vstack gap-3">
+            <label>Tiêu đề<input class="form-control" name="title" maxlength="180" required th:value="${draft == null ? '' : draft.title}"></label>
+            <label>Nội dung
+                <textarea class="form-control" name="content" rows="7" maxlength="20000" th:text="${draft == null ? '' : draft.content}"></textarea>
+            </label>
+            <div class="row" th:unless="${published}">
+                <label class="col-sm-6">Môn học
+                    <select class="form-select" name="subjectId" id="share-subject">
+                        <option th:each="item : ${options.subjects()}" th:value="${item.id}" th:text="${item.name}"
+                                th:selected="${draft != null and draft.subject.id == item.id}"></option>
+                    </select>
+                </label>
+                <label class="col-sm-6">Phạm vi
+                    <select class="form-select" name="audience" id="share-audience" th:with="scope=${draft == null ? 'CLASSES' : draft.audience.name()}">
+                        <option value="CLASSES" th:selected="${scope == 'CLASSES'}">Theo lớp</option>
+                        <option value="GRADE" th:selected="${scope == 'GRADE'}">Cả khối</option>
+                        <option value="SCHOOL" th:selected="${scope == 'SCHOOL'}">Tự do trong trường</option>
+                    </select>
+                </label>
+            </div>
+            <div th:if="${published}"><strong th:text="${draft.subject.name}">Môn</strong>
+                <span th:replace="~{shared-document/layout :: scope(${draft})}"></span>
+            </div>
+            <div id="share-target" class="vstack gap-2" th:unless="${published}">
+                <label>Năm học<select id="share-year" name="schoolYear" class="form-select"
+                                      th:data-saved="${draft == null ? '' : draft.schoolYear}"></select></label>
+                <fieldset id="share-classes">
+                    <legend class="shared-legend">Lớp nhận tài liệu</legend>
+                    <div class="shared-class-list">
+                        <label th:each="option : ${options.classes()}" class="shared-class" hidden
+                               th:attr="data-subject=${option.subjectId()},data-year=${option.schoolYear()}">
+                            <input type="checkbox" name="classIds" disabled th:value="${option.classId()}"
+                                   th:checked="${draft != null and draft.classIds.contains(option.classId())}">
+                            <span th:text="${option.className()}"></span>
+                        </label>
+                    </div>
+                </fieldset>
+                <label id="share-grade-label" hidden>Khối
+                    <select class="form-select" id="share-grade" name="grade" disabled
+                            th:data-saved="${draft == null ? '' : draft.grade}">
+                        <option value="">Chọn khối</option>
+                        <option th:each="option : ${options.grades()}" th:value="${option.grade()}"
+                                th:attr="data-subject=${option.subjectId()},data-year=${option.schoolYear()}"
+                                th:text="'Khối ' + ${option.grade()}"></option>
+                    </select>
+                </label>
+                <p id="share-no-target" class="mb-0 text-muted" hidden></p>
+            </div>
+            <label th:unless="${published}">Tệp đính kèm
+                <input type="file" class="form-control" name="file" accept=".pdf,.doc,.docx,.ppt,.pptx">
+                <span class="form-text" th:text="'PDF, Word hoặc PowerPoint. Tối đa ' + ${maxMegabytes} + ' MB.'"></span>
+            </label>
+            <p class="text-muted mb-0" id="share-filename" hidden></p>
+            <p id="share-error" class="alert alert-danger mb-0" role="alert" hidden></p>
+            <noscript>Bật JavaScript để xem trước và lưu tài liệu.</noscript>
+            <div class="shared-actions">
+                <button type="submit" value="save" class="btn btn-outline-primary" formnovalidate disabled
+                        th:text="${published ? 'Lưu thay đổi' : 'Lưu nháp'}">Lưu nháp</button>
+                <button id="share-submit" type="submit" value="publish" class="btn btn-primary" th:unless="${published}" disabled>Đăng tài liệu</button>
+            </div>
+        </section>
+        <section class="shared-panel shared-editor-preview" aria-labelledby="preview-heading">
+            <h2 id="preview-heading">Xem trước</h2>
+            <h3 id="share-preview-title">Tài liệu chưa đặt tên</h3>
+            <p class="shared-description" id="share-preview-content" hidden></p>
+            <p class="text-muted" id="share-preview-status" role="status">Chọn tệp để xem ngay tại đây.</p>
+            <a id="share-preview-open" target="_blank" rel="noopener" hidden>Mở bản xem trong tab mới</a>
+            <iframe id="share-preview-frame" title="Bản xem trước tài liệu" hidden></iframe>
+        </section>
+    </form>
+</main>
+<script th:src="@{/js/shared-document-upload.js}" defer></script>
+</body>
+</html>

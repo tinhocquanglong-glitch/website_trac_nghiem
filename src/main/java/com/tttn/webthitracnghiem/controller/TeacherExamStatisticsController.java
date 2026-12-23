@@ -30,20 +30,50 @@ public class TeacherExamStatisticsController {
     @GetMapping("/teacher/exams/{examId}/statistics")
     public String statistics(@PathVariable Integer examId,
                              @RequestParam(defaultValue = "score") String sort,
+                             @RequestParam(value = "classId", required = false) Integer classId,
                              Model model) {
         Exam exam = examService.findById(examId);
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (exam == null || !canView(exam, auth)) return "redirect:/exam/list";
         List<User> students = studentsForExam(exam);
+
+        // Gom danh sách các lớp có học sinh thuộc phạm vi bài thi
+        Map<Integer, Map<String, Object>> classMap = new LinkedHashMap<>();
+        students.stream()
+                .filter(s -> s.getTrackingClass() != null && s.getTrackingClass().getId() != null)
+                .sorted(Comparator.comparing(s -> s.getTrackingClass().getClassName(),
+                        Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)))
+                .forEach(s -> {
+                    Integer cid = s.getTrackingClass().getId();
+                    Map<String, Object> entry = classMap.computeIfAbsent(cid, k -> {
+                        Map<String, Object> m = new LinkedHashMap<>();
+                        m.put("id", cid);
+                        m.put("name", s.getTrackingClass().getClassName());
+                        m.put("count", 0);
+                        return m;
+                    });
+                    entry.put("count", ((Integer) entry.get("count")) + 1);
+                });
+        List<Map<String, Object>> availableClasses = new ArrayList<>(classMap.values());
+
+        List<User> filteredStudents = classId == null
+                ? students
+                : students.stream()
+                        .filter(s -> s.getTrackingClass() != null && classId.equals(s.getTrackingClass().getId()))
+                        .collect(Collectors.toList());
+
         Map<String, Result> bestResult = resultRepository.findByExamIdOrderByMarkDescEndTimeAsc(examId).stream()
                 .filter(result -> result.getUsers() != null)
                 .collect(Collectors.toMap(result -> result.getUsers().getId(), result -> result,
                         (first, duplicate) -> first));
-        List<Participation> rows = students.stream().map(student -> new Participation(student, bestResult.get(student.getId())))
+        List<Participation> rows = filteredStudents.stream().map(student -> new Participation(student, bestResult.get(student.getId())))
                 .sorted(comparator(sort)).collect(Collectors.toList());
         model.addAttribute("exam", exam);
         model.addAttribute("rows", rows);
         model.addAttribute("sort", sort);
+        model.addAttribute("selectedClassId", classId);
+        model.addAttribute("availableClasses", availableClasses);
+        model.addAttribute("totalAllStudents", students.size());
         long takenCount = rows.stream().filter(Participation::isTaken).count();
         model.addAttribute("takenCount", takenCount);
         model.addAttribute("pendingCount", rows.size() - takenCount);
@@ -103,5 +133,10 @@ public class TeacherExamStatisticsController {
         public Double getScore() { return result == null ? null : result.getMark(); }
         public java.sql.Timestamp getEndTime() { return result == null ? null : result.getEndTime(); }
         public String getStudentName() { return student == null ? "" : student.getFullName(); }
+        public String getClassName() {
+            return (student != null && student.getTrackingClass() != null && student.getTrackingClass().getClassName() != null)
+                    ? student.getTrackingClass().getClassName()
+                    : "";
+        }
     }
 }

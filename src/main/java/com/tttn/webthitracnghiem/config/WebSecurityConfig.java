@@ -5,6 +5,7 @@ import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.authentication.builders.AuthenticationManagerBuilder;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -15,6 +16,9 @@ import com.tttn.webthitracnghiem.repository.UserRepository;
 import com.tttn.webthitracnghiem.model.User;
 import com.tttn.webthitracnghiem.model.School;
 import org.springframework.security.web.context.SecurityContextPersistenceFilter;
+import org.springframework.security.web.csrf.CsrfFilter;
+import org.springframework.security.web.util.matcher.AndRequestMatcher;
+import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 import org.springframework.web.filter.OncePerRequestFilter;
 import javax.servlet.FilterChain;
 import javax.servlet.ServletException;
@@ -49,7 +53,9 @@ public class WebSecurityConfig extends WebSecurityConfigurerAdapter {
     @Override
     protected void configure(HttpSecurity http) throws Exception {
         http.headers().frameOptions().sameOrigin();
-        http.csrf().disable()
+        http.csrf().requireCsrfProtectionMatcher(new AndRequestMatcher(CsrfFilter.DEFAULT_CSRF_MATCHER,
+                        new AntPathRequestMatcher("/tai-lieu/chia-se/**")))
+                .and()
                 .formLogin().loginPage("/login")
                 .failureHandler((request, response, exception) -> {
                     if (exception instanceof DisabledException) {
@@ -61,6 +67,8 @@ public class WebSecurityConfig extends WebSecurityConfigurerAdapter {
                     }
                 })
                 .defaultSuccessUrl("/role", true)
+                .and()
+                .logout().logoutRequestMatcher(new AntPathRequestMatcher("/logout"))
                 .and()
                 .addFilterAfter(new OncePerRequestFilter() {
                     @Override
@@ -104,7 +112,11 @@ public class WebSecurityConfig extends WebSecurityConfigurerAdapter {
                     }
                 }, SecurityContextPersistenceFilter.class)
                 .authorizeRequests()
-                .antMatchers("/role", "/api/location/**", "/uploads/**").permitAll()
+                .antMatchers("/role", "/api/location/**", "/uploads/**", "/api/rank/**", "/scoreboard").permitAll()
+                .antMatchers(HttpMethod.POST, "/tai-lieu/chia-se/**").hasRole("TEACHER")
+                .antMatchers("/tai-lieu/chia-se/dang", "/tai-lieu/chia-se/cua-toi").hasRole("TEACHER")
+                .antMatchers("/tai-lieu/chia-se/thong-bao").hasRole("USER")
+                .antMatchers("/tai-lieu/chia-se", "/tai-lieu/chia-se/**").hasAnyRole("USER", "TEACHER")
                 .antMatchers("/chat/**", "/api/chat/**", "/ws", "/ws/**")
                     .hasAnyRole("ADMIN", "SCHOOL_ADMIN", "TEACHER")
                 .antMatchers("/school-admin/**").hasAnyRole("ADMIN", "SCHOOL_ADMIN")
@@ -123,13 +135,15 @@ public class WebSecurityConfig extends WebSecurityConfigurerAdapter {
                     .hasAnyRole("ADMIN", "SCHOOL_ADMIN", "TEACHER")
                 .antMatchers("/lesson-plans/**", "/curriculum", "/curriculum/**", "/api/curriculum", "/api/curriculum/**")
                     .hasAnyRole("ADMIN", "SCHOOL_ADMIN", "TEACHER")
+                // Cho phép học sinh và giáo viên tải ảnh bài làm tự luận
+                .antMatchers("/api/exam/upload-essay-image").hasAnyRole("USER", "TEACHER", "SCHOOL_ADMIN", "ADMIN")
                 // Question and exam APIs expose answers; only staff pages call them.
-                .antMatchers("/api/question", "/api/question/**", "/api/exam", "/api/exam/**")
+                .antMatchers("/api/question", "/api/question/**", "/api/exam", "/api/exam/**", "/api/student-tracking/**")
                     .hasAnyRole("ADMIN", "SCHOOL_ADMIN", "TEACHER")
                 .antMatchers("/exam/**", "/question/**", "/news/**", "/document/**", "/class/**",
                         "/lesson/**", "/chapter/**", "/student-tracking/**", "/teacher/**").hasAnyRole("ADMIN", "SCHOOL_ADMIN", "TEACHER")
                 .antMatchers("/practice/**").hasAnyRole("USER", "TEACHER", "SCHOOL_ADMIN", "ADMIN")
-                .antMatchers("/student/exams", "/student/statistics").hasAnyRole("USER", "TEACHER", "SCHOOL_ADMIN", "ADMIN")
+                .antMatchers("/student/exams", "/student/statistics", "/student/results/**").hasAnyRole("USER", "TEACHER", "SCHOOL_ADMIN", "ADMIN")
                 .antMatchers("/quiz1/**", "/subject/**", "/score/**", "/history/**",
                         "/submit1/**", "/view", "/editMember", "/editPass", "/lesson-materials/**", "/api/lesson-materials/**").hasAnyRole("USER", "TEACHER", "SCHOOL_ADMIN", "ADMIN");
 //                .anyRequest().authenticated();

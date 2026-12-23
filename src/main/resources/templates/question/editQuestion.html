@@ -2,7 +2,7 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title>Website Trắc nghiệm</title>
+    <title>Hệ Thống Học Liệu Số, Ngân Hàng Đề Thi & Quản Trị Giáo Dục</title>
     <link rel="apple-touch-icon" sizes="76x76" href="../assets/img/apple-icon.png">
     <link rel="icon" type="image/png" href="../assets/img/favicon.png">
     <link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.15.4/css/all.css"
@@ -25,6 +25,11 @@
     <link rel="stylesheet" th:href="@{/css/switch.css}">
     <!-- Custom Theme Style -->
     <link th:href="@{/build/css/custom.min.css}" rel="stylesheet">
+    <!-- KaTeX for Scientific Formulas -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/mhchem.min.js"></script>
     <style>
         #lesson .list-lesson {
             display: flex;
@@ -90,11 +95,37 @@
                                 </div>
                             </div>
                             <div class="form-group row justify-content-center align-items-center">
+                                <label class="col-sm-3 col-form-label">Ký hiệu KHTN</label>
+                                <div class="col-sm-8 pt-2">
+                                    <div class="d-flex flex-wrap justify-content-between align-items-center p-2 bg-light border rounded">
+                                        <div class="d-flex align-items-center flex-wrap gap-1">
+                                            <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 font-weight-bold" onclick="insertSciSymbol('$...$')" title="Bọc công thức Math ($...$)">$Math$</button>
+                                            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="insertSciSymbol('²')" title="Chỉ số trên 2">x²</button>
+                                            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="insertSciSymbol('³')" title="Chỉ số trên 3">x³</button>
+                                            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="insertSciSymbol('₂')" title="Chỉ số dưới 2">x₂</button>
+                                            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="insertSciSymbol('₃')" title="Chỉ số dưới 3">x₃</button>
+                                            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="insertSciSymbol('√')" title="Căn bậc hai">√x</button>
+                                            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="insertSciSymbol('→')" title="Mũi tên phản ứng">→</button>
+                                            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="insertSciSymbol('⇌')" title="Phản ứng thuận nghịch">⇌</button>
+                                            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="insertSciSymbol('±')" title="Cộng trừ">±</button>
+                                            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="insertSciSymbol('π')" title="Số Pi">π</button>
+                                            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="insertSciSymbol('°C')" title="Độ C">°C</button>
+                                            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="insertSciSymbol('Δ')" title="Delta">Δ</button>
+                                            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="insertSciSymbol('Ω')" title="Ohm">Ω</button>
+                                        </div>
+                                        <div class="mt-1 mt-md-0">
+                                            <button type="button" class="btn btn-sm btn-info py-0 px-2 font-weight-bold" data-toggle="modal" data-target="#sciPaletteModal">
+                                                <i class="fas fa-keyboard mr-1"></i>Bảng ký hiệu đầy đủ
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="form-group row justify-content-center align-items-center">
                                 <label class="col-sm-3 col-form-label">Câu hỏi</label>
                                 <div class="col-sm-8 pt-2">
                                     <div id="editor"></div>
                                     <textarea th:field="*{title}" style="display: none"></textarea>
-                                    <!--                    <div th:if="${#fields.hasErrors('idName')}" th:errors="*{idName}" style="color: red"></div>-->
                                 </div>
                             </div>
 
@@ -155,6 +186,40 @@
                                     </div>
                                 </div>
                             </div>
+
+                            <!-- Live Math & KHTN Preview Card -->
+                            <div class="form-group row justify-content-center">
+                                <label class="col-sm-3 col-form-label">Xem trước đề thi</label>
+                                <div class="col-sm-8 pt-2">
+                                    <div class="card border-info shadow-sm" id="liveMathPreviewBox" style="background: #f8fafc; border-radius: 10px;">
+                                        <div class="card-header bg-white d-flex justify-content-between align-items-center py-2 px-3 border-bottom">
+                                            <span class="font-weight-bold text-success small">
+                                                <i class="fas fa-eye mr-1"></i> XEM TRƯỚC HIỂN THỊ CÂU HỎI & CÔNG THỨC (LIVE MATH PREVIEW)
+                                            </span>
+                                            <span class="badge badge-success px-2 py-1"><i class="fas fa-check-circle mr-1"></i>KaTeX Active</span>
+                                        </div>
+                                        <div class="card-body p-3">
+                                            <div id="livePreviewTitle" class="font-weight-bold mb-3 text-dark" style="font-size: 15.5px; min-height: 24px;">
+                                                <span class="text-muted fst-italic">Nội dung câu hỏi sẽ hiển thị trực quan tại đây...</span>
+                                            </div>
+                                            <div class="row">
+                                                <div class="col-md-6 mb-2">
+                                                    <div class="p-2 border rounded bg-white" id="livePreviewOptA"><strong>A.</strong> <span class="text-muted small">Phương án A</span></div>
+                                                </div>
+                                                <div class="col-md-6 mb-2">
+                                                    <div class="p-2 border rounded bg-white" id="livePreviewOptB"><strong>B.</strong> <span class="text-muted small">Phương án B</span></div>
+                                                </div>
+                                                <div class="col-md-6 mb-2">
+                                                    <div class="p-2 border rounded bg-white" id="livePreviewOptC"><strong>C.</strong> <span class="text-muted small">Phương án C</span></div>
+                                                </div>
+                                                <div class="col-md-6 mb-2">
+                                                    <div class="p-2 border rounded bg-white" id="livePreviewOptD"><strong>D.</strong> <span class="text-muted small">Phương án D</span></div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                             <div class="form-group row justify-content-center align-items-center">
                                 <label class="col-sm-3 col-form-label">Mức độ câu hỏi</label>
                                 <div class="col-sm-8 pt-2">
@@ -198,6 +263,163 @@
         <div th:insert="~{index.html :: footerAdmin}"></div>
     </div>
 </div>
+
+<!-- Modal Bảng Ký Hiệu Khoa Học Tự Nhiên (Toán, Lý, Hóa, Sinh) -->
+<div class="modal fade" id="sciPaletteModal" tabindex="-1" role="dialog" aria-labelledby="sciPaletteTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content shadow">
+            <div class="modal-header bg-primary text-white py-2">
+                <h5 class="modal-title font-weight-bold" id="sciPaletteTitle">
+                    <i class="fas fa-atom mr-2"></i>Bảng Ký Hiệu & Công Thức Khoa Học Tự Nhiên
+                </h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body p-3">
+                <div class="alert alert-info py-2 px-3 small mb-3">
+                    <i class="fas fa-info-circle mr-1"></i>
+                    Click vào ký hiệu bất kỳ để chèn vào <strong><span id="activeTargetLabel">Đề bài (CKEditor)</span></strong>. 
+                    Ký hiệu và công thức toán/hóa sẽ được KaTeX tự động biên dịch trực quan.
+                </div>
+                <ul class="nav nav-tabs font-weight-bold" id="sciTabs" role="tablist">
+                    <li class="nav-item">
+                        <a class="nav-link active" id="tab-math-link" data-toggle="tab" href="#tab-math" role="tab"><i class="fas fa-square-root-alt text-primary mr-1"></i>Toán học</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" id="tab-physics-link" data-toggle="tab" href="#tab-physics" role="tab"><i class="fas fa-bolt text-warning mr-1"></i>Vật lý</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" id="tab-chem-link" data-toggle="tab" href="#tab-chem" role="tab"><i class="fas fa-flask text-success mr-1"></i>Hóa học</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" id="tab-bio-link" data-toggle="tab" href="#tab-bio" role="tab"><i class="fas fa-dna text-danger mr-1"></i>Sinh học</a>
+                    </li>
+                </ul>
+                <div class="tab-content border-bottom border-left border-right p-3 bg-light rounded-bottom" id="sciTabsContent">
+                    <!-- Tab Toán -->
+                    <div class="tab-pane fade show active" id="tab-math" role="tabpanel">
+                        <div class="font-weight-bold text-secondary small mb-2">Đại số, Lũy thừa, Căn thức, Phân số:</div>
+                        <div class="d-flex flex-wrap gap-1 mb-3">
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('²')">x²</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('³')">x³</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('₂')">x₂</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('₃')">x₃</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('√')">√</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('$\\sqrt{x}$')">$\sqrt{x}$</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('$\\frac{a}{b}$')">$\frac{a}{b}$</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('$\\sqrt[n]{x}$')">$\sqrt[n]{x}$</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('±')">±</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('∓')">∓</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('≠')">≠</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('≤')">≤</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('≥')">≥</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('≈')">≈</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('∞')">∞</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('π')">π</button>
+                        </div>
+                        <div class="font-weight-bold text-secondary small mb-2">Tập hợp, Hình học & Giải tích:</div>
+                        <div class="d-flex flex-wrap gap-1">
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('∈')">∈</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('∉')">∉</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('⊂')">⊂</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('∪')">∪</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('∩')">∩</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('∅')">∅</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('∀')">∀</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('∃')">∃</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('⇒')">⇒</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('⇔')">⇔</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('Δ')">Δ</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('⊥')">⊥</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('∥')">∥</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('∠')">∠</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('°')">°</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('$\\int$')">∫</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('$\\sum$')">∑</button>
+                        </div>
+                    </div>
+
+                    <!-- Tab Vật lý -->
+                    <div class="tab-pane fade" id="tab-physics" role="tabpanel">
+                        <div class="font-weight-bold text-secondary small mb-2">Đại lượng & Ký hiệu Vật lý:</div>
+                        <div class="d-flex flex-wrap gap-1 mb-3">
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('Ω')">Ω (Ohm)</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('μ')">μ (Micro)</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('λ')">λ (Bước sóng)</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('ρ')">ρ (Điện trở suất / Khối lượng riêng)</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('ω')">ω (Tần số góc)</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('τ')">τ (Thời hằng)</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('α')">α (Góc alpha)</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('β')">β (Beta)</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('γ')">γ (Gamma)</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('η')">η (Hiệu suất)</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('°C')">°C</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('$\\vec{v}$')">$\vec{v}$</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('$\\vec{F}$')">$\vec{F}$</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('$\\vec{a}$')">$\vec{a}$</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('$v_0$')">$v_0$</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('$\\Delta t$')">$\Delta t$</button>
+                        </div>
+                    </div>
+
+                    <!-- Tab Hóa học -->
+                    <div class="tab-pane fade" id="tab-chem" role="tabpanel">
+                        <div class="font-weight-bold text-secondary small mb-2">Mũi tên & Trạng thái phản ứng:</div>
+                        <div class="d-flex flex-wrap gap-1 mb-3">
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('→')">→</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('⇌')">⇌</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('↑')">↑ (Khí bay lên)</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('↓')">↓ (Kết tủa)</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('$\\xrightarrow{t^o}$')">$\xrightarrow{t^o}$</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('$\\xrightarrow{xt}$')">$\xrightarrow{xt}$</button>
+                        </div>
+                        <div class="font-weight-bold text-secondary small mb-2">Ion & Công thức hóa học mẫu:</div>
+                        <div class="d-flex flex-wrap gap-1">
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('$H^+$')">$H^+$</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('$OH^-$')">$OH^-$</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('$SO_4^{2-}$')">$SO_4^{2-}$</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('$Fe^{2+}$')">$Fe^{2+}$</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('$Fe^{3+}$')">$Fe^{3+}$</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('$Cu^{2+}$')">$Cu^{2+}$</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('$Al^{3+}$')">$Al^{3+}$</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('$H_2SO_4$')">$H_2SO_4$</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('$Ca(OH)_2$')">$Ca(OH)_2$</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('$BaSO_4$')">$BaSO_4$</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('$Fe_2O_3$')">$Fe_2O_3$</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('$CO_2$')">$CO_2$</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('$H_2O$')">$H_2O$</button>
+                        </div>
+                    </div>
+
+                    <!-- Tab Sinh học -->
+                    <div class="tab-pane fade" id="tab-bio" role="tabpanel">
+                        <div class="font-weight-bold text-secondary small mb-2">Quy ước Di truyền & Phép lai:</div>
+                        <div class="d-flex flex-wrap gap-1">
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('×')">× (Phép lai)</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('♂')">♂ (Đực)</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('♀')">♀ (Cái)</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('P: ')">P (Thế hệ xuất phát)</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('$F_1$')">$F_1$</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('$F_2$')">$F_2$</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('2n')">2n</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('n')">n</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('$AaBb$')">$AaBb$</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('$X^A X^a$')">$X^A X^a$</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('$X^A Y$')">$X^A Y$</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('$I^A$')">$I^A$</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('$I^B$')">$I^B$</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark m-1" onclick="insertSciSymbol('$I^O$')">$I^O$</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer py-2">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Đóng</button>
+            </div>
+        </div>
+    </div>
+</div>
 </body>
 <!-- jQuery -->
 <script th:src="@{/vendors/jquery/dist/jquery.min.js}"></script>
@@ -209,6 +431,86 @@
 <script th:src="@{/js/loader.js}"></script>
 <script th:src="@{https://cdn.ckeditor.com/ckeditor5/37.0.1/classic/ckeditor.js}"></script>
 <script>
+    var lastActiveTarget = 'editor';
+    var lastActiveInput = null;
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return $('<div>').text(str).html();
+    }
+
+    function insertSciSymbol(symbol) {
+        if (lastActiveTarget === 'input' && lastActiveInput) {
+            insertTextToInput(lastActiveInput, symbol);
+        } else if (edit) {
+            edit.model.change(writer => {
+                const insertPosition = edit.model.document.selection.getFirstPosition();
+                writer.insertText(symbol, insertPosition);
+            });
+        }
+        updateLivePreview();
+        validate();
+    }
+
+    function insertTextToInput(inputEl, text) {
+        var start = inputEl.selectionStart || 0;
+        var end = inputEl.selectionEnd || 0;
+        var val = inputEl.value;
+        if (text === '$...$') {
+            var selected = val.substring(start, end);
+            inputEl.value = val.substring(0, start) + '$' + (selected || '...') + '$' + val.substring(end);
+            inputEl.selectionStart = inputEl.selectionEnd = start + 1;
+        } else {
+            inputEl.value = val.substring(0, start) + text + val.substring(end);
+            inputEl.selectionStart = inputEl.selectionEnd = start + text.length;
+        }
+        inputEl.focus();
+    }
+
+    function updateLivePreview() {
+        var titleData = edit ? edit.getData().trim() : '';
+        $('#livePreviewTitle').html(titleData || '<span class="text-muted fst-italic">Nội dung câu hỏi sẽ hiển thị trực quan tại đây...</span>');
+        
+        var a = $('#an1').val();
+        var b = $('#an2').val();
+        var c = $('#an3').val();
+        var d = $('#an4').val();
+
+        $('#livePreviewOptA').html('<strong>A.</strong> ' + (a ? escapeHtml(a) : '<span class="text-muted small">Chưa có</span>'));
+        $('#livePreviewOptB').html('<strong>B.</strong> ' + (b ? escapeHtml(b) : '<span class="text-muted small">Chưa có</span>'));
+        $('#livePreviewOptC').html('<strong>C.</strong> ' + (c ? escapeHtml(c) : '<span class="text-muted small">Chưa có</span>'));
+        $('#livePreviewOptD').html('<strong>D.</strong> ' + (d ? escapeHtml(d) : '<span class="text-muted small">Chưa có</span>'));
+
+        var box = document.getElementById('liveMathPreviewBox');
+        if (box && typeof renderMathInElement === 'function') {
+            renderMathInElement(box, {
+                delimiters: [
+                    {left: '$$', right: '$$', display: true},
+                    {left: '$', right: '$', display: false},
+                    {left: '\\(', right: '\\)', display: false},
+                    {left: '\\[', right: '\\]', display: true}
+                ],
+                throwOnError: false
+            });
+        }
+    }
+
+    $(document).ready(function() {
+        $('#an1, #an2, #an3, #an4').on('focus', function() {
+            lastActiveTarget = 'input';
+            lastActiveInput = this;
+            var optName = $(this).attr('id') === 'an1' ? 'Đáp án A' :
+                         ($(this).attr('id') === 'an2' ? 'Đáp án B' :
+                         ($(this).attr('id') === 'an3' ? 'Đáp án C' : 'Đáp án D'));
+            $('#activeTargetLabel').text(optName);
+        });
+
+        $('#an1, #an2, #an3, #an4').on('input', function() {
+            updateLivePreview();
+            validate();
+        });
+    });
+
     function checkEmpty(obj) {
         if($(obj).val() === "" || $(obj).val() === undefined) {
             return false;
@@ -221,9 +523,15 @@
         .then( newEditor => {
             edit = newEditor;
             edit.setData($("#title").val());
+            edit.editing.view.document.on('focus', () => {
+                lastActiveTarget = 'editor';
+                $('#activeTargetLabel').text('Đề bài (CKEditor)');
+            });
             edit.model.document.on( 'change', () => {
                 validate();
+                updateLivePreview();
             } );
+            setTimeout(updateLivePreview, 300);
         } )
         .catch( error => {
             console.error( error );

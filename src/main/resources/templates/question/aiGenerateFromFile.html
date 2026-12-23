@@ -2,7 +2,7 @@
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title>Sinh Câu Hỏi Từ File KHBD Bằng AI - Website Trắc Nghiệm</title>
+    <title>Sinh Câu Hỏi Từ File KHBD Bằng AI - Hệ Thống Học Liệu Số, Ngân Hàng Đề Thi & Quản Trị Giáo Dục</title>
     <!-- Bootstrap -->
     <link th:href="@{/vendors/bootstrap/dist/css/bootstrap.min.css}" rel="stylesheet">
     <!-- Font Awesome -->
@@ -10,6 +10,11 @@
     <link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.15.4/css/all.css">
     <!-- Custom Theme Style -->
     <link th:href="@{/build/css/custom.min.css}" rel="stylesheet">
+    <!-- KaTeX for Scientific Formulas -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/mhchem.min.js"></script>
     <style>
         body { background: #f4f6f9; }
         .page-header-box {
@@ -41,6 +46,20 @@
             background: #dcfce7;
             border-color: #047857;
             transform: scale(1.01);
+        }
+        .dropzone-area.has-file {
+            background: #f0fdf4;
+            border-style: solid;
+            border-color: #10b981;
+            padding: 20px;
+        }
+        @keyframes pulseButton {
+            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+            50% { transform: scale(1.03); box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); }
+            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+        .pulse-anim {
+            animation: pulseButton 0.8s ease-in-out 2;
         }
         .question-card {
             background: #fff;
@@ -86,6 +105,27 @@
             color: #1e3a8a;
             margin-bottom: 20px;
         }
+        .math-preview-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-left: 3px solid #10b981 !important;
+            padding: 10px 14px;
+            border-radius: 8px;
+        }
+        .btn-sci-mini {
+            padding: 2px 7px;
+            font-size: 11.5px;
+            border-radius: 4px;
+            background: #fff;
+            border: 1px solid #cbd5e0;
+            color: #334155;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .btn-sci-mini:hover {
+            background: #e2e8f0;
+            border-color: #94a3b8;
+        }
     </style>
 </head>
 <body class="nav-md">
@@ -100,10 +140,10 @@
                 <div class="page-header-box d-flex justify-content-between align-items-center">
                     <div>
                         <h3 class="mb-1 text-white font-weight-bold">
-                            <i class="fas fa-robot mr-2"></i>Sinh Câu Hỏi Trắc Nghiệm Từ File KHBD Bằng AI
+                            <i class="fas fa-robot mr-2"></i>Sinh Câu Hỏi Từ File KHBD Bằng AI
                         </h3>
                         <p class="mb-0 text-white-50">
-                            Tự động trích xuất kiến thức cốt lõi từ Kế hoạch bài dạy (Word / PDF / Text) và loại bỏ các phần nghiệp vụ sư phạm
+                            Tự động trích xuất kiến thức cốt lõi từ Kế hoạch bài dạy (Word / PDF / Text) để sinh câu hỏi trắc nghiệm &amp; tự luận chuẩn sư phạm
                         </p>
                     </div>
                     <div>
@@ -118,7 +158,7 @@
                     <i class="fas fa-info-circle mr-1"></i>
                     <strong>Cơ chế phân loại thông minh:</strong> AI sẽ tự động đọc tài liệu của bạn, 
                     <strong>bỏ qua các phần nghiệp vụ sư phạm</strong> (mục tiêu phẩm chất/năng lực, hoạt động của GV và HS, tiến trình tiết học, phiếu học tập...) 
-                    và <strong>chỉ trích xuất kiến thức chuyên môn cốt lõi</strong> để sinh các câu hỏi trắc nghiệm kiểm tra độ hiểu bài của học sinh.
+                    và <strong>chỉ trích xuất kiến thức chuyên môn cốt lõi</strong> để sinh các câu hỏi trắc nghiệm &amp; tự luận (kèm barem checklist) kiểm tra độ hiểu bài của học sinh.
                 </div>
 
                 <!-- Form Upload & Cấu hình -->
@@ -128,37 +168,67 @@
                     </h5>
                     <form id="aiFileForm" enctype="multipart/form-data">
                         <div class="row">
-                            <div class="col-md-5 mb-3">
+                            <div class="col-md-4 mb-3">
                                 <label class="font-weight-bold">Môn học <span class="text-danger">*</span></label>
                                 <select class="form-control" id="subjectSelect" name="subjectId" required>
                                     <option value="">-- Chọn môn học --</option>
-                                    <option th:each="sub : ${subjects}" th:value="${sub.id}" th:text="${sub.name}"></option>
-                                </select>
-                            </div>
-                            <div class="col-md-4 mb-3">
-                                <label class="font-weight-bold">Khối lớp (tùy chọn)</label>
-                                <select class="form-control" id="classSelect" name="classId">
-                                    <option value="">-- Áp dụng chung cho khối --</option>
-                                    <option th:each="cls : ${classesList}" th:value="${cls.id}" th:text="${cls.displayName}"></option>
+                                    <option th:each="sub : ${subjects}" th:value="${sub.id}" th:text="${sub.name}" th:selected="${selectedSubjectId != null and selectedSubjectId == sub.id}"></option>
                                 </select>
                             </div>
                             <div class="col-md-3 mb-3">
-                                <label class="font-weight-bold">Số lượng câu hỏi</label>
+                                <label class="font-weight-bold">Khối lớp (tùy chọn)</label>
+                                <select class="form-control" id="classSelect" name="classId">
+                                    <option value="">-- Áp dụng chung cho khối --</option>
+                                    <option th:each="cls : ${classesList}" th:value="${cls.id}" th:text="${cls.displayName}" th:selected="${selectedClassId != null and selectedClassId == cls.id}"></option>
+                                </select>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label class="font-weight-bold">Hình thức câu hỏi</label>
+                                <select class="form-control" id="questionTypeSelect" name="questionType">
+                                    <option value="MULTIPLE_CHOICE" th:selected="${selectedQuestionType == null or selectedQuestionType == 'MULTIPLE_CHOICE'}">Trắc nghiệm (4 lựa chọn)</option>
+                                    <option value="ESSAY" th:selected="${selectedQuestionType == 'ESSAY'}">Tự luận (Kèm Barem Checklist)</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2 mb-3">
+                                <label class="font-weight-bold">Số lượng</label>
                                 <select class="form-control" id="questionCount" name="count">
+                                    <option value="3">3 câu</option>
                                     <option value="5" selected>5 câu</option>
                                     <option value="10">10 câu</option>
                                     <option value="15">15 câu</option>
-                                    <option value="20">20 câu</option>
                                 </select>
                             </div>
                         </div>
 
                         <!-- Dropzone Upload Area -->
-                        <div class="dropzone-area mt-2" id="dropzoneArea" onclick="document.getElementById('fileInput').click()">
-                            <i class="fas fa-cloud-upload-alt text-success mb-2" style="font-size: 42px;"></i>
-                            <h6 class="font-weight-bold mb-1" id="fileTitle">Bấm để chọn file hoặc Kéo & Thả file KHBD vào đây</h6>
-                            <p class="text-muted small mb-0" id="fileSubtitle">Hỗ trợ các định dạng Word (.docx, .doc), PDF (.pdf), Text (.txt) - Tối đa 15MB</p>
+                        <div class="dropzone-area mt-2" id="dropzoneArea" onclick="handleDropzoneClick(event)">
                             <input type="file" id="fileInput" name="file" accept=".docx,.doc,.pdf,.txt" style="display: none;" onchange="handleFileSelect(this)">
+
+                            <div id="dropzonePrompt">
+                                <i class="fas fa-cloud-upload-alt text-success mb-2" style="font-size: 44px;"></i>
+                                <h6 class="font-weight-bold mb-1 text-dark" style="font-size: 16px;" id="fileTitle">Bấm để chọn file hoặc Kéo &amp; Thả file KHBD vào đây</h6>
+                                <p class="text-muted small mb-0" id="fileSubtitle">Hỗ trợ các định dạng Word (.docx, .doc), PDF (.pdf), Text (.txt) - Tối đa 15MB</p>
+                            </div>
+
+                            <div id="fileSelectedCard" style="display: none;" class="p-3 bg-white rounded border border-success d-flex align-items-center justify-content-between text-left shadow-sm">
+                                <div class="d-flex align-items-center">
+                                    <div class="file-icon-box mr-3 d-flex align-items-center justify-content-center" style="width: 48px; height: 48px; border-radius: 10px; background: #e8f5e9; color: #2e7d32; font-size: 24px; flex-shrink: 0;">
+                                        <i class="fas fa-file-word" id="fileTypeIcon"></i>
+                                    </div>
+                                    <div>
+                                        <div class="font-weight-bold text-dark mb-1" id="selectedFileName" style="font-size: 15px; word-break: break-all;">ten_file.docx</div>
+                                        <div class="d-flex align-items-center gap-2 small">
+                                            <span id="selectedFileSize" class="badge badge-light border text-muted">0 KB</span>
+                                            <span class="badge badge-success ml-2"><i class="fas fa-check-circle mr-1"></i>Đã tiếp nhận file thành công</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="ml-3 flex-shrink-0">
+                                    <button type="button" class="btn btn-outline-danger btn-sm font-weight-bold" id="btnClearFile" onclick="clearSelectedFile(event)">
+                                        <i class="fas fa-trash-alt mr-1"></i>Chọn file khác
+                                    </button>
+                                </div>
+                            </div>
                         </div>
 
                         <div class="text-center mt-4">
@@ -228,6 +298,22 @@
 <script th:src="@{/build/js/custom.min.js}"></script>
 
 <script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const pSub = urlParams.get('subjectId');
+        const pCls = urlParams.get('classId');
+        const pType = urlParams.get('questionType');
+        if (pSub && document.getElementById('subjectSelect')) {
+            document.getElementById('subjectSelect').value = pSub;
+        }
+        if (pCls && document.getElementById('classSelect')) {
+            document.getElementById('classSelect').value = pCls;
+        }
+        if (pType && document.getElementById('questionTypeSelect')) {
+            document.getElementById('questionTypeSelect').value = pType;
+        }
+    });
+
     let generatedList = [];
 
     // Drag and drop handlers
@@ -255,12 +341,64 @@
         }
     }, false);
 
+    function handleDropzoneClick(e) {
+        if (e.target.closest('#btnClearFile')) return;
+        const fileInput = document.getElementById('fileInput');
+        if (fileInput) fileInput.click();
+    }
+
+    function clearSelectedFile(event) {
+        if (event) {
+            event.stopPropagation();
+            event.preventDefault();
+        }
+        const fileInput = document.getElementById('fileInput');
+        if (fileInput) fileInput.value = '';
+        const promptEl = document.getElementById('dropzonePrompt');
+        const cardEl = document.getElementById('fileSelectedCard');
+        const dropzone = document.getElementById('dropzoneArea');
+        if (promptEl) promptEl.style.display = 'block';
+        if (cardEl) cardEl.style.display = 'none';
+        if (dropzone) dropzone.classList.remove('has-file');
+    }
+
     function handleFileSelect(input) {
         if (input.files && input.files[0]) {
             const file = input.files[0];
-            const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
-            document.getElementById('fileTitle').innerHTML = '<span class="text-success"><i class="fas fa-file-alt mr-1"></i> ' + file.name + '</span>';
-            document.getElementById('fileSubtitle').innerText = 'Dung lượng: ' + sizeMb + ' MB (Đã sẵn sàng tải lên)';
+            const sizeFormatted = file.size >= 1024 * 1024
+                ? (file.size / (1024 * 1024)).toFixed(2) + ' MB'
+                : (file.size / 1024).toFixed(1) + ' KB';
+
+            const ext = file.name.split('.').pop().toLowerCase();
+            const iconEl = document.getElementById('fileTypeIcon');
+            if (iconEl) {
+                if (ext === 'pdf') {
+                    iconEl.className = 'fas fa-file-pdf text-danger';
+                } else if (ext === 'txt') {
+                    iconEl.className = 'fas fa-file-alt text-secondary';
+                } else {
+                    iconEl.className = 'fas fa-file-word text-primary';
+                }
+            }
+
+            const nameEl = document.getElementById('selectedFileName');
+            const sizeEl = document.getElementById('selectedFileSize');
+            const promptEl = document.getElementById('dropzonePrompt');
+            const cardEl = document.getElementById('fileSelectedCard');
+            const dropzone = document.getElementById('dropzoneArea');
+
+            if (nameEl) nameEl.textContent = file.name;
+            if (sizeEl) sizeEl.textContent = sizeFormatted;
+            if (promptEl) promptEl.style.display = 'none';
+            if (cardEl) cardEl.style.display = 'flex';
+            if (dropzone) dropzone.classList.add('has-file');
+
+            // Hiệu ứng chú ý cho nút sinh câu hỏi
+            const btnGen = document.getElementById('btnGenerate');
+            if (btnGen) {
+                btnGen.classList.add('pulse-anim');
+                setTimeout(() => btnGen.classList.remove('pulse-anim'), 1600);
+            }
         }
     }
 
@@ -285,7 +423,9 @@
         if (classId) {
             formData.append('classId', classId);
         }
+        const questionType = document.getElementById('questionTypeSelect').value;
         formData.append('count', document.getElementById('questionCount').value);
+        formData.append('questionType', questionType);
 
         // Show loading
         document.getElementById('configCard').style.opacity = '0.5';
@@ -308,7 +448,8 @@
 
             if (data.success) {
                 generatedList = data.questions || [];
-                renderQuestions(generatedList);
+                window.currentQuestionType = data.questionType || questionType;
+                renderQuestions(generatedList, window.currentQuestionType);
                 document.getElementById('previewCard').style.display = 'block';
                 document.getElementById('previewCard').scrollIntoView({ behavior: 'smooth' });
             } else {
@@ -323,7 +464,7 @@
         });
     }
 
-    function renderQuestions(questions) {
+    function renderQuestions(questions, qType) {
         const container = document.getElementById('questionsContainer');
         container.innerHTML = '';
 
@@ -332,68 +473,333 @@
             return;
         }
 
+        const isEssay = (qType === 'ESSAY');
+
+        // Ẩn/hiện nút xuất Excel trắc nghiệm
+        const btnExp = document.getElementById('btnExportExcel');
+        const btnExpBtm = document.getElementById('btnExportExcelBottom');
+        if (btnExp) btnExp.style.display = isEssay ? 'none' : 'inline-block';
+        if (btnExpBtm) btnExpBtm.style.display = isEssay ? 'none' : 'inline-block';
+
         questions.forEach((q, idx) => {
             const card = document.createElement('div');
             card.className = 'question-card selected';
             card.id = 'q_card_' + idx;
 
             const level = q.level || 1;
-            const levelText = level === 1 ? 'Nhận biết' : (level === 2 ? 'Thông hiểu' : 'Vận dụng');
 
-            card.innerHTML = `
-                <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
-                    <div class="d-flex align-items-center gap-2">
-                        <input type="checkbox" class="q-checkbox" id="chk_${idx}" checked onchange="toggleCardSelect(${idx})" style="width: 18px; height: 18px; cursor: pointer;">
-                        <label for="chk_${idx}" class="font-weight-bold text-success mb-0 ml-2" style="cursor: pointer; font-size: 15px;">Câu #${idx + 1}</label>
-                    </div>
-                    <div class="d-flex align-items-center">
-                        <label class="small text-muted mb-0 mr-2">Độ khó:</label>
-                        <select class="form-control form-control-sm" id="level_${idx}" style="width: 130px;">
-                            <option value="1" ${level === 1 ? 'selected' : ''}>Nhận biết</option>
-                            <option value="2" ${level === 2 ? 'selected' : ''}>Thông hiểu</option>
-                            <option value="3" ${level === 3 ? 'selected' : ''}>Vận dụng</option>
-                        </select>
-                    </div>
-                </div>
+            if (isEssay) {
+                // RENDER CÂU HỎI TỰ LUẬN KÈM BAREM CHECKLIST (RUBRICS)
+                const maxScore = q.maxScore || (level === 3 ? 2.0 : (level === 2 ? 1.5 : 1.0));
+                const sampleAnswer = q.sampleAnswer || '';
+                const rubrics = q.rubrics || [
+                    { step: 1, description: 'Trình bày đúng bản chất lý thuyết / phương trình / công thức', points: 0.5 },
+                    { step: 2, description: 'Lập luận giải thích và tính toán chính xác có kèm đơn vị', points: 0.5 }
+                ];
 
-                <div class="form-group mb-3">
-                    <label class="font-weight-bold small text-muted">Nội dung câu hỏi:</label>
-                    <textarea class="form-control" id="title_${idx}" rows="2">${escapeHtml(q.title || '')}</textarea>
-                </div>
+                card.innerHTML = `
+                    <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
+                        <div class="d-flex align-items-center gap-2">
+                            <input type="checkbox" class="q-checkbox" id="chk_${idx}" checked onchange="toggleCardSelect(${idx})" style="width: 18px; height: 18px; cursor: pointer;">
+                            <label for="chk_${idx}" class="font-weight-bold text-success mb-0 ml-2" style="cursor: pointer; font-size: 15px;">
+                                <i class="fas fa-feather-alt mr-1"></i>Câu hỏi Tự luận #${idx + 1}
+                            </label>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <label class="small text-muted mb-0 mr-1">Điểm tối đa:</label>
+                            <input type="number" step="0.25" min="0.5" max="10" class="form-control form-control-sm font-weight-bold text-primary mr-3" id="maxScore_${idx}" value="${maxScore}" style="width: 80px;" onchange="validateScore(${idx})">
+                            <label class="small text-muted mb-0 mr-1">Mức độ:</label>
+                            <select class="form-control form-control-sm" id="level_${idx}" style="width: 130px;">
+                                <option value="1" ${level === 1 ? 'selected' : ''}>Nhận biết</option>
+                                <option value="2" ${level === 2 ? 'selected' : ''}>Thông hiểu</option>
+                                <option value="3" ${level === 3 ? 'selected' : ''}>Vận dụng</option>
+                            </select>
+                        </div>
+                    </div>
 
-                <div class="row">
-                    <div class="col-md-6 mb-2">
-                        <div class="option-item ${q.answer === 1 ? 'correct' : ''}">
-                            <input type="radio" name="ans_${idx}" value="1" ${q.answer === 1 ? 'checked' : ''} onchange="updateRadioAnswer(${idx}, 1)">
-                            <div class="option-label">A</div>
-                            <input type="text" class="form-control" id="optA_${idx}" value="${escapeHtml(q.optionA || '')}">
+                    <!-- Đề bài câu hỏi tự luận -->
+                    <div class="form-group mb-2">
+                        <div class="d-flex align-items-center justify-content-between mb-1">
+                            <label class="font-weight-bold small text-muted mb-0">Nội dung đề bài tự luận:</label>
+                            <div class="d-flex flex-wrap gap-1 align-items-center">
+                                <span class="small text-muted mr-1" style="font-size: 11px;">Chèn KHTN:</span>
+                                <button type="button" class="btn-sci-mini" onclick="insertSymbolToField('title_${idx}', '$...$')" title="Bọc công thức Math">$...$</button>
+                                <button type="button" class="btn-sci-mini" onclick="insertSymbolToField('title_${idx}', '²')" title="Lũy thừa 2">x²</button>
+                                <button type="button" class="btn-sci-mini" onclick="insertSymbolToField('title_${idx}', '₂')" title="Chỉ số dưới 2">x₂</button>
+                                <button type="button" class="btn-sci-mini" onclick="insertSymbolToField('title_${idx}', '√')" title="Căn bậc hai">√</button>
+                                <button type="button" class="btn-sci-mini" onclick="insertSymbolToField('title_${idx}', '→')" title="Mũi tên phản ứng">→</button>
+                                <button type="button" class="btn-sci-mini" onclick="insertSymbolToField('title_${idx}', '±')" title="Cộng trừ">±</button>
+                                <button type="button" class="btn-sci-mini" onclick="insertSymbolToField('title_${idx}', 'π')" title="Số Pi">π</button>
+                                <button type="button" class="btn-sci-mini" onclick="insertSymbolToField('title_${idx}', '°C')" title="Độ C">°C</button>
+                            </div>
+                        </div>
+                        <textarea class="form-control" id="title_${idx}" rows="3" oninput="updateCardMathPreview(${idx})">${escapeHtml(q.title || '')}</textarea>
+                    </div>
+
+                    <!-- Lời giải mẫu / Hướng dẫn giải -->
+                    <div class="form-group mb-3">
+                        <label class="font-weight-bold small text-muted mb-1">
+                            <i class="fas fa-lightbulb text-warning mr-1"></i>Hướng dẫn giải / Lời giải gợi ý:
+                        </label>
+                        <textarea class="form-control" id="sampleAnswer_${idx}" rows="2" placeholder="Nhập đáp án chuẩn hoặc gợi ý phương pháp giải...">${escapeHtml(sampleAnswer)}</textarea>
+                    </div>
+
+                    <!-- Barem chấm điểm chi tiết (Checklist Rubrics) -->
+                    <div class="card bg-light border-0 mb-3" style="border-radius: 8px;">
+                        <div class="card-header bg-white d-flex justify-content-between align-items-center py-2 px-3 border" style="border-radius: 8px 8px 0 0;">
+                            <span class="font-weight-bold text-dark small">
+                                <i class="fas fa-tasks text-primary mr-1"></i>BAREM CHẤM ĐIỂM (CHECKLIST TIÊU CHÍ CHẤM MỘT CHẠM)
+                            </span>
+                            <button type="button" class="btn btn-xs btn-outline-primary font-weight-bold" onclick="addRubricRow(${idx})">
+                                <i class="fas fa-plus mr-1"></i>Thêm tiêu chí
+                            </button>
+                        </div>
+                        <div class="card-body p-2 border border-top-0" style="border-radius: 0 0 8px 8px;">
+                            <table class="table table-sm table-bordered bg-white mb-0" id="rubricsTable_${idx}">
+                                <thead class="thead-light small">
+                                    <tr>
+                                        <th style="width: 50px;" class="text-center">Bước</th>
+                                        <th>Tiêu chí cần đạt (Học sinh đạt được sẽ tick chọn khi chấm)</th>
+                                        <th style="width: 100px;" class="text-center">Điểm</th>
+                                        <th style="width: 45px;" class="text-center">Xóa</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="rubricsBody_${idx}">
+                                    ${rubrics.map((r, rIdx) => `
+                                        <tr class="rubric-row">
+                                            <td class="text-center font-weight-bold text-muted small align-middle rubric-step">${r.step || (rIdx + 1)}</td>
+                                            <td>
+                                                <input type="text" class="form-control form-control-sm rubric-desc" value="${escapeHtml(r.description || '')}" placeholder="Mô tả tiêu chí đạt điểm...">
+                                            </td>
+                                            <td>
+                                                <input type="number" step="0.25" min="0.1" max="10" class="form-control form-control-sm text-center font-weight-bold rubric-points" value="${r.points || 0.5}" onchange="recalcCardMaxScore(${idx})">
+                                            </td>
+                                            <td class="text-center align-middle">
+                                                <button type="button" class="btn btn-sm btn-link text-danger p-0" onclick="removeRubricRow(this, ${idx})" title="Xóa bước này">
+                                                    <i class="fas fa-trash-alt"></i>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
                         </div>
                     </div>
-                    <div class="col-md-6 mb-2">
-                        <div class="option-item ${q.answer === 2 ? 'correct' : ''}">
-                            <input type="radio" name="ans_${idx}" value="2" ${q.answer === 2 ? 'checked' : ''} onchange="updateRadioAnswer(${idx}, 2)">
-                            <div class="option-label">B</div>
-                            <input type="text" class="form-control" id="optB_${idx}" value="${escapeHtml(q.optionB || '')}">
+
+                    <!-- Live Math Preview Box -->
+                    <div class="math-preview-box mt-2" id="preview_box_${idx}">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="small font-weight-bold text-success">
+                                <i class="fas fa-eye mr-1"></i>Xem trước hiển thị (KaTeX Math & KHTN):
+                            </span>
+                        </div>
+                        <div class="preview-title font-weight-bold text-dark mb-1" id="preview_title_${idx}"></div>
+                    </div>
+                `;
+            } else {
+                // RENDER CÂU HỎI TRẮC NGHIỆM
+                card.innerHTML = `
+                    <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
+                        <div class="d-flex align-items-center gap-2">
+                            <input type="checkbox" class="q-checkbox" id="chk_${idx}" checked onchange="toggleCardSelect(${idx})" style="width: 18px; height: 18px; cursor: pointer;">
+                            <label for="chk_${idx}" class="font-weight-bold text-success mb-0 ml-2" style="cursor: pointer; font-size: 15px;">Câu #${idx + 1}</label>
+                        </div>
+                        <div class="d-flex align-items-center">
+                            <label class="small text-muted mb-0 mr-2">Độ khó:</label>
+                            <select class="form-control form-control-sm" id="level_${idx}" style="width: 130px;">
+                                <option value="1" ${level === 1 ? 'selected' : ''}>Nhận biết</option>
+                                <option value="2" ${level === 2 ? 'selected' : ''}>Thông hiểu</option>
+                                <option value="3" ${level === 3 ? 'selected' : ''}>Vận dụng</option>
+                            </select>
                         </div>
                     </div>
-                    <div class="col-md-6 mb-2">
-                        <div class="option-item ${q.answer === 3 ? 'correct' : ''}">
-                            <input type="radio" name="ans_${idx}" value="3" ${q.answer === 3 ? 'checked' : ''} onchange="updateRadioAnswer(${idx}, 3)">
-                            <div class="option-label">C</div>
-                            <input type="text" class="form-control" id="optC_${idx}" value="${escapeHtml(q.optionC || '')}">
+
+                    <div class="form-group mb-2">
+                        <div class="d-flex align-items-center justify-content-between mb-1">
+                            <label class="font-weight-bold small text-muted mb-0">Nội dung câu hỏi:</label>
+                            <div class="d-flex flex-wrap gap-1 align-items-center">
+                                <span class="small text-muted mr-1" style="font-size: 11px;">Chèn KHTN:</span>
+                                <button type="button" class="btn-sci-mini" onclick="insertSymbolToField('title_${idx}', '$...$')" title="Bọc công thức Math">$...$</button>
+                                <button type="button" class="btn-sci-mini" onclick="insertSymbolToField('title_${idx}', '²')" title="Lũy thừa 2">x²</button>
+                                <button type="button" class="btn-sci-mini" onclick="insertSymbolToField('title_${idx}', '₂')" title="Chỉ số dưới 2">x₂</button>
+                                <button type="button" class="btn-sci-mini" onclick="insertSymbolToField('title_${idx}', '√')" title="Căn bậc hai">√</button>
+                                <button type="button" class="btn-sci-mini" onclick="insertSymbolToField('title_${idx}', '→')" title="Mũi tên phản ứng">→</button>
+                                <button type="button" class="btn-sci-mini" onclick="insertSymbolToField('title_${idx}', '±')" title="Cộng trừ">±</button>
+                                <button type="button" class="btn-sci-mini" onclick="insertSymbolToField('title_${idx}', 'π')" title="Số Pi">π</button>
+                                <button type="button" class="btn-sci-mini" onclick="insertSymbolToField('title_${idx}', '°C')" title="Độ C">°C</button>
+                            </div>
+                        </div>
+                        <textarea class="form-control" id="title_${idx}" rows="2" oninput="updateCardMathPreview(${idx})">${escapeHtml(q.title || '')}</textarea>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-2">
+                            <div class="option-item ${q.answer === 1 ? 'correct' : ''}">
+                                <input type="radio" name="ans_${idx}" value="1" ${q.answer === 1 ? 'checked' : ''} onchange="updateRadioAnswer(${idx}, 1)">
+                                <div class="option-label">A</div>
+                                <input type="text" class="form-control" id="optA_${idx}" value="${escapeHtml(q.optionA || '')}" oninput="updateCardMathPreview(${idx})">
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-2">
+                            <div class="option-item ${q.answer === 2 ? 'correct' : ''}">
+                                <input type="radio" name="ans_${idx}" value="2" ${q.answer === 2 ? 'checked' : ''} onchange="updateRadioAnswer(${idx}, 2)">
+                                <div class="option-label">B</div>
+                                <input type="text" class="form-control" id="optB_${idx}" value="${escapeHtml(q.optionB || '')}" oninput="updateCardMathPreview(${idx})">
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-2">
+                            <div class="option-item ${q.answer === 3 ? 'correct' : ''}">
+                                <input type="radio" name="ans_${idx}" value="3" ${q.answer === 3 ? 'checked' : ''} onchange="updateRadioAnswer(${idx}, 3)">
+                                <div class="option-label">C</div>
+                                <input type="text" class="form-control" id="optC_${idx}" value="${escapeHtml(q.optionC || '')}" oninput="updateCardMathPreview(${idx})">
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-2">
+                            <div class="option-item ${q.answer === 4 ? 'correct' : ''}">
+                                <input type="radio" name="ans_${idx}" value="4" ${q.answer === 4 ? 'checked' : ''} onchange="updateRadioAnswer(${idx}, 4)">
+                                <div class="option-label">D</div>
+                                <input type="text" class="form-control" id="optD_${idx}" value="${escapeHtml(q.optionD || '')}" oninput="updateCardMathPreview(${idx})">
+                            </div>
                         </div>
                     </div>
-                    <div class="col-md-6 mb-2">
-                        <div class="option-item ${q.answer === 4 ? 'correct' : ''}">
-                            <input type="radio" name="ans_${idx}" value="4" ${q.answer === 4 ? 'checked' : ''} onchange="updateRadioAnswer(${idx}, 4)">
-                            <div class="option-label">D</div>
-                            <input type="text" class="form-control" id="optD_${idx}" value="${escapeHtml(q.optionD || '')}">
+
+                    <!-- Live Math Preview Box -->
+                    <div class="math-preview-box mt-2" id="preview_box_${idx}">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="small font-weight-bold text-success">
+                                <i class="fas fa-eye mr-1"></i>Xem trước hiển thị (KaTeX Math & KHTN):
+                            </span>
+                        </div>
+                        <div class="preview-title font-weight-bold text-dark mb-1" id="preview_title_${idx}"></div>
+                        <div class="row small text-muted">
+                            <div class="col-md-6 mb-1" id="preview_optA_${idx}"></div>
+                            <div class="col-md-6 mb-1" id="preview_optB_${idx}"></div>
+                            <div class="col-md-6 mb-1" id="preview_optC_${idx}"></div>
+                            <div class="col-md-6 mb-1" id="preview_optD_${idx}"></div>
                         </div>
                     </div>
-                </div>
-            `;
+                `;
+            }
+
             container.appendChild(card);
+            updateCardMathPreview(idx);
         });
+    }
+
+    function addRubricRow(cardIdx) {
+        const tbody = document.getElementById('rubricsBody_' + cardIdx);
+        if (!tbody) return;
+        const currentCount = tbody.querySelectorAll('tr').length;
+        const nextStep = currentCount + 1;
+        const row = document.createElement('tr');
+        row.className = 'rubric-row';
+        row.innerHTML = `
+            <td class="text-center font-weight-bold text-muted small align-middle rubric-step">${nextStep}</td>
+            <td>
+                <input type="text" class="form-control form-control-sm rubric-desc" placeholder="Mô tả tiêu chí đạt điểm...">
+            </td>
+            <td>
+                <input type="number" step="0.25" min="0.1" max="10" class="form-control form-control-sm text-center font-weight-bold rubric-points" value="0.5" onchange="recalcCardMaxScore(${cardIdx})">
+            </td>
+            <td class="text-center align-middle">
+                <button type="button" class="btn btn-sm btn-link text-danger p-0" onclick="removeRubricRow(this, ${cardIdx})" title="Xóa bước này">
+                    <i class="fas fa-trash-alt"></i>
+                </button>
+            </td>
+        `;
+        tbody.appendChild(row);
+        recalcCardMaxScore(cardIdx);
+    }
+
+    function removeRubricRow(btn, cardIdx) {
+        const row = btn.closest('tr');
+        const tbody = document.getElementById('rubricsBody_' + cardIdx);
+        if (!tbody) return;
+        if (tbody.querySelectorAll('tr').length <= 1) {
+            alert('Mỗi câu hỏi tự luận cần có ít nhất 1 tiêu chí barem chấm điểm!');
+            return;
+        }
+        row.remove();
+        // Cập nhật lại số thứ tự bước
+        tbody.querySelectorAll('tr').forEach((r, i) => {
+            const stepEl = r.querySelector('.rubric-step');
+            if (stepEl) stepEl.innerText = (i + 1);
+        });
+        recalcCardMaxScore(cardIdx);
+    }
+
+    function recalcCardMaxScore(cardIdx) {
+        const tbody = document.getElementById('rubricsBody_' + cardIdx);
+        const maxScoreInput = document.getElementById('maxScore_' + cardIdx);
+        if (!tbody || !maxScoreInput) return;
+        let sum = 0;
+        tbody.querySelectorAll('.rubric-points').forEach(input => {
+            const val = parseFloat(input.value) || 0;
+            sum += val;
+        });
+        maxScoreInput.value = Math.round(sum * 100) / 100;
+    }
+
+    function validateScore(cardIdx) {
+        // Tùy chọn kiểm tra hợp lệ
+    }
+
+    function insertSymbolToField(fieldId, symbol) {
+        const field = document.getElementById(fieldId);
+        if (!field) return;
+        const start = field.selectionStart || 0;
+        const end = field.selectionEnd || 0;
+        const val = field.value;
+
+        if (symbol === '$...$') {
+            const selectedText = val.substring(start, end);
+            field.value = val.substring(0, start) + '$' + (selectedText || '...') + '$' + val.substring(end);
+            field.selectionStart = field.selectionEnd = start + 1;
+        } else {
+            field.value = val.substring(0, start) + symbol + val.substring(end);
+            field.selectionStart = field.selectionEnd = start + symbol.length;
+        }
+        field.focus();
+        // Cập nhật live preview
+        const parts = fieldId.split('_');
+        if (parts.length > 1) {
+            updateCardMathPreview(parseInt(parts[1], 10));
+        }
+    }
+
+    function updateCardMathPreview(idx) {
+        const titleEl = document.getElementById('title_' + idx);
+        const optAEl = document.getElementById('optA_' + idx);
+        const optBEl = document.getElementById('optB_' + idx);
+        const optCEl = document.getElementById('optC_' + idx);
+        const optDEl = document.getElementById('optD_' + idx);
+
+        const prevTitle = document.getElementById('preview_title_' + idx);
+        const prevOptA = document.getElementById('preview_optA_' + idx);
+        const prevOptB = document.getElementById('preview_optB_' + idx);
+        const prevOptC = document.getElementById('preview_optC_' + idx);
+        const prevOptD = document.getElementById('preview_optD_' + idx);
+
+        if (!prevTitle) return;
+
+        prevTitle.innerHTML = titleEl ? (titleEl.value || '<span class="text-muted fst-italic">Chưa có nội dung đề bài</span>') : '';
+        if (prevOptA) prevOptA.innerHTML = '<strong>A.</strong> ' + (optAEl ? escapeHtml(optAEl.value) : '');
+        if (prevOptB) prevOptB.innerHTML = '<strong>B.</strong> ' + (optBEl ? escapeHtml(optBEl.value) : '');
+        if (prevOptC) prevOptC.innerHTML = '<strong>C.</strong> ' + (optCEl ? escapeHtml(optCEl.value) : '');
+        if (prevOptD) prevOptD.innerHTML = '<strong>D.</strong> ' + (optDEl ? escapeHtml(optDEl.value) : '');
+
+        const previewBox = document.getElementById('preview_box_' + idx);
+        if (previewBox && typeof renderMathInElement === 'function') {
+            renderMathInElement(previewBox, {
+                delimiters: [
+                    {left: '$$', right: '$$', display: true},
+                    {left: '$', right: '$', display: false},
+                    {left: '\\(', right: '\\)', display: false},
+                    {left: '\\[', right: '\\]', display: true}
+                ],
+                throwOnError: false
+            });
+        }
     }
 
     function updateRadioAnswer(idx, ans) {
@@ -544,6 +950,7 @@
     function saveSelectedQuestions() {
         const subjectId = document.getElementById('subjectSelect').value;
         const classId = document.getElementById('classSelect').value || null;
+        const isEssay = (window.currentQuestionType === 'ESSAY');
 
         const questionsToSave = [];
         const checkboxes = document.querySelectorAll('.q-checkbox');
@@ -551,31 +958,66 @@
         checkboxes.forEach((chk, idx) => {
             if (chk.checked) {
                 const title = document.getElementById('title_' + idx).value;
-                const optA = document.getElementById('optA_' + idx).value;
-                const optB = document.getElementById('optB_' + idx).value;
-                const optC = document.getElementById('optC_' + idx).value;
-                const optD = document.getElementById('optD_' + idx).value;
-
-                let selectedAns = 1;
-                const radios = document.getElementsByName('ans_' + idx);
-                for (let r of radios) {
-                    if (r.checked) {
-                        selectedAns = parseInt(r.value, 10);
-                        break;
-                    }
-                }
-
                 const level = parseInt(document.getElementById('level_' + idx).value, 10);
 
-                questionsToSave.push({
-                    title: title,
-                    optionA: optA,
-                    optionB: optB,
-                    optionC: optC,
-                    optionD: optD,
-                    ans: selectedAns,
-                    level: level
-                });
+                if (isEssay) {
+                    const maxScoreEl = document.getElementById('maxScore_' + idx);
+                    const maxScore = maxScoreEl ? parseFloat(maxScoreEl.value) || 1.0 : 1.0;
+                    const sampleAnswerEl = document.getElementById('sampleAnswer_' + idx);
+                    const sampleAnswer = sampleAnswerEl ? sampleAnswerEl.value : '';
+
+                    const rubrics = [];
+                    const tbody = document.getElementById('rubricsBody_' + idx);
+                    if (tbody) {
+                        tbody.querySelectorAll('.rubric-row').forEach((row, rIdx) => {
+                            const descInput = row.querySelector('.rubric-desc');
+                            const pointsInput = row.querySelector('.rubric-points');
+                            const desc = descInput ? descInput.value.trim() : '';
+                            const points = pointsInput ? parseFloat(pointsInput.value) || 0.5 : 0.5;
+                            if (desc) {
+                                rubrics.push({
+                                    step: rIdx + 1,
+                                    description: desc,
+                                    points: points
+                                });
+                            }
+                        });
+                    }
+
+                    questionsToSave.push({
+                        title: title,
+                        level: level,
+                        maxScore: maxScore,
+                        sampleAnswer: sampleAnswer,
+                        rubrics: rubrics,
+                        questionType: 'ESSAY'
+                    });
+                } else {
+                    const optA = document.getElementById('optA_' + idx).value;
+                    const optB = document.getElementById('optB_' + idx).value;
+                    const optC = document.getElementById('optC_' + idx).value;
+                    const optD = document.getElementById('optD_' + idx).value;
+
+                    let selectedAns = 1;
+                    const radios = document.getElementsByName('ans_' + idx);
+                    for (let r of radios) {
+                        if (r.checked) {
+                            selectedAns = parseInt(r.value, 10);
+                            break;
+                        }
+                    }
+
+                    questionsToSave.push({
+                        title: title,
+                        optionA: optA,
+                        optionB: optB,
+                        optionC: optC,
+                        optionD: optD,
+                        ans: selectedAns,
+                        level: level,
+                        questionType: 'MULTIPLE_CHOICE'
+                    });
+                }
             }
         });
 

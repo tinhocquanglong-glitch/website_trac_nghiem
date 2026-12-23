@@ -121,8 +121,9 @@ public class CurriculumService {
     }
 
     public boolean hasOwnCopy(Integer schoolId, SubjectClasses subjectClass) {
-        return schoolId != null
-                && schoolCurriculumRepository.existsBySchool_IdAndSubjectClasses_Id(schoolId, subjectClass.getId());
+        if (schoolId == null || subjectClass == null) return false;
+        return schoolCurriculumRepository.existsBySchool_IdAndSubjectClasses_Id(schoolId, subjectClass.getId())
+                || chapterRepository.existsBySubjectClasses_IdAndSchool_Id(subjectClass.getId(), schoolId);
     }
 
     /**
@@ -131,8 +132,13 @@ public class CurriculumService {
      */
     @Transactional(readOnly = true)
     public List<Chapter> readChapters(Integer schoolId, SubjectClasses subjectClass) {
+        if (subjectClass == null) return List.of();
         Integer owner = hasOwnCopy(schoolId, subjectClass) ? schoolId : null;
-        return chapterRepository.findBySubjectClasses_IdAndSchool_IdOrderBySerialAscIdAsc(subjectClass.getId(), owner);
+        List<Chapter> chapters = chapterRepository.findBySubjectClasses_IdAndSchool_IdOrderBySerialAscIdAsc(subjectClass.getId(), owner);
+        if (chapters.isEmpty() && schoolId != null && owner == null) {
+            chapters = chapterRepository.findBySubjectClasses_IdAndSchool_IdOrderBySerialAscIdAsc(subjectClass.getId(), schoolId);
+        }
+        return chapters;
     }
 
     /** The school's own chapters, copying the shared curriculum the first time. Null school = shared. */
@@ -264,10 +270,14 @@ public class CurriculumService {
         long legacyPlans = planRepository.countLegacyLinksToChapter(chapterId);
         if (legacyPlans > 0) {
             throw new IllegalStateException("Không thể xóa chủ đề \"" + chapter.getChapterName()
-                    + "\": còn " + legacyPlans + " giáo án cũ tham chiếu tới chủ đề này.");
+                    + "\": còn " + legacyPlans + " Kế hoạch bài dạy cũ tham chiếu tới chủ đề này.");
         }
         for (Lesson lesson : lessons) {
             lessonRepository.detachCopiesOf(lesson.getId());
+            if (lessonMaterialRepository != null) {
+                lessonMaterialRepository.deleteByLessonId(lesson.getId());
+            }
+            examRepository.deleteScopeLessonLinksByLessonId(lesson.getId());
             lessonRepository.delete(lesson);
         }
         chapterRepository.detachCopiesOf(chapterId);
@@ -311,10 +321,14 @@ public class CurriculumService {
         Lesson lesson = editableLesson(user, lessonId);
         String blocker = deleteBlocker(lesson);
         if (blocker != null) {
-            throw new IllegalStateException("Không thể xóa bài \"" + lesson.getNameLesson() + "\": " + blocker);
+            throw new IllegalStateException("Không thể xóa bài học \"" + lesson.getNameLesson() + "\": " + blocker);
         }
         int chapterId = lesson.getChapter().getId();
         lessonRepository.detachCopiesOf(lessonId);
+        if (lessonMaterialRepository != null) {
+            lessonMaterialRepository.deleteByLessonId(lessonId);
+        }
+        examRepository.deleteScopeLessonLinksByLessonId(lessonId);
         lessonRepository.delete(lesson);
         List<Lesson> remaining = lessonRepository.findByChapter_IdOrderBySerialAscIdAsc(chapterId);
         for (int i = 0; i < remaining.size(); i++) {
@@ -340,7 +354,7 @@ public class CurriculumService {
             }
             if (planRepository.countLegacyLinksToChapter(chapter.getId()) > 0) {
                 throw new IllegalStateException("Không thể gỡ môn khỏi khối: chủ đề \"" + chapter.getChapterName()
-                        + "\" còn giáo án cũ tham chiếu.");
+                        + "\" còn Kế hoạch bài dạy cũ tham chiếu.");
             }
         }
         // Copies first, then the shared rows they point to.
@@ -348,6 +362,10 @@ public class CurriculumService {
         for (Chapter chapter : chapters) {
             for (Lesson lesson : lessonRepository.findByChapter_IdOrderBySerialAscIdAsc(chapter.getId())) {
                 lessonRepository.detachCopiesOf(lesson.getId());
+                if (lessonMaterialRepository != null) {
+                    lessonMaterialRepository.deleteByLessonId(lesson.getId());
+                }
+                examRepository.deleteScopeLessonLinksByLessonId(lesson.getId());
                 lessonRepository.delete(lesson);
             }
             chapterRepository.detachCopiesOf(chapter.getId());
@@ -368,23 +386,35 @@ public class CurriculumService {
             return null;
         }
         List<String> parts = new ArrayList<>();
-        if (questions > 0) parts.add(questions + " câu hỏi");
-        if (exams > 0) parts.add(exams + " đề thi");
-        if (planLessons > 0) parts.add(planLessons + " bài giáo án");
-        if (materials > 0) {
-            List<com.tttn.webthitracnghiem.model.LessonMaterial> mats = lessonMaterialRepository.findByLessonIdActive(lesson.getId());
-            String teacherNames = mats.stream()
-                    .map(m -> m.getTeacher() != null ? m.getTeacher().getFullName() : null)
-                    .filter(Objects::nonNull)
-                    .distinct()
-                    .collect(Collectors.joining(", "));
-            if (!teacherNames.isEmpty()) {
-                parts.add(materials + " tài liệu bài giảng (của GV: " + teacherNames + ")");
+        if (questions > 0) {
+            parts.add(questions + " câu hỏi trong ngân hàng câu hỏi");
+        }
+        if (exams > 0) {
+            List<String> examNames = examRepository.findExamNamesCoveringLesson(lesson.getId());
+            if (examNames != null && !examNames.isEmpty()) {
+                String namesStr = examNames.stream().limit(3).map(n -> "\"" + n + "\"").collect(Collectors.joining(", "));
+                if (examNames.size() > 3) {
+                    namesStr += " và " + (examNames.size() - 3) + " đề thi khác";
+                }
+                parts.add(exams + " đề thi (" + namesStr + ")");
             } else {
-                parts.add(materials + " tài liệu bài giảng");
+                parts.add(exams + " đề thi");
             }
         }
-        return "vẫn còn " + String.join(", ", parts) + " gắn với bài này.";
+        if (planLessons > 0) {
+            parts.add(planLessons + " bài Kế hoạch bài dạy (KHBD)");
+        }
+        if (materials > 0) {
+            List<com.tttn.webthitracnghiem.model.LessonMaterial> mats = lessonMaterialRepository.findByLessonIdActive(lesson.getId());
+            String matDetails = mats.stream().limit(3)
+                    .map(m -> "\"" + m.getTitle() + "\"" + (m.getTeacher() != null ? " của GV: " + m.getTeacher().getFullName() : ""))
+                    .collect(Collectors.joining(", "));
+            if (mats.size() > 3) {
+                matDetails += " và " + (mats.size() - 3) + " tài liệu khác";
+            }
+            parts.add(materials + " tài liệu bài giảng (" + matDetails + ")");
+        }
+        return "Bài học đang được liên kết với: " + String.join(", ", parts) + ". Thầy/Cô vui lòng gỡ hoặc chuyển các dữ liệu liên kết trên trước khi xóa bài học.";
     }
 
     /**

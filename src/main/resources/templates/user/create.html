@@ -1,98 +1,211 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-  <head>
-      <title>Website Trắc nghiệm</title>
-      <link rel = "icon" href =
-              "https://aztest.vn/uploads/news/2019/1_6.jpg"
-            type = "image/x-icon">
-      <!-- Required meta tags -->
-    <meta charset="utf-8">
+<head>
+    <meta charset="UTF-8">
+    <title>Thêm Tài Khoản Người Dùng - Quản Trị Hệ Thống</title>
+    <link rel="icon" href="https://aztest.vn/uploads/news/2019/1_6.jpg" type="image/x-icon">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 
-    <!-- Bootstrap CSS -->
-    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/css/bootstrap.min.css" integrity="sha384-ggOyR0iXCbMQv3Xipma34MD+dH/1fQ784/j6cY/iJTQUOhcWr7x9JvoRxT2MZw1T" crossorigin="anonymous">
-  </head>
-  <body>
-      <div class="container">
-          <div class="card border-success">
-            <div class="alert alert-success" role="alert">Đăng kí
+    <!-- Bootstrap -->
+    <link th:href="@{/vendors/bootstrap/dist/css/bootstrap.min.css}" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link th:href="@{/vendors/font-awesome/css/font-awesome.min.css}" rel="stylesheet">
+    <link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.15.4/css/all.css" crossorigin="anonymous">
+    <!-- Custom Theme Style -->
+    <link th:href="@{/build/css/custom.min.css}" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/loader.css}">
+</head>
+<body class="nav-md">
+<div id="preloader"></div>
+<div class="container body">
+    <div class="main_container">
+        <!-- Sidebar Navigation -->
+        <div th:insert="~{index.html :: navbarAdmin}"></div>
+        <!-- Top Navigation -->
+        <div th:insert="~{index.html :: topnavAdmin}"></div>
+
+        <!-- Page Content -->
+        <div class="right_col" role="main">
+            <div class="container-fluid" style="max-width: 1000px;">
+                <div class="d-flex align-items-center justify-content-between mb-4">
+                    <div>
+                        <h4 class="mb-1 text-primary font-weight-bold">
+                            <i class="fa fa-user-plus mr-2"></i>Thêm Mới Tài Khoản Người Dùng
+                        </h4>
+                        <div class="text-muted" style="font-size: 0.9rem;">
+                            Khởi tạo tài khoản thủ công cho học sinh, giáo viên, ban giám hiệu hoặc quản trị viên
+                        </div>
+                    </div>
+                    <div>
+                        <a th:href="@{/user/list}" class="btn btn-outline-secondary btn-sm shadow-sm">
+                            <i class="fa fa-arrow-left mr-1"></i> Quay lại danh sách
+                        </a>
+                    </div>
+                </div>
+
+                <div class="card shadow-sm border-0 mb-4" style="border-radius: 8px;">
+                    <div class="card-body p-4">
+                        <div class="alert alert-info py-2 mb-4" style="font-size: 0.9rem;">
+                            <i class="fa fa-info-circle mr-1"></i> Nhập đầy đủ thông tin bên dưới để khởi tạo tài khoản mới. Các trường có dấu <span class="text-danger font-weight-bold">*</span> là bắt buộc.
+                        </div>
+
+                        <form th:action="@{/user/create}" th:object="${user}" method="post">
+                            <div class="alert alert-danger" th:if="${#fields.hasErrors('*')}">
+                                <i class="fa fa-exclamation-triangle mr-1"></i> Có lỗi xảy ra trong dữ liệu nhập. Vui lòng kiểm tra lại các trường được báo đỏ bên dưới.
+                            </div>
+                            <!-- 1. Thông tin tài khoản -->
+                            <h5 class="text-primary border-bottom pb-2 mb-3">
+                                <i class="fa fa-key mr-2"></i>1. Thông tin đăng nhập
+                            </h5>
+
+                            <div class="form-group row">
+                                <label class="col-md-3 col-form-label font-weight-bold">
+                                    Tài khoản (Username) <span class="text-danger">*</span>
+                                </label>
+                                <div class="col-md-9">
+                                    <input type="text" class="form-control" th:field="*{id}" placeholder="Nhập tên đăng nhập (viết liền không dấu)..." required>
+                                    <div th:if="${#fields.hasErrors('id')}" th:errors="*{id}" class="text-danger small mt-1 font-weight-bold"></div>
+                                </div>
+                            </div>
+
+                            <div class="form-group row">
+                                <label class="col-md-3 col-form-label font-weight-bold">
+                                    Mật khẩu <span class="text-danger">*</span>
+                                </label>
+                                <div class="col-md-9">
+                                    <input type="password" class="form-control" th:field="*{passWord}" placeholder="Mật khẩu tối thiểu 6 ký tự..." required>
+                                    <div th:if="${#fields.hasErrors('passWord')}" th:errors="*{passWord}" class="text-danger small mt-1 font-weight-bold"></div>
+                                </div>
+                            </div>
+
+                            <div class="form-group row">
+                                <label class="col-md-3 col-form-label font-weight-bold">
+                                    Nhập lại mật khẩu <span class="text-danger">*</span>
+                                </label>
+                                <div class="col-md-9">
+                                    <input type="password" class="form-control" th:field="*{rePassWord}" placeholder="Nhập lại mật khẩu để xác nhận..." required>
+                                    <div th:if="${#fields.hasErrors('rePassWord')}" th:errors="*{rePassWord}" class="text-danger small mt-1 font-weight-bold"></div>
+                                </div>
+                            </div>
+
+                            <!-- 2. Thông tin cá nhân -->
+                            <h5 class="text-primary border-bottom pb-2 mb-3 mt-4">
+                                <i class="fa fa-id-card mr-2"></i>2. Thông tin cá nhân &amp; Liên hệ
+                            </h5>
+
+                            <div class="form-group row">
+                                <label class="col-md-3 col-form-label font-weight-bold">
+                                    Họ và tên <span class="text-danger">*</span>
+                                </label>
+                                <div class="col-md-9">
+                                    <input type="text" class="form-control" th:field="*{fullName}" placeholder="Ví dụ: Nguyễn Văn An" required>
+                                    <div th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}" class="text-danger small mt-1 font-weight-bold"></div>
+                                </div>
+                            </div>
+
+                            <div class="form-group row">
+                                <label class="col-md-3 col-form-label font-weight-bold">
+                                    Địa chỉ Email <span class="text-danger">*</span>
+                                </label>
+                                <div class="col-md-9">
+                                    <input type="email" class="form-control" th:field="*{email}" placeholder="Ví dụ: an.nguyen@school.edu.vn" required>
+                                    <div th:if="${#fields.hasErrors('email')}" th:errors="*{email}" class="text-danger small mt-1 font-weight-bold"></div>
+                                </div>
+                            </div>
+
+                            <div class="form-group row">
+                                <label class="col-md-3 col-form-label font-weight-bold">
+                                    Số điện thoại <span class="text-danger">*</span>
+                                </label>
+                                <div class="col-md-9">
+                                    <input type="text" class="form-control" th:field="*{phoneNumber}" placeholder="Ví dụ: 0912345678 (10 số, bắt đầu bằng 0)" required>
+                                    <div th:if="${#fields.hasErrors('phoneNumber')}" th:errors="*{phoneNumber}" class="text-danger small mt-1 font-weight-bold"></div>
+                                </div>
+                            </div>
+
+                            <div class="form-group row">
+                                <label class="col-md-3 col-form-label font-weight-bold">
+                                    Địa chỉ nhà <span class="text-danger">*</span>
+                                </label>
+                                <div class="col-md-9">
+                                    <input type="text" class="form-control" th:field="*{address}" placeholder="Ví dụ: Hà Nội" required>
+                                    <div th:if="${#fields.hasErrors('address')}" th:errors="*{address}" class="text-danger small mt-1 font-weight-bold"></div>
+                                </div>
+                            </div>
+
+                            <!-- 3. Phân quyền & Đơn vị -->
+                            <h5 class="text-primary border-bottom pb-2 mb-3 mt-4">
+                                <i class="fa fa-shield-alt mr-2"></i>3. Phân quyền &amp; Cơ sở Giáo dục
+                            </h5>
+
+                            <div class="form-group row">
+                                <label class="col-md-3 col-form-label font-weight-bold">
+                                    Vai trò hệ thống <span class="text-danger">*</span>
+                                </label>
+                                <div class="col-md-9">
+                                    <select class="form-control" name="roleType" id="roleType">
+                                        <option value="ROLE_USER" th:selected="${selectedRoleType == null or selectedRoleType == 'ROLE_USER'}">Học sinh / Thí sinh tự do (ROLE_USER)</option>
+                                        <option value="ROLE_TEACHER" th:selected="${selectedRoleType == 'ROLE_TEACHER'}">Giáo viên bộ môn / chủ nhiệm (ROLE_TEACHER)</option>
+                                        <option value="ROLE_SCHOOL_ADMIN" th:selected="${selectedRoleType == 'ROLE_SCHOOL_ADMIN'}">Ban Giám hiệu / Quản trị trường (ROLE_SCHOOL_ADMIN)</option>
+                                        <option value="ROLE_ADMIN" th:selected="${selectedRoleType == 'ROLE_ADMIN'}">Quản trị viên toàn hệ thống (ROLE_ADMIN)</option>
+                                    </select>
+                                    <small class="text-muted">Chọn vai trò phù hợp để cấp quyền thao tác trên hệ thống.</small>
+                                </div>
+                            </div>
+
+                            <div class="form-group row">
+                                <label class="col-md-3 col-form-label font-weight-bold">Trường học trực thuộc</label>
+                                <div class="col-md-9">
+                                    <select class="form-control" name="schoolId" id="schoolId">
+                                        <option value="">-- Không trực thuộc trường / Thí sinh tự do --</option>
+                                        <option th:each="s : ${schools}" th:value="${s.id}" th:text="${s.name + (s.schoolCode != null ? ' (' + s.schoolCode + ')' : '')}" th:selected="${selectedSchoolId != null and selectedSchoolId == s.id}"></option>
+                                    </select>
+                                    <small class="text-muted">Gán trường học công tác (đối với BGH / Giáo viên) hoặc học tập (đối với Học sinh).</small>
+                                </div>
+                            </div>
+
+                            <div class="form-group row">
+                                <label class="col-md-3 col-form-label font-weight-bold">Khoanh vùng Cấp học</label>
+                                <div class="col-md-9">
+                                    <select class="form-control" name="schoolLevel" id="schoolLevel">
+                                        <option value="">-- Toàn cấp / Không khoanh vùng --</option>
+                                        <option value="1" th:selected="${selectedSchoolLevel != null and selectedSchoolLevel == 1}">Cấp 1 - Tiểu học (Khối 1 - Khối 5)</option>
+                                        <option value="2" th:selected="${selectedSchoolLevel != null and selectedSchoolLevel == 2}">Cấp 2 - THCS (Khối 6 - Khối 9)</option>
+                                        <option value="3" th:selected="${selectedSchoolLevel != null and selectedSchoolLevel == 3}">Cấp 3 - THPT (Khối 10 - Khối 12)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Buttons -->
+                            <div class="form-group row mt-4 pt-3 border-top">
+                                <div class="col-md-9 offset-md-3">
+                                    <button type="submit" class="btn btn-success px-4 font-weight-bold shadow-sm">
+                                        <i class="fa fa-check mr-1"></i> Tạo tài khoản
+                                    </button>
+                                    <a th:href="@{/user/list}" class="btn btn-outline-secondary px-3 ml-2">
+                                        <i class="fa fa-times mr-1"></i> Hủy bỏ
+                                    </a>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
             </div>
+        </div>
 
-            <form class="mx-5 mb-3 mt-2" th:action="@{/user/create}" th:object="${user}" method="post">
-                <div class="form-group row">
-                    <label  class="col-lg-2 col-sm-4 col-form-label">User<span class="text-danger ml-3">*</span></label>
-                    <div class="col-lg-10 col-sm-8">
-                        <input type="text" class="form-control"  placeholder="User" th:field="*{user}">
-                        <div th:if="${#fields.hasErrors('user')}" th:errors="*{user}" style="color: red"></div>
-                    </div>
-                </div>
-                <div class="form-group row">
-                    <label  class="col-lg-2 col-sm-4 col-form-label">Mật khẩu<span class="text-danger">*</span></label>
-                    <div class="col-lg-10 col-sm-8">
-                        <input type="password" class="form-control"  placeholder="Password" th:field="*{passWord}">
-                        <div th:if="${#fields.hasErrors('passWord')}" th:errors="*{passWord}" style="color: red"></div>
-                    </div>
-                </div>
+        <!-- Footer -->
+        <div th:insert="~{index.html :: footerAdmin}"></div>
+    </div>
+</div>
 
-                <div class="form-group row">
-                    <label  class="col-lg-2 col-sm-4 col-form-label">Nhập lại mật khẩu<span class="text-danger">*</span></label>
-                    <div class="col-lg-10 col-sm-8">
-                        <input type="password" class="form-control"  placeholder="Re_Password"  th:field="*{rePassWord}">
-                        <div th:if="${#fields.hasErrors('rePassWord')}" th:errors="*{rePassWord}" style="color: red"></div>
-                    </div>
-                </div>
-
-                <div class="form-group row">
-                    <label  class="col-lg-2 col-sm-4 col-form-label">Tên đầy đủ<span class="text-danger ">*</span></label>
-                    <div class="col-lg-10 col-sm-8">
-                        <input type="text" class="form-control"  placeholder="Name" th:field="*{fullName}">
-                        <div th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}" style="color: red"></div>
-                    </div>
-                </div>
-
-                <div class="form-group row">
-                    <label  class="col-lg-2 col-sm-4 col-form-label">Địa chỉ email<span class="text-danger ml-3">*</span></label>
-                    <div class="col-lg-10 col-sm-8">
-                        <input type="text" class="form-control"  placeholder="Email" th:field="*{email}">
-                        <div th:if="${#fields.hasErrors('email')}" th:errors="*{email}" style="color: red"></div>
-                    </div>
-                </div>
-
-                <div class="form-group row">
-                    <label  class="col-lg-2 col-sm-4 col-form-label">Địa chỉ nhà<span class="text-danger ml-3">*</span></label>
-                    <div class="col-lg-10 col-sm-8">
-                        <input type="text" class="form-control"  placeholder="Address" th:field="*{address}">
-                        <div th:if="${#fields.hasErrors('address')}" th:errors="*{address}" style="color: red"></div>
-                    </div>
-                </div>
-
-                <div class="form-group row">
-                    <label  class="col-lg-2 col-sm-4 col-form-label">Số điện thoại<span class="text-danger ml-3">*</span></label>
-                    <div class="col-lg-10 col-sm-8">
-                        <input type="text" class="form-control"  placeholder="Number" th:field="*{phoneNumber}">
-                        <div th:if="${#fields.hasErrors('phoneNumber')}" th:errors="*{phoneNumber}" style="color: red"></div>
-                    </div>
-                </div>
-                <div class="form-group row">
-                    <label  class="col-lg-2 col-sm-4 col-form-label hiden"></span></label>
-                    <div class="col-lg-10 col-sm-8">
-                        <label  class="col-lg-10 col-sm-12 col-form-label "><span class="text-danger mr-1">*</span>Các trường bắt buộc điền</label>
-                    </div>
-                </div>
-                <div class="form-group row">
-                    <label  class="col-lg-2 col-sm-4 col-form-label hiden"></span></label>
-                    <div class="col-lg-10 col-sm-8">
-                      <button class="btn btn-primary" type="submit">Tạo mới</button>
-                    </div>
-                </div>
-            </form>
-
-          </div>
-      </div>
-    <!-- Optional JavaScript -->
-    <!-- jQuery first, then Popper.js, then Bootstrap JS -->
-    <script src="https://code.jquery.com/jquery-3.3.1.slim.min.js" integrity="sha384-q8i/X+965DzO0rT7abK41JStQIAqVgRVzpbzo5smXKp4YfRvH+8abtTE1Pi6jizo" crossorigin="anonymous"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.14.7/umd/popper.min.js" integrity="sha384-UO2eT0CpHqdSJQ6hJty5KVphtPhzWj9WO1clHTMGa3JDZwrnQq4sF86dIHNDz0W1" crossorigin="anonymous"></script>
-    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/js/bootstrap.min.js" integrity="sha384-JjSmVgyd0p3pXB1rRibZUAYoIIy6OrQ6VrjIEaFf/nJGzIxFDsf4x0xIM+B07jRM" crossorigin="anonymous"></script>
-  </body>
+<!-- jQuery -->
+<script th:src="@{/vendors/jquery/dist/jquery.min.js}"></script>
+<!-- Bootstrap -->
+<script th:src="@{/vendors/bootstrap/dist/js/bootstrap.bundle.min.js}"></script>
+<!-- FastClick -->
+<script th:src="@{/vendors/fastclick/lib/fastclick.js}"></script>
+<!-- Custom Theme Scripts -->
+<script th:src="@{/build/js/custom.min.js}"></script>
+<script th:src="@{/js/loader.js}"></script>
+</body>
 </html>

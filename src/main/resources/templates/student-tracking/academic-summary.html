@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="|Tổng hợp điểm & Xếp loại - Lớp ${trackingClass.className}|">Tổng hợp điểm & Xếp loại Học lực</title>
+    <link th:href="@{/vendors/bootstrap/dist/css/bootstrap.min.css}" rel="stylesheet">
+    <link th:href="@{/vendors/font-awesome/css/font-awesome.min.css}" rel="stylesheet">
+    <link th:href="@{/build/css/custom.min.css}" rel="stylesheet">
+    <link th:href="@{/css/student-tracking.css}" rel="stylesheet">
+    <style>
+        .summary-page {
+            padding: 16px 20px 32px;
+            clear: both;
+        }
+        .summary-header {
+            clear: both;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-bottom: 18px;
+        }
+        .summary-header h1 {
+            margin: 0;
+            font-size: 24px;
+            font-weight: 700;
+            color: #1e293b;
+        }
+        .summary-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 8px;
+            align-items: center;
+        }
+        .summary-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+        .summary-toolbar {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 14px 18px;
+            margin-bottom: 18px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 14px;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+        }
+        .summary-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .summary-tab-btn {
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 13px;
+            text-decoration: none !important;
+            border: 1px solid #cbd5e1;
+            color: #334155;
+            background: #f8fafc;
+            transition: all 0.15s ease;
+        }
+        .summary-tab-btn:hover {
+            background: #e2e8f0;
+            color: #0f172a;
+        }
+        .summary-tab-btn.active {
+            background: #2563eb;
+            color: #ffffff;
+            border-color: #2563eb;
+            box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+        }
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(6, minmax(130px, 1fr));
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+        @media (max-width: 1100px) {
+            .kpi-grid {
+                grid-template-columns: repeat(3, minmax(140px, 1fr));
+            }
+        }
+        @media (max-width: 600px) {
+            .kpi-grid {
+                grid-template-columns: repeat(2, minmax(130px, 1fr));
+            }
+        }
+        .kpi-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 14px 16px;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+            border-top: 4px solid #64748b;
+        }
+        .kpi-card.kpi-total { border-top-color: #3b82f6; }
+        .kpi-card.kpi-tot { border-top-color: #16a34a; }
+        .kpi-card.kpi-kha { border-top-color: #0284c7; }
+        .kpi-card.kpi-dat { border-top-color: #d97706; }
+        .kpi-card.kpi-chuadat { border-top-color: #dc2626; }
+        .kpi-card.kpi-thieu { border-top-color: #64748b; }
+        .kpi-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+        .kpi-value {
+            font-size: 26px;
+            font-weight: 700;
+            color: #0f172a;
+            margin-top: 4px;
+            line-height: 1.1;
+        }
+        .formula-banner {
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 10px;
+            padding: 10px 14px;
+            margin-bottom: 16px;
+            font-size: 13px;
+            color: #1e3a8a;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .summary-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+        }
+        .filter-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+            margin-bottom: 14px;
+        }
+        .summary-table-wrap {
+            overflow-x: auto;
+        }
+        .summary-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13.5px;
+        }
+        .summary-table th {
+            background: #0f172a;
+            color: #ffffff;
+            font-weight: 600;
+            padding: 10px 12px;
+            text-align: center;
+            white-space: nowrap;
+            border: 1px solid #1e293b;
+        }
+        .summary-table th.text-left-col {
+            text-align: left;
+        }
+        .summary-table td {
+            padding: 10px 12px;
+            border: 1px solid #e2e8f0;
+            vertical-align: middle;
+        }
+        .summary-table tbody tr:nth-child(even) {
+            background: #f8fafc;
+        }
+        .summary-table tbody tr:hover {
+            background: #f1f5f9;
+        }
+        .score-num {
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            text-align: center;
+        }
+        .score-final {
+            font-weight: 700;
+            font-size: 14.5px;
+            color: #0f172a;
+        }
+        .badge-xl {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        .xl-tot { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+        .xl-kha { background: #e0f2fe; color: #075985; border: 1px solid #7dd3fc; }
+        .xl-dat { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+        .xl-chuadat { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+        .xl-thieu { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    </style>
+</head>
+<body class="nav-md">
+<div class="container body">
+    <div class="main_container">
+        <div th:insert="~{index.html :: navbarAdmin}"></div>
+        <div th:insert="~{index.html :: topnavAdmin}"></div>
+        <main class="right_col" role="main">
+            <div class="summary-page">
+                <div class="summary-header">
+                    <div>
+                        <h1>
+                            <i class="fa fa-graduation-cap text-primary" aria-hidden="true"></i>
+                            <span th:text="|Tổng hợp điểm & Xếp loại Học lực - Lớp ${trackingClass.className}|">Tổng hợp điểm & Xếp loại Học lực</span>
+                        </h1>
+                        <div class="summary-meta">
+                            <span class="badge badge-primary" th:if="${trackingClass.grade != null}" th:text="|Khối ${trackingClass.grade}|"></span>
+                            <span class="badge badge-light border" th:text="|Năm học ${trackingClass.schoolYear}|"></span>
+                            <span class="badge badge-info" th:if="${selectedAssignment != null}"
+                                  th:text="|Môn: ${selectedAssignment.subject.name}|"></span>
+                            <span class="badge badge-secondary" th:if="${selectedAssignment != null and selectedAssignment.teacher != null}"
+                                  th:text="|GV: ${selectedAssignment.teacher.fullName}|"></span>
+                        </div>
+                    </div>
+                    <div class="summary-actions">
+                        <a class="btn btn-success"
+                           th:if="${selectedSubjectId != null}"
+                           th:href="@{/student-tracking/classes/{id}/academic-summary/export(id=${trackingClass.id},subjectId=${selectedSubjectId},tab=${tab})}"
+                           download>
+                            <i class="fa fa-file-excel-o" aria-hidden="true"></i> Xuất Excel
+                        </a>
+                        <a class="btn btn-outline-secondary"
+                           th:href="@{/student-tracking/classes/{id}(id=${trackingClass.id},subjectId=${selectedSubjectId})}">
+                            <i class="fa fa-arrow-left" aria-hidden="true"></i> Quay lại Sổ theo dõi
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Toolbar: Subject switcher + Semester Tabs -->
+                <div class="summary-toolbar">
+                    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                        <label for="subjectSelect" style="margin: 0; font-weight: 600; color: #334155;">
+                            <i class="fa fa-book" aria-hidden="true"></i> Môn học:
+                        </label>
+                        <select id="subjectSelect" class="form-control form-control-sm" style="min-width: 240px;"
+                                onchange="changeSubject(this.value)">
+                            <option th:each="assign : ${allowedAssignments}"
+                                    th:value="${assign.subject.id}"
+                                    th:selected="${selectedSubjectId != null and assign.subject.id == selectedSubjectId}"
+                                    th:text="${assign.teacher != null ? assign.subject.name + ' (' + assign.teacher.fullName + ')' : assign.subject.name}">
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="summary-tabs">
+                        <a class="summary-tab-btn"
+                           th:classappend="${tab == 'hk1'} ? 'active' : ''"
+                           th:href="@{/student-tracking/classes/{id}/academic-summary(id=${trackingClass.id},subjectId=${selectedSubjectId},tab='hk1')}">
+                            Học kỳ 1 (T9–T1)
+                        </a>
+                        <a class="summary-tab-btn"
+                           th:classappend="${tab == 'hk2'} ? 'active' : ''"
+                           th:href="@{/student-tracking/classes/{id}/academic-summary(id=${trackingClass.id},subjectId=${selectedSubjectId},tab='hk2')}">
+                            Học kỳ 2 (T2–T5)
+                        </a>
+                        <a class="summary-tab-btn"
+                           th:classappend="${tab == 'year'} ? 'active' : ''"
+                           th:href="@{/student-tracking/classes/{id}/academic-summary(id=${trackingClass.id},subjectId=${selectedSubjectId},tab='year')}">
+                            Tổng kết cả năm
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Formula Explanation -->
+                <div class="formula-banner">
+                    <div>
+                        <strong><i class="fa fa-calculator" aria-hidden="true"></i> Công thức tính:</strong>
+                        <span th:if="${tab == 'year'}">
+                            ĐTB Cả năm = (ĐTB HK1 + ĐTB HK2 × 2) / 3 (làm tròn 1 chữ số thập phân)
+                        </span>
+                        <span th:if="${tab != 'year'}">
+                            ĐTB Học kỳ = (TB ĐTX + TB ĐGK × 2 + TB ĐCK × 3) / 6 (làm tròn 1 chữ số thập phân)
+                        </span>
+                    </div>
+                    <div>
+                        <strong>Xếp loại:</strong>
+                        9.0–10.0: <b>Tốt</b> | 7.0–8.9: <b>Khá</b> | 5.0–6.9: <b>Đạt</b> | 0.0–4.9: <b>Chưa đạt</b> | Thiếu điểm: <b>Chưa đủ điểm</b>
+                    </div>
+                </div>
+
+                <!-- KPI Cards -->
+                <div class="kpi-grid">
+                    <div class="kpi-card kpi-total">
+                        <div class="kpi-label">Tổng sĩ số</div>
+                        <div class="kpi-value" th:text="${rows != null ? #lists.size(rows) : 0}">0</div>
+                    </div>
+                    <div class="kpi-card kpi-tot">
+                        <div class="kpi-label">Tốt (9.0–10)</div>
+                        <div class="kpi-value" th:text="${stats['Tốt'] ?: 0}">0</div>
+                    </div>
+                    <div class="kpi-card kpi-kha">
+                        <div class="kpi-label">Khá (7.0–8.9)</div>
+                        <div class="kpi-value" th:text="${stats['Khá'] ?: 0}">0</div>
+                    </div>
+                    <div class="kpi-card kpi-dat">
+                        <div class="kpi-label">Đạt (5.0–6.9)</div>
+                        <div class="kpi-value" th:text="${stats['Đạt'] ?: 0}">0</div>
+                    </div>
+                    <div class="kpi-card kpi-chuadat">
+                        <div class="kpi-label">Chưa đạt (&lt; 5.0)</div>
+                        <div class="kpi-value" th:text="${stats['Chưa đạt'] ?: 0}">0</div>
+                    </div>
+                    <div class="kpi-card kpi-thieu">
+                        <div class="kpi-label">Chưa đủ điểm</div>
+                        <div class="kpi-value" th:text="${stats['Chưa đủ điểm'] ?: 0}">0</div>
+                    </div>
+                </div>
+
+                <!-- Empty state if no assignment -->
+                <div class="alert alert-warning" th:if="${selectedSubjectId == null}">
+                    <i class="fa fa-exclamation-triangle" aria-hidden="true"></i>
+                    Lớp này chưa có phân công môn học nào bạn được phép xem.
+                </div>
+
+                <!-- Table Card -->
+                <div class="summary-card" th:if="${selectedSubjectId != null}">
+                    <div class="filter-bar">
+                        <div style="flex: 1; min-width: 220px; max-width: 340px;">
+                            <input type="text" id="studentSearchInput" class="form-control form-control-sm"
+                                   placeholder="Tìm kiếm theo tên học sinh..." oninput="filterSummaryRows()">
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <label for="xlFilterSelect" style="margin: 0; font-weight: 600; font-size: 13px;">Lọc xếp loại:</label>
+                            <select id="xlFilterSelect" class="form-control form-control-sm" style="width: 170px;"
+                                    onchange="filterSummaryRows()">
+                                <option value="">-- Tất cả --</option>
+                                <option value="Tốt">Tốt</option>
+                                <option value="Khá">Khá</option>
+                                <option value="Đạt">Đạt</option>
+                                <option value="Chưa đạt">Chưa đạt</option>
+                                <option value="Chưa đủ điểm">Chưa đủ điểm</option>
+                            </select>
+                        </div>
+                        <div class="text-muted small ml-auto" id="visibleRowCount"
+                             th:text="|Hiển thị ${#lists.size(rows)} học sinh|"></div>
+                    </div>
+
+                    <div class="summary-table-wrap">
+                        <!-- HK1 / HK2 Table -->
+                        <table class="summary-table" th:if="${tab != 'year'}">
+                            <thead>
+                            <tr>
+                                <th style="width: 55px;">STT</th>
+                                <th class="text-left-col" style="min-width: 210px;">Họ và tên</th>
+                                <th style="width: 130px;">TB ĐTX (×1)</th>
+                                <th style="width: 130px;">TB ĐGK (×2)</th>
+                                <th style="width: 130px;">TB ĐCK (×3)</th>
+                                <th style="width: 120px;" th:text="${tab == 'hk1' ? 'ĐTB HK1' : 'ĐTB HK2'}">ĐTB HK</th>
+                                <th style="width: 150px;">Xếp loại</th>
+                                <th class="text-left-col" style="min-width: 220px;">Ghi chú thành phần</th>
+                            </tr>
+                            </thead>
+                            <tbody id="summaryTableBody">
+                            <tr th:if="${#lists.isEmpty(rows)}">
+                                <td colspan="8" class="text-center text-muted py-4">Chưa có học sinh trong lớp này.</td>
+                            </tr>
+                            <tr th:each="row, iter : ${rows}"
+                                th:with="sem=${tab == 'hk1' ? row.hk1 : row.hk2}"
+                                th:data-name="${row.fullName}"
+                                th:data-xl="${sem.classification}">
+                                <td class="text-center" th:text="${iter.count}">1</td>
+                                <td style="font-weight: 600; color: #0f172a;" th:text="${row.fullName}">Nguyễn Văn A</td>
+                                <td class="score-num"
+                                    th:text="${sem.avgRegular != null ? #numbers.formatDecimal(sem.avgRegular, 1, 1) : '—'}">—</td>
+                                <td class="score-num"
+                                    th:text="${sem.avgMidterm != null ? #numbers.formatDecimal(sem.avgMidterm, 1, 1) : '—'}">—</td>
+                                <td class="score-num"
+                                    th:text="${sem.avgFinal != null ? #numbers.formatDecimal(sem.avgFinal, 1, 1) : '—'}">—</td>
+                                <td class="score-num score-final"
+                                    th:text="${sem.average != null ? #numbers.formatDecimal(sem.average, 1, 1) : '—'}">—</td>
+                                <td class="text-center">
+                                    <span class="badge-xl"
+                                          th:classappend="${sem.classification == 'Tốt'} ? 'xl-tot' :
+                                                          (${sem.classification == 'Khá'} ? 'xl-kha' :
+                                                          (${sem.classification == 'Đạt'} ? 'xl-dat' :
+                                                          (${sem.classification == 'Chưa đạt'} ? 'xl-chuadat' : 'xl-thieu')))"
+                                          th:text="${sem.classification}">Chưa đủ điểm</span>
+                                </td>
+                                <td class="text-muted small" th:text="${sem.detailNote}"></td>
+                            </tr>
+                            </tbody>
+                        </table>
+
+                        <!-- Full Year Table -->
+                        <table class="summary-table" th:if="${tab == 'year'}">
+                            <thead>
+                            <tr>
+                                <th style="width: 55px;">STT</th>
+                                <th class="text-left-col" style="min-width: 210px;">Họ và tên</th>
+                                <th style="width: 110px;">ĐTB HK1 (×1)</th>
+                                <th style="width: 140px;">Xếp loại HK1</th>
+                                <th style="width: 110px;">ĐTB HK2 (×2)</th>
+                                <th style="width: 140px;">Xếp loại HK2</th>
+                                <th style="width: 120px;">ĐTB Cả năm</th>
+                                <th style="width: 150px;">Xếp loại Cả năm</th>
+                            </tr>
+                            </thead>
+                            <tbody id="summaryTableBody">
+                            <tr th:if="${#lists.isEmpty(rows)}">
+                                <td colspan="8" class="text-center text-muted py-4">Chưa có học sinh trong lớp này.</td>
+                            </tr>
+                            <tr th:each="row, iter : ${rows}"
+                                th:data-name="${row.fullName}"
+                                th:data-xl="${row.yearClassification}">
+                                <td class="text-center" th:text="${iter.count}">1</td>
+                                <td style="font-weight: 600; color: #0f172a;" th:text="${row.fullName}">Nguyễn Văn A</td>
+                                <td class="score-num"
+                                    th:text="${row.hk1.average != null ? #numbers.formatDecimal(row.hk1.average, 1, 1) : '—'}">—</td>
+                                <td class="text-center">
+                                    <span class="badge-xl"
+                                          th:classappend="${row.hk1.classification == 'Tốt'} ? 'xl-tot' :
+                                                          (${row.hk1.classification == 'Khá'} ? 'xl-kha' :
+                                                          (${row.hk1.classification == 'Đạt'} ? 'xl-dat' :
+                                                          (${row.hk1.classification == 'Chưa đạt'} ? 'xl-chuadat' : 'xl-thieu')))"
+                                          th:text="${row.hk1.classification}">Chưa đủ điểm</span>
+                                </td>
+                                <td class="score-num"
+                                    th:text="${row.hk2.average != null ? #numbers.formatDecimal(row.hk2.average, 1, 1) : '—'}">—</td>
+                                <td class="text-center">
+                                    <span class="badge-xl"
+                                          th:classappend="${row.hk2.classification == 'Tốt'} ? 'xl-tot' :
+                                                          (${row.hk2.classification == 'Khá'} ? 'xl-kha' :
+                                                          (${row.hk2.classification == 'Đạt'} ? 'xl-dat' :
+                                                          (${row.hk2.classification == 'Chưa đạt'} ? 'xl-chuadat' : 'xl-thieu')))"
+                                          th:text="${row.hk2.classification}">Chưa đủ điểm</span>
+                                </td>
+                                <td class="score-num score-final"
+                                    th:text="${row.yearAverage != null ? #numbers.formatDecimal(row.yearAverage, 1, 1) : '—'}">—</td>
+                                <td class="text-center">
+                                    <span class="badge-xl"
+                                          th:classappend="${row.yearClassification == 'Tốt'} ? 'xl-tot' :
+                                                          (${row.yearClassification == 'Khá'} ? 'xl-kha' :
+                                                          (${row.yearClassification == 'Đạt'} ? 'xl-dat' :
+                                                          (${row.yearClassification == 'Chưa đạt'} ? 'xl-chuadat' : 'xl-thieu')))"
+                                          th:text="${row.yearClassification}">Chưa đủ điểm</span>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script th:src="@{/vendors/jquery/dist/jquery.min.js}"></script>
+<script th:src="@{/vendors/bootstrap/dist/js/bootstrap.bundle.min.js}"></script>
+<script th:src="@{/build/js/custom.min.js}"></script>
+<script th:inline="javascript">
+    const CLASS_ID = /*[[${trackingClass.id}]]*/ 0;
+    const CURRENT_TAB = /*[[${tab}]]*/ 'hk1';
+
+    function changeSubject(subjectId) {
+        if (!subjectId) return;
+        window.location.href = '/student-tracking/classes/' + CLASS_ID + '/academic-summary?subjectId=' + encodeURIComponent(subjectId) + '&tab=' + encodeURIComponent(CURRENT_TAB);
+    }
+
+    function filterSummaryRows() {
+        const keyword = (document.getElementById('studentSearchInput')?.value || '').trim().toLowerCase();
+        const xlFilter = document.getElementById('xlFilterSelect')?.value || '';
+        const tbody = document.getElementById('summaryTableBody');
+        if (!tbody) return;
+
+        const rows = tbody.querySelectorAll('tr[data-name]');
+        let visible = 0;
+        rows.forEach(tr => {
+            const name = (tr.getAttribute('data-name') || '').toLowerCase();
+            const xl = tr.getAttribute('data-xl') || '';
+            const matchName = !keyword || name.includes(keyword);
+            const matchXl = !xlFilter || xl === xlFilter;
+            const show = matchName && matchXl;
+            tr.style.display = show ? '' : 'none';
+            if (show) visible++;
+        });
+        const counter = document.getElementById('visibleRowCount');
+        if (counter) {
+            counter.textContent = 'Hiển thị ' + visible + ' học sinh';
+        }
+    }
+</script>
+</body>
+</html>

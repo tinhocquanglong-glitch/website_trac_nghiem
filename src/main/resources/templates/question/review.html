@@ -2,122 +2,1599 @@
 <html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
-    <title>Duyệt câu hỏi</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Duyệt ngân hàng câu hỏi | Hệ thống quản lý thi</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+
     <link th:href="@{/vendors/bootstrap/dist/css/bootstrap.min.css}" rel="stylesheet">
     <link th:href="@{/vendors/font-awesome/css/font-awesome.min.css}" rel="stylesheet">
     <link th:href="@{/build/css/custom.min.css}" rel="stylesheet">
     <link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.15.4/css/all.css">
+
+    <!-- KaTeX for Scientific Formulas (Math/Physics/Chemistry) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/mhchem.min.js"></script>
+
     <style>
-        body { background: #f7f7f7; }
+        :root {
+            --font-body: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            --font-heading: 'Plus Jakarta Sans', 'Be Vietnam Pro', sans-serif;
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --primary-light: #eff6ff;
+            --success: #059669;
+            --success-dark: #047857;
+            --success-light: #ecfdf5;
+            --warning: #d97706;
+            --danger: #dc2626;
+            --gray-50: #f8fafc;
+            --gray-100: #f1f5f9;
+            --gray-200: #e2e8f0;
+            --gray-300: #cbd5e1;
+            --gray-600: #475569;
+            --gray-700: #334155;
+            --gray-800: #1e293b;
+        }
+
+        body {
+            font-family: var(--font-body) !important;
+            background-color: #f8fafc !important;
+            color: var(--gray-800);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        h1, h2, h3, h4, h5, h6, .btn, .nav-tabs, .badge {
+            font-family: var(--font-heading) !important;
+        }
+
         .main_container { min-height: 100vh; }
-        main.right_col { min-height: calc(100vh - 70px); }
-        .review-shell { max-width: 1000px; margin: 0 auto; }
-        .review-card { border: 1px solid #dbe6eb; border-radius: 10px; background: #fff; padding: 16px; margin-bottom: 12px; }
-        .review-place { font-size: 12px; color: #6a7b87; }
-        .option { padding: 2px 0; }
-        .option.correct { color: #117a52; font-weight: 700; }
+        main.right_col {
+            background-color: #f8fafc !important;
+            min-height: calc(100vh - 70px);
+            padding: 20px 24px !important;
+        }
+
+        .review-container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* Top Header */
+        .page-header-card {
+            background: #ffffff;
+            border-radius: 16px;
+            padding: 24px;
+            border: 1px solid var(--gray-200);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+        }
+
+        .page-title {
+            font-size: 1.65rem;
+            font-weight: 700;
+            color: var(--gray-800);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 6px;
+        }
+
+        .badge-count-total {
+            background: #fef3c7;
+            color: #92400e;
+            font-weight: 700;
+            font-size: 0.9rem;
+            padding: 4px 12px;
+            border-radius: 9999px;
+            border: 1px solid #fde68a;
+        }
+
+        .header-subtext {
+            color: var(--gray-600);
+            font-size: 0.95rem;
+            margin: 0;
+            line-height: 1.5;
+        }
+
+        .btn-focus-mode {
+            background: linear-gradient(135deg, #4f46e5 0%, #3b82f6 100%);
+            color: #fff !important;
+            font-weight: 600;
+            padding: 10px 18px;
+            border-radius: 10px;
+            border: none;
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-focus-mode:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(79, 70, 229, 0.35);
+        }
+
+        /* Subject Tabs */
+        .subject-nav-wrapper {
+            background: #ffffff;
+            border-radius: 14px;
+            padding: 12px 16px;
+            border: 1px solid var(--gray-200);
+            margin-bottom: 16px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+        }
+
+        .subject-pills-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        .subject-pill-btn {
+            background: #f1f5f9;
+            color: var(--gray-700);
+            border: 1px solid transparent;
+            padding: 8px 16px;
+            border-radius: 30px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .subject-pill-btn:hover {
+            background: #e2e8f0;
+            color: var(--gray-800);
+        }
+        .subject-pill-btn.active {
+            background: var(--primary);
+            color: #ffffff;
+            border-color: var(--primary);
+            box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
+        }
+        .subject-pill-badge {
+            background: rgba(0,0,0,0.08);
+            color: inherit;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: 700;
+        }
+        .subject-pill-btn.active .subject-pill-badge {
+            background: rgba(255,255,255,0.25);
+            color: #ffffff;
+        }
+
+        /* Filters Bar */
+        .filters-card {
+            background: #ffffff;
+            border-radius: 14px;
+            padding: 16px 20px;
+            border: 1px solid var(--gray-200);
+            margin-bottom: 20px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+        }
+
+        .filter-select, .search-input {
+            border-radius: 8px;
+            border: 1px solid var(--gray-300);
+            font-size: 0.9rem;
+            height: 38px;
+            color: var(--gray-800);
+        }
+        .filter-select:focus, .search-input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+        }
+
+        /* Batch Action Bar */
+        .batch-action-bar {
+            background: #1e293b;
+            color: #ffffff;
+            border-radius: 12px;
+            padding: 12px 20px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.15);
+            position: sticky;
+            top: 75px;
+            z-index: 100;
+            transition: all 0.3s;
+        }
+
+        .batch-selection-info {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            font-weight: 500;
+            font-size: 0.95rem;
+        }
+        .batch-selection-info .badge-selected {
+            background: var(--primary);
+            color: #fff;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-weight: 700;
+        }
+
+        .batch-btn-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .btn-batch-approve {
+            background: var(--success);
+            color: #fff;
+            border: none;
+            font-weight: 600;
+            padding: 7px 16px;
+            border-radius: 8px;
+            transition: all 0.2s;
+        }
+        .btn-batch-approve:hover:not(:disabled) {
+            background: var(--success-dark);
+            color: #fff;
+        }
+
+        .btn-batch-reject {
+            background: rgba(239, 68, 68, 0.2);
+            color: #fca5a5;
+            border: 1px solid rgba(239, 68, 68, 0.4);
+            font-weight: 600;
+            padding: 7px 14px;
+            border-radius: 8px;
+            transition: all 0.2s;
+        }
+        .btn-batch-reject:hover:not(:disabled) {
+            background: var(--danger);
+            color: #fff;
+            border-color: var(--danger);
+        }
+
+        .btn-batch-all-subject {
+            background: #f59e0b;
+            color: #fff;
+            border: none;
+            font-weight: 600;
+            padding: 7px 16px;
+            border-radius: 8px;
+            transition: all 0.2s;
+        }
+        .btn-batch-all-subject:hover:not(:disabled) {
+            background: #d97706;
+            color: #fff;
+        }
+
+        /* Question Cards */
+        .question-card {
+            background: #ffffff;
+            border-radius: 14px;
+            border: 1px solid var(--gray-200);
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+            transition: all 0.25s ease;
+            position: relative;
+        }
+        .question-card:hover {
+            border-color: #cbd5e1;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.07);
+        }
+        .question-card.selected-card {
+            border-color: var(--primary);
+            background: #f8faff;
+        }
+        .question-card.approved-success {
+            border-color: var(--success);
+            background: #f0fdf4;
+            opacity: 0.5;
+            pointer-events: none;
+            transform: scale(0.98);
+        }
+
+        .question-meta-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 12px;
+            padding-bottom: 10px;
+            border-bottom: 1px dashed var(--gray-200);
+        }
+
+        .question-meta-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 0.88rem;
+            color: var(--gray-600);
+        }
+
+        .custom-checkbox-round {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            accent-color: var(--primary);
+        }
+
+        .meta-breadcrumb {
+            font-weight: 500;
+            color: var(--gray-700);
+        }
+        .meta-breadcrumb strong {
+            color: var(--primary-dark);
+        }
+
+        .meta-badges {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .badge-tag {
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 6px;
+            letter-spacing: 0.2px;
+        }
+        .badge-ai { background: #e0e7ff; color: #4338ca; }
+        .badge-manual { background: #f1f5f9; color: #475569; }
+        .badge-mcq { background: #e0f2fe; color: #0369a1; }
+        .badge-essay { background: #fef3c7; color: #b45309; }
+        .badge-lvl-1 { background: #dcfce7; color: #15803d; }
+        .badge-lvl-2 { background: #e0f2fe; color: #0369a1; }
+        .badge-lvl-3 { background: #ffedd5; color: #c2410c; }
+        .badge-score { background: #f3e8ff; color: #7e22ce; }
+
+        .question-title-text {
+            font-size: 1.05rem;
+            font-weight: 600;
+            color: var(--gray-800);
+            line-height: 1.6;
+            margin-bottom: 14px;
+        }
+
+        /* MCQ Options */
+        .options-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .option-item {
+            border: 1px solid var(--gray-200);
+            border-radius: 10px;
+            padding: 10px 14px;
+            background: #ffffff;
+            font-size: 0.93rem;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            transition: all 0.15s;
+        }
+        .option-item .opt-letter {
+            font-weight: 700;
+            color: var(--gray-600);
+            min-width: 24px;
+        }
+        .option-item.is-correct {
+            border-color: #10b981;
+            background: #ecfdf5;
+            color: #065f46;
+            font-weight: 500;
+            box-shadow: 0 0 0 1px #10b981;
+        }
+        .option-item.is-correct .opt-letter {
+            color: #059669;
+        }
+        .badge-correct-indicator {
+            font-size: 0.72rem;
+            background: #059669;
+            color: #ffffff;
+            padding: 2px 6px;
+            border-radius: 4px;
+            margin-left: auto;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        /* Essay Preview */
+        .essay-guide-box {
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            border-radius: 10px;
+            padding: 12px 16px;
+            margin-bottom: 12px;
+            font-size: 0.92rem;
+        }
+        .essay-guide-header {
+            font-weight: 700;
+            color: #92400e;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* Card Actions */
+        .card-actions-row {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid var(--gray-100);
+        }
+
+        .btn-card-approve {
+            background: var(--success);
+            color: #ffffff !important;
+            border: none;
+            font-weight: 600;
+            font-size: 0.88rem;
+            padding: 6px 14px;
+            border-radius: 8px;
+            transition: all 0.2s;
+        }
+        .btn-card-approve:hover {
+            background: var(--success-dark);
+        }
+
+        .btn-card-edit {
+            background: #ffffff;
+            color: var(--primary) !important;
+            border: 1px solid var(--gray-300);
+            font-weight: 600;
+            font-size: 0.88rem;
+            padding: 6px 12px;
+            border-radius: 8px;
+            transition: all 0.2s;
+        }
+        .btn-card-edit:hover {
+            border-color: var(--primary);
+            background: var(--primary-light);
+        }
+
+        .btn-card-reject {
+            background: #ffffff;
+            color: var(--danger) !important;
+            border: 1px solid #fecaca;
+            font-weight: 600;
+            font-size: 0.88rem;
+            padding: 6px 12px;
+            border-radius: 8px;
+            transition: all 0.2s;
+        }
+        .btn-card-reject:hover {
+            background: #fee2e2;
+            border-color: var(--danger);
+        }
+
+        /* Focus Mode Modal */
+        .modal-focus-header {
+            background: #1e293b;
+            color: #ffffff;
+            padding: 18px 24px;
+            border-top-left-radius: 16px;
+            border-top-right-radius: 16px;
+        }
+        .modal-focus-body {
+            padding: 28px;
+            max-height: 70vh;
+            overflow-y: auto;
+            background: #f8fafc;
+        }
+        .modal-focus-footer {
+            background: #ffffff;
+            padding: 16px 24px;
+            border-bottom-left-radius: 16px;
+            border-bottom-right-radius: 16px;
+            border-top: 1px solid var(--gray-200);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .keyboard-shortcuts-hint {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            font-size: 0.85rem;
+            color: var(--gray-600);
+        }
+        .keyboard-shortcuts-hint kbd {
+            background: #e2e8f0;
+            color: #1e293b;
+            padding: 2px 6px;
+            border-radius: 4px;
+            border: 1px solid #cbd5e1;
+            font-weight: 700;
+            font-size: 0.8rem;
+        }
+
+        /* Toast Alert Notification */
+        .toast-notification {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            background: #1e293b;
+            color: #ffffff;
+            padding: 12px 20px;
+            border-radius: 10px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            z-index: 9999;
+            font-size: 0.95rem;
+            font-weight: 500;
+            display: none;
+            align-items: center;
+            gap: 10px;
+        }
+        .toast-notification.show {
+            display: flex;
+            animation: slideUpFade 0.3s ease;
+        }
+        @keyframes slideUpFade {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Empty state */
+        .empty-state-box {
+            background: #ffffff;
+            border-radius: 16px;
+            border: 2px dashed var(--gray-300);
+            padding: 48px 24px;
+            text-align: center;
+            color: var(--gray-600);
+            margin: 30px 0;
+        }
+        .empty-state-icon {
+            font-size: 3rem;
+            color: #10b981;
+            margin-bottom: 16px;
+        }
     </style>
 </head>
 <body class="nav-md">
 <div class="container body"><div class="main_container">
     <div th:insert="~{index.html :: navbarAdmin}"></div>
     <div th:insert="~{index.html :: topnavAdmin}"></div>
+
     <main class="right_col" role="main">
-        <div class="container-fluid py-4 review-shell">
-            <a th:href="@{/question/list}" class="btn btn-link pl-0 mb-2"><i class="fas fa-arrow-left mr-1"></i> Ngân hàng câu hỏi</a>
-            <h1 class="h3 mb-1">Câu hỏi chờ duyệt</h1>
-            <p class="text-muted">Câu hỏi sinh tự động từ giáo án chỉ được dùng trong đề thi sau khi giáo viên duyệt.
-                Hãy kiểm tra đề bài, phương án và đáp án; sửa nếu cần rồi bấm Duyệt.</p>
+        <div class="review-container">
 
-            <div th:if="${message != null}" class="alert alert-success" role="status" th:text="${message}"></div>
-            <div th:if="${error != null}" class="alert alert-danger" role="alert" th:text="${error}"></div>
+            <!-- Breadcrumb Navigation -->
+            <div class="mb-3">
+                <a th:href="@{/question/list}" class="btn btn-sm btn-outline-secondary">
+                    <i class="fas fa-arrow-left mr-1"></i> Quay lại Ngân hàng câu hỏi
+                </a>
+            </div>
 
-            <div th:if="${pendingQuestions.isEmpty()}" class="alert alert-light border">Không có câu hỏi nào đang chờ duyệt.</div>
-
-            <div class="review-card" th:each="question : ${pendingQuestions}">
-                <div class="review-place">
-                    <span th:if="${question.lesson != null and question.lesson.chapter != null and question.lesson.chapter.subjectClasses != null}">
-                        <span th:text="${question.lesson.chapter.subjectClasses.subject.name}">Môn</span> ·
-                        <span th:text="${question.lesson.chapter.subjectClasses.classes.displayName}">Khối</span> ·
-                        <span th:text="${question.lesson.chapter.chapterName}">Chủ đề</span> ·
-                        <strong th:text="${question.lesson.nameLesson}">Bài</strong>
-                    </span>
-                    <span th:if="${question.lesson == null and question.lessonPlanLesson != null and question.lessonPlanLesson.chapter != null and question.lessonPlanLesson.chapter.lessonPlan != null}">
-                        <span th:text="${question.lessonPlanLesson.chapter.lessonPlan.subject != null ? question.lessonPlanLesson.chapter.lessonPlan.subject.name : ''}">Môn</span> ·
-                        <span th:text="${question.lessonPlanLesson.chapter.lessonPlan.grade != null ? question.lessonPlanLesson.chapter.lessonPlan.grade.displayName : ''}">Khối</span> ·
-                        <span th:text="${question.lessonPlanLesson.chapter.name}">Chủ đề</span> ·
-                        <strong th:text="${question.lessonPlanLesson.name}">Bài</strong>
-                    </span>
-                    <span th:if="${question.lesson == null and question.lessonPlanLesson == null and question.subject != null}">
-                        <strong th:text="${question.subject.name}">Môn</strong>
-                        <span th:if="${question.classes != null}" th:text="| · ${question.classes.displayName}|">Khối</span>
-                    </span>
-                    <span class="badge badge-info ml-1" th:if="${question.source == 'AI'}">AI</span>
-                    <span class="badge badge-secondary ml-1"
-                          th:text="${question.level == 1 ? 'Nhận biết' : (question.level == 2 ? 'Thông hiểu' : 'Vận dụng')}">Mức độ</span>
+            <!-- Page Header Card -->
+            <div class="page-header-card d-flex flex-wrap align-items-center justify-content-between gap-3">
+                <div>
+                    <div class="page-title">
+                        <span>Duyệt câu hỏi ngân hàng</span>
+                        <span class="badge-count-total" id="totalPendingBadge" th:text="|${totalPending} câu chờ duyệt|">0 câu chờ duyệt</span>
+                    </div>
+                    <p class="header-subtext">
+                        Phân loại theo môn học, thao tác duyệt hàng loạt 1-click hoặc duyệt siêu tốc bằng phím tắt bàn phím.
+                        Câu hỏi được duyệt sẽ sẵn sàng ngay lập tức để giáo viên đưa vào đề thi.
+                    </p>
                 </div>
-                <div class="my-2" th:utext="${question.title}">Đề bài</div>
-                <div class="option" th:classappend="${question.ans == 1} ? 'correct'" th:text="|A. ${question.optionA}|">A</div>
-                <div class="option" th:classappend="${question.ans == 2} ? 'correct'" th:text="|B. ${question.optionB}|">B</div>
-                <div class="option" th:classappend="${question.ans == 3} ? 'correct'" th:text="|C. ${question.optionC}|">C</div>
-                <div class="option" th:classappend="${question.ans == 4} ? 'correct'" th:text="|D. ${question.optionD}|">D</div>
-                <div class="mt-3 d-flex" style="gap: 8px;">
-                    <form method="post" th:action="@{/question/{id}/approve(id=${question.quesId})}" class="m-0">
-                        <button type="submit" class="btn btn-sm btn-success"><i class="fas fa-check mr-1"></i>Duyệt</button>
-                    </form>
-                    <a class="btn btn-sm btn-outline-primary" th:href="@{/question/editQuest/{id}(id=${question.quesId})}">
-                        <i class="fas fa-edit mr-1"></i>Sửa</a>
-                    <th:block sec:authorize="hasAnyRole('ADMIN', 'SCHOOL_ADMIN')">
-                        <button type="button" class="btn btn-sm btn-outline-danger" th:onclick="|openDeleteModal(${question.quesId})|">
-                            <i class="fas fa-trash mr-1"></i>Xóa
-                        </button>
-                    </th:block>
+                <div class="d-flex align-items-center gap-2">
+                    <button type="button" class="btn btn-focus-mode" id="btnOpenFocusMode">
+                        <i class="fas fa-bolt"></i> Chế độ duyệt siêu tốc (Phím tắt)
+                    </button>
                 </div>
             </div>
+
+            <!-- Flash messages -->
+            <div th:if="${message != null}" class="alert alert-success alert-dismissible fade show" role="status">
+                <i class="fas fa-check-circle mr-1"></i> <span th:text="${message}"></span>
+                <button type="button" class="close" data-dismiss="alert">&times;</button>
+            </div>
+            <div th:if="${error != null}" class="alert alert-danger alert-dismissible fade show" role="alert">
+                <i class="fas fa-exclamation-triangle mr-1"></i> <span th:text="${error}"></span>
+                <button type="button" class="close" data-dismiss="alert">&times;</button>
+            </div>
+
+            <!-- Subject Filter Pills (Horizontal tabs) -->
+            <div class="subject-nav-wrapper">
+                <ul class="subject-pills-list" id="subjectPillsList">
+                    <li>
+                        <button type="button" class="subject-pill-btn active" data-subject="ALL">
+                            <span>Tất cả môn</span>
+                            <span class="subject-pill-badge" id="badgeCountAll" th:text="${totalPending}">0</span>
+                        </button>
+                    </li>
+                    <li th:each="entry : ${subjectStats}">
+                        <button type="button" class="subject-pill-btn" th:data-subject="${entry.key}">
+                            <span th:text="${entry.key}">Môn học</span>
+                            <span class="subject-pill-badge" th:text="${entry.value}">0</span>
+                        </button>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Secondary Filters & Search Bar -->
+            <div class="filters-card">
+                <div class="row align-items-center">
+                    <div class="col-md-3 col-sm-6 mb-2 mb-md-0">
+                        <label class="small text-muted font-weight-bold mb-1"><i class="fas fa-layer-group mr-1"></i>Khối lớp:</label>
+                        <select class="form-control filter-select" id="filterGrade">
+                            <option value="ALL">Tất cả các khối</option>
+                            <option th:each="grade : ${grades}" th:value="${grade}" th:text="${grade}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-2 col-sm-6 mb-2 mb-md-0">
+                        <label class="small text-muted font-weight-bold mb-1"><i class="fas fa-clipboard-list mr-1"></i>Hình thức:</label>
+                        <select class="form-control filter-select" id="filterType">
+                            <option value="ALL">Tất cả hình thức</option>
+                            <option value="MULTIPLE_CHOICE">Trắc nghiệm</option>
+                            <option value="ESSAY">Tự luận</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2 col-sm-6 mb-2 mb-md-0">
+                        <label class="small text-muted font-weight-bold mb-1"><i class="fas fa-signal mr-1"></i>Mức độ:</label>
+                        <select class="form-control filter-select" id="filterLevel">
+                            <option value="ALL">Tất cả mức độ</option>
+                            <option value="1">Nhận biết</option>
+                            <option value="2">Thông hiểu</option>
+                            <option value="3">Vận dụng</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3 col-sm-6 mb-2 mb-md-0">
+                        <label class="small text-muted font-weight-bold mb-1"><i class="fas fa-search mr-1"></i>Tìm kiếm:</label>
+                        <input type="text" class="form-control search-input" id="searchKeyword" placeholder="Tìm đề bài, tên bài...">
+                    </div>
+                    <div class="col-md-2 col-sm-12 text-md-right mt-2 mt-md-0">
+                        <div class="small font-weight-bold text-muted mb-1">Hiển thị:</div>
+                        <div class="font-weight-bold text-primary" style="font-size: 1.05rem;">
+                            <span id="visibleCardsCount">0</span> / <span id="totalCardsCount" th:text="${totalPending}">0</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sticky Batch Action Bar -->
+            <div class="batch-action-bar" id="batchActionBar">
+                <div class="batch-selection-info">
+                    <div class="custom-control custom-checkbox d-inline-block">
+                        <input type="checkbox" class="custom-control-input" id="selectAllCheckbox">
+                        <label class="custom-control-label text-white font-weight-bold" for="selectAllCheckbox">
+                            Chọn tất cả câu đang hiển thị
+                        </label>
+                    </div>
+                    <div>
+                        Đã chọn: <span class="badge-selected" id="selectedBadgeCount">0</span> câu
+                    </div>
+                </div>
+                <div class="batch-btn-group">
+                    <button type="button" class="btn btn-batch-approve" id="btnBatchApprove">
+                        <i class="fas fa-check-double mr-1"></i> Duyệt <span class="selCountText">0</span> câu đã chọn
+                    </button>
+                    <button type="button" class="btn btn-batch-reject" id="btnBatchReject">
+                        <i class="fas fa-ban mr-1"></i> Từ chối <span class="selCountText">0</span> câu
+                    </button>
+                    <button type="button" class="btn btn-batch-all-subject" id="btnApproveAllSubject">
+                        <i class="fas fa-bolt mr-1"></i> Duyệt toàn bộ môn này (<span id="currentSubjectCountText">0</span>)
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-light" id="btnDeselectAll">
+                        Bỏ chọn
+                    </button>
+                </div>
+            </div>
+
+            <!-- Empty State Container -->
+            <div class="empty-state-box" id="emptyStateBox" th:style="${pendingQuestions.isEmpty()} ? 'display: block;' : 'display: none;'">
+                <div class="empty-state-icon"><i class="fas fa-check-circle"></i></div>
+                <h4 class="font-weight-bold mb-2">Tuyệt vời! Không có câu hỏi nào đang chờ duyệt</h4>
+                <p class="text-muted mb-4">Tất cả câu hỏi trong ngân hàng của trường đều đã được duyệt và sẵn sàng cho đề thi.</p>
+                <a th:href="@{/question/list}" class="btn btn-primary px-4 py-2 font-weight-bold">
+                    <i class="fas fa-database mr-1"></i> Về ngân hàng câu hỏi
+                </a>
+            </div>
+
+            <!-- Questions List -->
+            <div id="questionsContainer">
+                <div class="question-card"
+                     th:each="question : ${pendingQuestions}"
+                     th:id="|question-card-${question.quesId}|"
+                     th:data-id="${question.quesId}"
+                     th:data-subject="${question.effectiveSubjectName != null ? question.effectiveSubjectName : 'Môn khác'}"
+                     th:data-grade="${question.effectiveClassesDisplayName != null ? question.effectiveClassesDisplayName : ''}"
+                     th:data-chapter="${question.effectiveChapterName != null ? question.effectiveChapterName : ''}"
+                     th:data-lesson="${question.effectiveLessonName != null ? question.effectiveLessonName : ''}"
+                     th:data-type="${question.questionType != null ? question.questionType : 'MULTIPLE_CHOICE'}"
+                     th:data-level="${question.level}"
+                     th:data-source="${question.source != null ? question.source : 'MANUAL'}">
+
+                    <!-- Meta Top Row -->
+                    <div class="question-meta-row">
+                        <div class="question-meta-left">
+                            <input type="checkbox" class="custom-checkbox-round question-select-cb" th:value="${question.quesId}">
+                            <div class="meta-breadcrumb">
+                                <span class="text-dark font-weight-bold" th:text="${question.effectiveSubjectName != null ? question.effectiveSubjectName : 'Môn khác'}">Môn</span>
+                                <span th:if="${question.effectiveClassesDisplayName != null and !question.effectiveClassesDisplayName.isEmpty()}"
+                                      th:text="| · ${question.effectiveClassesDisplayName}|"> · Khối</span>
+                                <span th:if="${question.effectiveChapterName != null and !question.effectiveChapterName.isEmpty()}"
+                                      th:text="| · ${question.effectiveChapterName}|"> · Chương</span>
+                                <span th:if="${question.effectiveLessonName != null and !question.effectiveLessonName.isEmpty()}">
+                                    · <strong th:text="${question.effectiveLessonName}">Bài học</strong>
+                                </span>
+                            </div>
+                        </div>
+                        <div class="meta-badges">
+                            <!-- Type Badge -->
+                            <span class="badge-tag badge-essay" th:if="${question.questionType == 'ESSAY'}">
+                                <i class="fas fa-pen-nib mr-1"></i>Tự luận
+                            </span>
+                            <span class="badge-tag badge-mcq" th:if="${question.questionType != 'ESSAY'}">
+                                <i class="fas fa-list-ul mr-1"></i>Trắc nghiệm
+                            </span>
+
+                            <!-- Score if Essay -->
+                            <span class="badge-tag badge-score" th:if="${question.questionType == 'ESSAY'}">
+                                <span th:text="|${question.maxScore != null ? question.maxScore : 1.0} điểm|">1.0 điểm</span>
+                            </span>
+
+                            <!-- Source Badge -->
+                            <span class="badge-tag badge-ai" th:if="${question.source == 'AI'}">
+                                <i class="fas fa-robot mr-1"></i>AI sinh
+                            </span>
+                            <span class="badge-tag badge-manual" th:if="${question.source != 'AI'}">
+                                <i class="fas fa-user-edit mr-1"></i>Soạn tay
+                            </span>
+
+                            <!-- Cognitive Level Badge -->
+                            <span class="badge-tag"
+                                  th:classappend="${question.level == 1 ? 'badge-lvl-1' : (question.level == 2 ? 'badge-lvl-2' : 'badge-lvl-3')}"
+                                  th:text="${question.level == 1 ? 'Nhận biết' : (question.level == 2 ? 'Thông hiểu' : 'Vận dụng')}">
+                                Mức độ
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Question Title / Content -->
+                    <div class="question-title-text" th:utext="${question.title}">
+                        Nội dung câu hỏi ở đây...
+                    </div>
+
+                    <!-- Multiple Choice Options -->
+                    <div class="options-grid" th:if="${question.questionType != 'ESSAY'}">
+                        <div class="option-item" th:classappend="${question.ans == 1} ? 'is-correct'">
+                            <span class="opt-letter">A.</span>
+                            <div class="opt-content" th:utext="${question.optionA}">Phương án A</div>
+                            <span class="badge-correct-indicator" th:if="${question.ans == 1}"><i class="fas fa-check mr-1"></i>Đáp án đúng</span>
+                        </div>
+                        <div class="option-item" th:classappend="${question.ans == 2} ? 'is-correct'">
+                            <span class="opt-letter">B.</span>
+                            <div class="opt-content" th:utext="${question.optionB}">Phương án B</div>
+                            <span class="badge-correct-indicator" th:if="${question.ans == 2}"><i class="fas fa-check mr-1"></i>Đáp án đúng</span>
+                        </div>
+                        <div class="option-item" th:classappend="${question.ans == 3} ? 'is-correct'">
+                            <span class="opt-letter">C.</span>
+                            <div class="opt-content" th:utext="${question.optionC}">Phương án C</div>
+                            <span class="badge-correct-indicator" th:if="${question.ans == 3}"><i class="fas fa-check mr-1"></i>Đáp án đúng</span>
+                        </div>
+                        <div class="option-item" th:classappend="${question.ans == 4} ? 'is-correct'">
+                            <span class="opt-letter">D.</span>
+                            <div class="opt-content" th:utext="${question.optionD}">Phương án D</div>
+                            <span class="badge-correct-indicator" th:if="${question.ans == 4}"><i class="fas fa-check mr-1"></i>Đáp án đúng</span>
+                        </div>
+                    </div>
+
+                    <!-- Essay Sample Answer / Rubric -->
+                    <div class="essay-box" th:if="${question.questionType == 'ESSAY'}">
+                        <div class="essay-guide-box" th:if="${question.optionA != null and !question.optionA.isEmpty()}">
+                            <div class="essay-guide-header"><i class="fas fa-lightbulb"></i> Gợi ý đáp án / Hướng dẫn giải chi tiết:</div>
+                            <div th:utext="${question.optionA}">Nội dung đáp án mẫu</div>
+                        </div>
+
+                        <!-- Rubric modal trigger if available -->
+                        <div class="mb-2" th:if="${question.rubricJson != null and !question.rubricJson.isEmpty() and question.rubricJson != '[]'}">
+                            <button type="button" class="btn btn-sm btn-outline-warning btn-view-rubric"
+                                    th:data-rubric="${question.rubricJson}"
+                                    th:data-title="${question.title}">
+                                <i class="fas fa-tasks mr-1"></i> Xem thang điểm & barem tiêu chí
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Card Actions Row -->
+                    <div class="card-actions-row">
+                        <button type="button" class="btn btn-card-approve btn-approve-single" th:data-id="${question.quesId}">
+                            <i class="fas fa-check mr-1"></i> Duyệt câu này
+                        </button>
+                        <a class="btn btn-card-edit" th:href="@{/question/editQuest/{id}(id=${question.quesId})}" target="_blank">
+                            <i class="fas fa-edit mr-1"></i> Sửa
+                        </a>
+                        <button type="button" class="btn btn-card-reject btn-reject-single" th:data-id="${question.quesId}">
+                            <i class="fas fa-times mr-1"></i> Từ chối
+                        </button>
+                    </div>
+                </div>
+            </div>
+
         </div>
     </main>
 
-    <div class="modal fade" tabindex="-1" role="dialog" id="deleteModal">
-        <div class="modal-dialog" role="document">
-            <div class="modal-content">
-                <div class="modal-header bg-danger text-white">
-                    <h5 class="modal-title"><i class="fas fa-exclamation-triangle mr-2"></i>Cảnh báo: Xác nhận xóa (ẩn) câu hỏi</h5>
-                    <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                        <span aria-hidden="true">&times;</span>
-                    </button>
+    <!-- Modal: Barem chấm điểm chi tiết (Dành cho tự luận) -->
+    <div class="modal fade" id="rubricDetailModal" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+            <div class="modal-content" style="border-radius: 16px; overflow: hidden; border: none; box-shadow: 0 10px 30px rgba(0,0,0,0.15);">
+                <div class="modal-header bg-warning text-dark py-3">
+                    <h5 class="modal-title font-weight-bold" style="font-family: var(--font-heading);">
+                        <i class="fas fa-tasks mr-2"></i> Barem chấm điểm chi tiết (Tiêu chí chấm)
+                    </h5>
+                    <button type="button" class="close text-dark" data-dismiss="modal">&times;</button>
                 </div>
-                <form th:action="@{/question/delete}" method="post">
-                    <input type="hidden" name="id" id="deleteQuestionId">
-                    <div class="modal-body">
-                        <div class="alert alert-warning">
-                            <i class="fas fa-info-circle mr-1"></i>
-                            Câu hỏi sẽ được <strong>chuyển sang trạng thái ẩn</strong>.
-                        </div>
-                        <p class="text-danger font-weight-bold">Chỉ Quản trị viên và Hiệu trưởng có quyền xóa. Vui lòng nhập mật khẩu của bạn để xác nhận:</p>
-                        <div class="form-group">
-                            <input type="password" name="password" class="form-control" placeholder="Nhập mật khẩu của bạn..." required autocomplete="current-password">
-                        </div>
+                <div class="modal-body p-4">
+                    <div class="p-3 mb-3 bg-light rounded" id="rubricQuestionTitle" style="font-weight: 600;"></div>
+                    <div class="table-responsive">
+                        <table class="table table-bordered mb-0">
+                            <thead class="thead-light">
+                            <tr>
+                                <th style="width: 50px;" class="text-center">STT</th>
+                                <th>Tiêu chí / Ý trả lời</th>
+                                <th style="width: 100px;" class="text-center">Điểm</th>
+                                <th>Mô tả / Hướng dẫn chấm</th>
+                            </tr>
+                            </thead>
+                            <tbody id="rubricTableBody"></tbody>
+                        </table>
                     </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-dismiss="modal">Hủy bỏ</button>
-                        <button type="submit" class="btn btn-danger font-weight-bold"><i class="fas fa-trash-alt mr-1"></i>Xác nhận xóa (ẩn)</button>
-                    </div>
-                </form>
+                </div>
+                <div class="modal-footer bg-light py-2">
+                    <button type="button" class="btn btn-secondary font-weight-bold" data-dismiss="modal">Đóng</button>
+                </div>
             </div>
         </div>
     </div>
 
-    <script>
-        function openDeleteModal(id) {
-            $('#deleteQuestionId').val(id);
-            $('#deleteModal').modal('show');
-        }
-    </script>
+    <!-- Modal: Chế độ duyệt siêu tốc (Focus Keyboard Mode) -->
+    <div class="modal fade" id="focusModeModal" tabindex="-1" role="dialog" aria-hidden="true" data-backdrop="static">
+        <div class="modal-dialog modal-xl modal-dialog-centered" role="document">
+            <div class="modal-content" style="border-radius: 16px; border: none; box-shadow: 0 15px 35px rgba(0,0,0,0.25);">
+                <div class="modal-focus-header d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="h5 mb-0 text-white font-weight-bold d-flex align-items-center gap-2">
+                            <i class="fas fa-bolt text-warning"></i> Chế độ duyệt siêu tốc (Focus Mode)
+                        </div>
+                        <div class="small text-light mt-1" id="focusBreadcrumb">Đang tải...</div>
+                    </div>
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="text-right">
+                            <div class="font-weight-bold text-white" id="focusCounterText">Câu 1 / 100</div>
+                            <div style="width: 140px; height: 6px; background: rgba(255,255,255,0.2); border-radius: 3px; overflow: hidden;">
+                                <div class="bg-warning" id="focusProgressBar" style="width: 0%; height: 100%; transition: width 0.3s;"></div>
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-outline-light" data-dismiss="modal" title="Thoát (Esc)">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="modal-focus-body" id="focusModalBody">
+                    <!-- Dynamic question content injected here -->
+                </div>
+                <div class="modal-focus-footer">
+                    <div class="keyboard-shortcuts-hint d-none d-md-flex">
+                        <span><kbd>Space</kbd> / <kbd>Enter</kbd>: Duyệt & tiếp</span>
+                        <span><kbd>→</kbd> / <kbd>D</kbd>: Bỏ qua</span>
+                        <span><kbd>←</kbd> / <kbd>A</kbd>: Lùi lại</span>
+                        <span><kbd>Del</kbd>: Từ chối/Ẩn</span>
+                        <span><kbd>Esc</kbd>: Thoát</span>
+                    </div>
+                    <div class="d-flex align-items-center gap-2 ml-auto">
+                        <button type="button" class="btn btn-secondary" id="btnFocusPrev">
+                            <i class="fas fa-chevron-left mr-1"></i> Câu trước (A)
+                        </button>
+                        <button type="button" class="btn btn-outline-danger" id="btnFocusReject">
+                            <i class="fas fa-times mr-1"></i> Từ chối (Del)
+                        </button>
+                        <button type="button" class="btn btn-outline-primary" id="btnFocusSkip">
+                            Bỏ qua (D) <i class="fas fa-chevron-right ml-1"></i>
+                        </button>
+                        <button type="button" class="btn btn-success font-weight-bold px-3 py-2" id="btnFocusApprove" style="box-shadow: 0 4px 10px rgba(16, 185, 129, 0.3);">
+                            <i class="fas fa-check mr-1"></i> DUYỆT & TIẾP (Space)
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast-notification" id="toastNotification">
+        <i class="fas fa-info-circle text-info"></i>
+        <span id="toastMessage">Thông báo</span>
+    </div>
 
     <div th:insert="~{index.html :: footerAdmin}"></div>
 </div></div>
+
 <script th:src="@{/vendors/jquery/dist/jquery.min.js}"></script>
 <script th:src="@{/vendors/bootstrap/dist/js/bootstrap.bundle.min.js}"></script>
 <script th:src="@{/build/js/custom.min.js}"></script>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        // --- 1. STATE MANAGEMENT ---
+        let currentSubject = "ALL";
+        let currentGrade = "ALL";
+        let currentType = "ALL";
+        let currentLevel = "ALL";
+        let currentKeyword = "";
+
+        const allCards = Array.from(document.querySelectorAll(".question-card"));
+        let visibleCards = [...allCards];
+        let currentFocusIndex = 0;
+
+        function renderMath(target) {
+            const el = target || document.body;
+            if (typeof renderMathInElement === 'function') {
+                renderMathInElement(el, {
+                    delimiters: [
+                        {left: '$$', right: '$$', display: true},
+                        {left: '$', right: '$', display: false},
+                        {left: '\\(', right: '\\)', display: false},
+                        {left: '\\[', right: '\\]', display: true}
+                    ],
+                    throwOnError: false
+                });
+            }
+        }
+        renderMath();
+
+        function showToast(msg, isSuccess = true) {
+            const toast = document.getElementById("toastNotification");
+            const icon = toast.querySelector("i");
+            const text = document.getElementById("toastMessage");
+
+            icon.className = isSuccess ? "fas fa-check-circle text-success" : "fas fa-exclamation-circle text-warning";
+            text.textContent = msg;
+            toast.classList.add("show");
+            setTimeout(() => {
+                toast.classList.remove("show");
+            }, 3000);
+        }
+
+        // --- 2. FILTERING LOGIC ---
+        function applyFilters() {
+            let visibleCount = 0;
+            visibleCards = [];
+
+            allCards.forEach(card => {
+                if (card.dataset.removed === "true") {
+                    card.style.display = "none";
+                    return;
+                }
+
+                const s = card.dataset.subject || "";
+                const g = card.dataset.grade || "";
+                const t = card.dataset.type || "";
+                const l = card.dataset.level || "";
+                const text = card.textContent.toLowerCase();
+
+                const matchSubject = (currentSubject === "ALL") || (s === currentSubject);
+                const matchGrade = (currentGrade === "ALL") || (g === currentGrade);
+                const matchType = (currentType === "ALL") || (t === currentType);
+                const matchLevel = (currentLevel === "ALL") || (l === currentLevel);
+                const matchKeyword = (!currentKeyword) || text.includes(currentKeyword);
+
+                if (matchSubject && matchGrade && matchType && matchLevel && matchKeyword) {
+                    card.style.display = "";
+                    visibleCards.push(card);
+                    visibleCount++;
+                } else {
+                    card.style.display = "none";
+                }
+            });
+
+            document.getElementById("visibleCardsCount").textContent = visibleCount;
+            updateSelectionState();
+
+            // Update empty state
+            const emptyState = document.getElementById("emptyStateBox");
+            if (visibleCount === 0) {
+                emptyState.style.display = "block";
+            } else {
+                emptyState.style.display = "none";
+            }
+
+            // Update subject button count text in batch bar
+            const activeSubjBtn = document.querySelector(`.subject-pill-btn[data-subject="${currentSubject}"]`);
+            const subCount = activeSubjBtn ? activeSubjBtn.querySelector(".subject-pill-badge").textContent : visibleCount;
+
+            const btnAllSubj = document.getElementById("btnApproveAllSubject");
+            if (btnAllSubj) {
+                if (currentSubject === "ALL") {
+                    btnAllSubj.innerHTML = `<i class="fas fa-bolt mr-1"></i> Duyệt toàn bộ tất cả môn (${subCount})`;
+                } else {
+                    btnAllSubj.innerHTML = `<i class="fas fa-bolt mr-1"></i> Duyệt toàn bộ môn ${currentSubject} (${subCount})`;
+                }
+            }
+        }
+
+        // Subject Pills Click
+        document.querySelectorAll(".subject-pill-btn").forEach(btn => {
+            btn.addEventListener("click", function() {
+                document.querySelectorAll(".subject-pill-btn").forEach(b => b.classList.remove("active"));
+                this.classList.add("active");
+                currentSubject = this.dataset.subject;
+                applyFilters();
+            });
+        });
+
+        // Dropdown Filters
+        document.getElementById("filterGrade").addEventListener("change", function() {
+            currentGrade = this.value;
+            applyFilters();
+        });
+        document.getElementById("filterType").addEventListener("change", function() {
+            currentType = this.value;
+            applyFilters();
+        });
+        document.getElementById("filterLevel").addEventListener("change", function() {
+            currentLevel = this.value;
+            applyFilters();
+        });
+        document.getElementById("searchKeyword").addEventListener("input", function() {
+            currentKeyword = this.value.trim().toLowerCase();
+            applyFilters();
+        });
+
+        // --- 3. BATCH SELECTION LOGIC ---
+        function getSelectedIds() {
+            const ids = [];
+            visibleCards.forEach(card => {
+                const cb = card.querySelector(".question-select-cb");
+                if (cb && cb.checked) {
+                    ids.push(parseInt(cb.value));
+                }
+            });
+            return ids;
+        }
+
+        function updateSelectionState() {
+            const selectedIds = getSelectedIds();
+            const count = selectedIds.length;
+
+            document.getElementById("selectedBadgeCount").textContent = count;
+            document.querySelectorAll(".selCountText").forEach(el => el.textContent = count);
+
+            const selectAllCb = document.getElementById("selectAllCheckbox");
+            if (visibleCards.length > 0 && count === visibleCards.length) {
+                selectAllCb.checked = true;
+                selectAllCb.indeterminate = false;
+            } else if (count > 0) {
+                selectAllCb.checked = false;
+                selectAllCb.indeterminate = true;
+            } else {
+                selectAllCb.checked = false;
+                selectAllCb.indeterminate = false;
+            }
+
+            document.getElementById("btnBatchApprove").disabled = (count === 0);
+            document.getElementById("btnBatchReject").disabled = (count === 0);
+        }
+
+        document.getElementById("selectAllCheckbox").addEventListener("change", function() {
+            const checked = this.checked;
+            visibleCards.forEach(card => {
+                const cb = card.querySelector(".question-select-cb");
+                if (cb) {
+                    cb.checked = checked;
+                    card.classList.toggle("selected-card", checked);
+                }
+            });
+            updateSelectionState();
+        });
+
+        document.getElementById("btnDeselectAll").addEventListener("click", function() {
+            allCards.forEach(card => {
+                const cb = card.querySelector(".question-select-cb");
+                if (cb) cb.checked = false;
+                card.classList.remove("selected-card");
+            });
+            updateSelectionState();
+        });
+
+        document.addEventListener("change", function(e) {
+            if (e.target.classList.contains("question-select-cb")) {
+                const card = e.target.closest(".question-card");
+                if (card) {
+                    card.classList.toggle("selected-card", e.target.checked);
+                }
+                updateSelectionState();
+            }
+        });
+
+        // Decrement badges
+        function decrementCount(subjectName, amount = 1) {
+            const totalBadge = document.getElementById("totalPendingBadge");
+            const allBadge = document.getElementById("badgeCountAll");
+            const totalCardsCount = document.getElementById("totalCardsCount");
+
+            let currentTotal = parseInt(allBadge.textContent) - amount;
+            if (currentTotal < 0) currentTotal = 0;
+
+            totalBadge.textContent = `${currentTotal} câu chờ duyệt`;
+            allBadge.textContent = currentTotal;
+            totalCardsCount.textContent = currentTotal;
+
+            // Subject badge
+            const subjBtn = document.querySelector(`.subject-pill-btn[data-subject="${subjectName}"]`);
+            if (subjBtn) {
+                const badge = subjBtn.querySelector(".subject-pill-badge");
+                let sCount = parseInt(badge.textContent) - amount;
+                if (sCount < 0) sCount = 0;
+                badge.textContent = sCount;
+                if (sCount === 0 && subjectName !== "ALL") {
+                    subjBtn.style.opacity = "0.5";
+                }
+            }
+        }
+
+        // --- 4. AJAX ACTIONS ---
+        // Approve single
+        document.addEventListener("click", function(e) {
+            const btn = e.target.closest(".btn-approve-single");
+            if (!btn) return;
+            const id = btn.dataset.id;
+            const card = document.getElementById(`question-card-${id}`);
+
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fas fa-spinner fa-spin mr-1"></i> Đang duyệt...`;
+
+            fetch(`/api/question/${id}/approve-ajax`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" }
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    card.classList.add("approved-success");
+                    card.dataset.removed = "true";
+                    showToast(`Đã duyệt câu hỏi #${id} thành công!`);
+                    decrementCount(card.dataset.subject, 1);
+                    setTimeout(() => {
+                        $(card).slideUp(250, function() {
+                            applyFilters();
+                        });
+                    }, 250);
+                } else {
+                    alert(data.message || "Lỗi khi duyệt câu hỏi.");
+                    btn.disabled = false;
+                    btn.innerHTML = `<i class="fas fa-check mr-1"></i> Duyệt câu này`;
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                alert("Lỗi kết nối máy chủ.");
+                btn.disabled = false;
+                btn.innerHTML = `<i class="fas fa-check mr-1"></i> Duyệt câu này`;
+            });
+        });
+
+        // Reject single
+        document.addEventListener("click", function(e) {
+            const btn = e.target.closest(".btn-reject-single");
+            if (!btn) return;
+            const id = btn.dataset.id;
+            const card = document.getElementById(`question-card-${id}`);
+
+            if (!confirm(`Bạn có chắc chắn muốn từ chối/ẩn câu hỏi #${id}?`)) return;
+
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i>`;
+
+            fetch(`/api/question/${id}/reject-ajax`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" }
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    card.dataset.removed = "true";
+                    showToast(`Đã từ chối/ẩn câu hỏi #${id}.`, false);
+                    decrementCount(card.dataset.subject, 1);
+                    $(card).slideUp(250, function() {
+                        applyFilters();
+                    });
+                } else {
+                    alert(data.message || "Lỗi khi từ chối.");
+                    btn.disabled = false;
+                    btn.innerHTML = `<i class="fas fa-times mr-1"></i> Từ chối`;
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                alert("Lỗi kết nối.");
+                btn.disabled = false;
+                btn.innerHTML = `<i class="fas fa-times mr-1"></i> Từ chối`;
+            });
+        });
+
+        // Bulk Approve
+        document.getElementById("btnBatchApprove").addEventListener("click", function() {
+            const ids = getSelectedIds();
+            if (ids.length === 0) return;
+
+            if (!confirm(`Xác nhận DUYỆT ${ids.length} câu hỏi đã chọn?`)) return;
+
+            const btn = this;
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fas fa-spinner fa-spin mr-1"></i> Đang duyệt...`;
+
+            fetch("/api/question/bulk-approve", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ questionIds: ids })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    showToast(`Đã duyệt thành công ${data.count} câu hỏi!`);
+                    ids.forEach(id => {
+                        const card = document.getElementById(`question-card-${id}`);
+                        if (card) {
+                            card.dataset.removed = "true";
+                            decrementCount(card.dataset.subject, 1);
+                        }
+                    });
+                    applyFilters();
+                } else {
+                    alert(data.message || "Lỗi khi duyệt hàng loạt.");
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                alert("Lỗi máy chủ.");
+            })
+            .finally(() => {
+                btn.disabled = false;
+                updateSelectionState();
+            });
+        });
+
+        // Bulk Reject
+        document.getElementById("btnBatchReject").addEventListener("click", function() {
+            const ids = getSelectedIds();
+            if (ids.length === 0) return;
+
+            if (!confirm(`Xác nhận TỪ CHỐI / ẨN ${ids.length} câu hỏi đã chọn?`)) return;
+
+            const btn = this;
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fas fa-spinner fa-spin mr-1"></i> Đang xử lý...`;
+
+            fetch("/api/question/bulk-reject", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ questionIds: ids })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    showToast(`Đã từ chối/ẩn ${data.count} câu hỏi.`, false);
+                    ids.forEach(id => {
+                        const card = document.getElementById(`question-card-${id}`);
+                        if (card) {
+                            card.dataset.removed = "true";
+                            decrementCount(card.dataset.subject, 1);
+                        }
+                    });
+                    applyFilters();
+                } else {
+                    alert(data.message || "Lỗi khi từ chối hàng loạt.");
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                alert("Lỗi máy chủ.");
+            })
+            .finally(() => {
+                btn.disabled = false;
+                updateSelectionState();
+            });
+        });
+
+        // Approve all by subject
+        document.getElementById("btnApproveAllSubject").addEventListener("click", function() {
+            const subName = currentSubject === "ALL" ? "tất cả các môn" : `môn ${currentSubject}`;
+            const visibleCount = visibleCards.length;
+
+            if (visibleCount === 0) {
+                alert("Không có câu hỏi nào để duyệt.");
+                return;
+            }
+
+            if (!confirm(`⚠️ Bạn có chắc chắn muốn DUYỆT TOÀN BỘ câu hỏi của ${subName}?`)) return;
+
+            const btn = this;
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fas fa-spinner fa-spin mr-1"></i> Đang duyệt toàn bộ...`;
+
+            fetch("/api/question/approve-all-by-subject", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ subjectName: currentSubject })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    showToast(data.message);
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 1200);
+                } else {
+                    alert(data.message || "Lỗi khi duyệt toàn bộ môn.");
+                    btn.disabled = false;
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                alert("Lỗi máy chủ.");
+                btn.disabled = false;
+            });
+        });
+
+        // --- 5. RUBRIC MODAL ---
+        document.addEventListener("click", function(e) {
+            const btn = e.target.closest(".btn-view-rubric");
+            if (!btn) return;
+
+            const rubricRaw = btn.dataset.rubric;
+            const title = btn.dataset.title;
+
+            document.getElementById("rubricQuestionTitle").innerHTML = title;
+            const tbody = document.getElementById("rubricTableBody");
+            tbody.innerHTML = "";
+
+            try {
+                const list = JSON.parse(rubricRaw);
+                if (Array.isArray(list) && list.length > 0) {
+                    list.forEach((item, idx) => {
+                        const tr = document.createElement("tr");
+                        tr.innerHTML = `
+                            <td class="text-center font-weight-bold">${idx + 1}</td>
+                            <td class="font-weight-bold text-dark">${item.criteria || item.name || ''}</td>
+                            <td class="text-center"><span class="badge badge-success px-2 py-1 font-weight-bold">${item.points != null ? item.points : (item.maxScore != null ? item.maxScore : (item.score || 0))} đ</span></td>
+                            <td class="text-muted small">${item.description || item.guide || 'Đúng ý hoàn chỉnh'}</td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+                } else {
+                    tbody.innerHTML = `<tr><td colspan="4" class="text-center text-muted">Chưa có barem chi tiết.</td></tr>`;
+                }
+            } catch (err) {
+                tbody.innerHTML = `<tr><td colspan="4" class="text-center text-muted">Không thể đọc barem.</td></tr>`;
+            }
+
+            renderMath(document.getElementById("rubricDetailModal"));
+            $('#rubricDetailModal').modal('show');
+        });
+
+        // --- 6. FOCUS / FAST KEYBOARD MODE ---
+        function renderFocusCard() {
+            if (visibleCards.length === 0 || currentFocusIndex >= visibleCards.length) {
+                document.getElementById("focusModalBody").innerHTML = `
+                    <div class="empty-state-box">
+                        <div class="empty-state-icon"><i class="fas fa-check-circle"></i></div>
+                        <h4 class="font-weight-bold">Đã hoàn thành duyệt tất cả câu hỏi!</h4>
+                        <p class="text-muted">Bạn đã duyệt xong các câu hỏi trong bộ lọc hiện tại.</p>
+                        <button type="button" class="btn btn-primary" data-dismiss="modal">Đóng chế độ duyệt</button>
+                    </div>
+                `;
+                document.getElementById("focusCounterText").textContent = "0 / 0";
+                document.getElementById("focusProgressBar").style.width = "100%";
+                return;
+            }
+
+            const card = visibleCards[currentFocusIndex];
+            const qId = card.dataset.id;
+            const subject = card.dataset.subject;
+            const grade = card.dataset.grade;
+            const chapter = card.dataset.chapter;
+            const lesson = card.dataset.lesson;
+            const qType = card.dataset.type;
+            const level = card.dataset.level;
+            const source = card.dataset.source;
+
+            // Update Progress & Counter
+            document.getElementById("focusCounterText").textContent = `Câu ${currentFocusIndex + 1} / ${visibleCards.length}`;
+            const pct = Math.round(((currentFocusIndex + 1) / visibleCards.length) * 100);
+            document.getElementById("focusProgressBar").style.width = `${pct}%`;
+
+            let breadcrumbHtml = `<strong>${subject}</strong>`;
+            if (grade) breadcrumbHtml += ` · ${grade}`;
+            if (chapter) breadcrumbHtml += ` · ${chapter}`;
+            if (lesson) breadcrumbHtml += ` · <strong>${lesson}</strong>`;
+            document.getElementById("focusBreadcrumb").innerHTML = breadcrumbHtml;
+
+            // Clone question body content
+            const titleHtml = card.querySelector(".question-title-text").innerHTML;
+            const optionsGrid = card.querySelector(".options-grid");
+            const essayBox = card.querySelector(".essay-box");
+
+            let contentHtml = `
+                <div class="card p-4 shadow-sm border-0" style="border-radius: 12px; background: #ffffff;">
+                    <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom">
+                        <div>
+                            <span class="badge badge-primary mr-1">#${qId}</span>
+                            <span class="badge ${source === 'AI' ? 'badge-ai' : 'badge-manual'} mr-1">${source === 'AI' ? 'AI sinh' : 'Soạn tay'}</span>
+                            <span class="badge ${qType === 'ESSAY' ? 'badge-essay' : 'badge-mcq'} mr-1">${qType === 'ESSAY' ? 'Tự luận' : 'Trắc nghiệm'}</span>
+                            <span class="badge ${level == 1 ? 'badge-lvl-1' : (level == 2 ? 'badge-lvl-2' : 'badge-lvl-3')}">
+                                ${level == 1 ? 'Nhận biết' : (level == 2 ? 'Thông hiểu' : 'Vận dụng')}
+                            </span>
+                        </div>
+                    </div>
+                    <div class="question-title-text" style="font-size: 1.15rem; font-weight: 600; line-height: 1.7; margin-bottom: 20px;">
+                        ${titleHtml}
+                    </div>
+            `;
+
+            if (optionsGrid) {
+                contentHtml += `<div class="options-grid">${optionsGrid.innerHTML}</div>`;
+            }
+            if (essayBox) {
+                contentHtml += `<div class="essay-box">${essayBox.innerHTML}</div>`;
+            }
+
+            contentHtml += `</div>`;
+
+            const bodyEl = document.getElementById("focusModalBody");
+            bodyEl.innerHTML = contentHtml;
+            renderMath(bodyEl);
+        }
+
+        document.getElementById("btnOpenFocusMode").addEventListener("click", function() {
+            if (visibleCards.length === 0) {
+                alert("Không có câu hỏi nào để duyệt trong bộ lọc hiện tại.");
+                return;
+            }
+            currentFocusIndex = 0;
+            renderFocusCard();
+            $('#focusModeModal').modal('show');
+        });
+
+        function focusApproveCurrent() {
+            if (visibleCards.length === 0 || currentFocusIndex >= visibleCards.length) return;
+            const card = visibleCards[currentFocusIndex];
+            const id = card.dataset.id;
+            const btnApprove = document.getElementById("btnFocusApprove");
+            btnApprove.disabled = true;
+
+            fetch(`/api/question/${id}/approve-ajax`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" }
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    showToast(`Đã duyệt câu hỏi #${id}!`);
+                    card.dataset.removed = "true";
+                    card.classList.add("approved-success");
+                    decrementCount(card.dataset.subject, 1);
+                    visibleCards.splice(currentFocusIndex, 1);
+                    applyFilters();
+                    renderFocusCard();
+                } else {
+                    alert(data.message || "Lỗi khi duyệt.");
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                alert("Lỗi máy chủ.");
+            })
+            .finally(() => {
+                btnApprove.disabled = false;
+            });
+        }
+
+        function focusRejectCurrent() {
+            if (visibleCards.length === 0 || currentFocusIndex >= visibleCards.length) return;
+            const card = visibleCards[currentFocusIndex];
+            const id = card.dataset.id;
+
+            fetch(`/api/question/${id}/reject-ajax`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" }
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    showToast(`Đã từ chối/ẩn câu #${id}.`, false);
+                    card.dataset.removed = "true";
+                    decrementCount(card.dataset.subject, 1);
+                    visibleCards.splice(currentFocusIndex, 1);
+                    applyFilters();
+                    renderFocusCard();
+                } else {
+                    alert(data.message || "Lỗi khi từ chối.");
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                alert("Lỗi máy chủ.");
+            });
+        }
+
+        document.getElementById("btnFocusApprove").addEventListener("click", focusApproveCurrent);
+        document.getElementById("btnFocusReject").addEventListener("click", focusRejectCurrent);
+
+        document.getElementById("btnFocusSkip").addEventListener("click", function() {
+            if (currentFocusIndex < visibleCards.length - 1) {
+                currentFocusIndex++;
+                renderFocusCard();
+            } else {
+                showToast("Đã đến câu hỏi cuối cùng.");
+            }
+        });
+
+        document.getElementById("btnFocusPrev").addEventListener("click", function() {
+            if (currentFocusIndex > 0) {
+                currentFocusIndex--;
+                renderFocusCard();
+            } else {
+                showToast("Đây là câu hỏi đầu tiên.");
+            }
+        });
+
+        // Keyboard Shortcut Handler for Focus Mode
+        document.addEventListener("keydown", function(e) {
+            const isModalOpen = $('#focusModeModal').hasClass('show');
+            if (!isModalOpen) return;
+
+            // Space (32) or Enter (13) -> Approve
+            if (e.code === "Space" || e.key === "Enter") {
+                e.preventDefault();
+                focusApproveCurrent();
+            }
+            // Arrow Right or D -> Skip
+            else if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") {
+                e.preventDefault();
+                document.getElementById("btnFocusSkip").click();
+            }
+            // Arrow Left or A -> Prev
+            else if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") {
+                e.preventDefault();
+                document.getElementById("btnFocusPrev").click();
+            }
+            // Delete -> Reject
+            else if (e.key === "Delete") {
+                e.preventDefault();
+                focusRejectCurrent();
+            }
+        });
+
+        // Initial setup
+        applyFilters();
+    });
+</script>
 </body>
 </html>

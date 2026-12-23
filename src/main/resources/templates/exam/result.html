@@ -1,90 +1,77 @@
 <!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml"
-      xmlns:th="http://www.thymeleaf.org">
+      xmlns:th="http://www.thymeleaf.org"
+      lang="vi">
 <head>
     <meta charset="utf-8">
     <meta content="width=device-width, initial-scale=1, shrink-to-fit=no" name="viewport">
-    <title>Website Trắc nghiệm</title>
-    <link rel="icon" href=
-            "https://aztest.vn/uploads/news/2019/1_6.jpg"
-          type="image/x-icon">
-    <link rel="stylesheet" th:href="@{https://cdn.jsdelivr.net/npm/bootstrap@5.2.0/dist/css/bootstrap.min.css}">
-    <script th:src="@{https://code.jquery.com/jquery-3.5.1.min.js}"></script>
-    <script th:src="@{https://cdn.jsdelivr.net/npm/bootstrap@5.2.0/dist/js/bootstrap.bundle.min.js}"></script>
-    <link rel="stylesheet" th:href="@{https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css}"
-          integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw=="
+    <title>Kết quả bài kiểm tra - Hệ Thống Học Liệu Số</title>
+    <link rel="icon" href="/img/logo.png" type="image/x-icon">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.0/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
           crossorigin="anonymous" referrerpolicy="no-referrer"/>
-    <link rel="preconnect" th:href="@{https://fonts.googleapis.com}">
-    <link rel="preconnect" th:href="@{https://fonts.gstatic.com}" crossorigin>
-    <link th:href="@{https://fonts.googleapis.com/css2?family=Poppins&display=swap}" rel="stylesheet">
-    <link rel="stylesheet" th:href="@{/css/loader.css}">
     <link rel="stylesheet" th:href="@{/css/navbar.css}">
-    <link rel="stylesheet" th:href="@{/css/slick.css}">
-    <link rel="stylesheet" th:href="@{/css/blog.css}">
-    <link rel="stylesheet" th:href="@{/css/dropdown.css}">
-    <link rel="stylesheet" th:href="@{https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css}"
-          integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw=="
-          crossorigin="anonymous" referrerpolicy="no-referrer"/>
-    <link rel="stylesheet" th:href="@{/style/result.css}">
+    <link rel="stylesheet" th:href="@{/css/quiz.css}">
 </head>
-<body>
+<body class="exam-body">
 
 <!-- Importing NavBar -->
 <div th:insert="~{default-page :: navbar}"></div>
 
 <!-- Main Container Start -->
-<div class="main-container container py-5 px-4">
-    <div class="card bg-dark text-light py-5 px-4 mx-auto">
-        <!--        <img th:src="@{../image/logo.jpg}" alt="image">-->
-
-        <h3 class="bg-info text-center mb-5 p-2">Kết quả bài kiểm tra</h3>
-        <div class="result-more">
-            <div class="d-flex">
-                <p>Tên Người Tham Gia:&nbsp;&nbsp;</p>
-                <p class="more-value" th:if="${iq}" th:text="${iq.users.fullName}"></p>
+<main class="exam-result-shell">
+    <div class="exam-result-card">
+        <div class="exam-result-hero">
+            <div class="mb-2">
+                <i class="fa-solid fa-award" style="font-size: 2.5rem; color: #fde68a;"></i>
             </div>
-            <div class="d-flex">
-                <p>Thời gian làm bài:&nbsp;&nbsp;</p>
-                <p class="more-value" th:if="${iq}" th:text="${time}"></p>
-            </div>
-            <div class="d-flex">
-                <p>Tổng số câu đúng:&nbsp;&nbsp;</p>
-                <p class="more-value" th:if="${iq}"
-                   th:text="${#numbers.formatDecimal((qForm.questions.size() * iq.mark) / 10,0,0)}+ ' câu'"></p>
-            </div>
-            <div class="d-flex">
-                <p>Tổng số câu sai:&nbsp;&nbsp;</p>
-                <p class="more-value" th:if="${iq}"
-                   th:text="${#numbers.formatDecimal(qForm.questions.size - ((qForm.questions.size() * iq.mark) / 10),0,0)}+ ' câu'"></p>
-            </div>
-            <div class="d-flex">
-                <p>Điểm thi:&nbsp;&nbsp;</p>
-                <p class="more-value" th:if="${iq}" th:text="${new java.text.DecimalFormat('0.#').format(iq.mark)} + ' điểm'"></p>
+            <h1 class="h3 fw-bold mb-1">Kết quả bài kiểm tra</h1>
+            <p class="mb-0 text-white-50">Chúc mừng bạn đã hoàn thành bài kiểm tra tổng hợp</p>
+            <div class="exam-result-score-pill" th:if="${iq != null}">
+                <strong th:text="${new java.text.DecimalFormat('0.#').format(iq.mark)}">0</strong>
+                <span class="fw-semibold">/ 10 điểm</span>
             </div>
         </div>
-        <div class="d-flex justify-content-center mt-4">
-            <a type="button" th:href='@{/}'
-               class="btn btn-outline-warning mx-auto">Về trang chủ</a>
+
+        <div class="exam-result-grid">
+            <div class="exam-result-stat">
+                <div class="exam-result-stat-label"><i class="fa-solid fa-user me-1 text-primary"></i>Người tham gia</div>
+                <div class="exam-result-stat-value"
+                     th:text="${iq != null and iq.users != null ? iq.users.fullName : 'Thí sinh'}">—</div>
+            </div>
+            <div class="exam-result-stat">
+                <div class="exam-result-stat-label"><i class="fa-regular fa-clock me-1 text-info"></i>Thời gian làm bài</div>
+                <div class="exam-result-stat-value" th:text="${time != null ? time : '00:00:00'}">00:00:00</div>
+            </div>
+            <div class="exam-result-stat">
+                <div class="exam-result-stat-label"><i class="fa-solid fa-circle-check me-1 text-success"></i>Số câu trả lời đúng</div>
+                <div class="exam-result-stat-value text-success"
+                     th:text="${iq != null and qForm != null and qForm.questions != null and !qForm.questions.isEmpty() ? #numbers.formatDecimal((qForm.questions.size() * iq.mark) / 10, 0, 0) + ' câu' : '0 câu'}">0 câu</div>
+            </div>
+            <div class="exam-result-stat">
+                <div class="exam-result-stat-label"><i class="fa-solid fa-circle-xmark me-1 text-danger"></i>Số câu trả lời sai</div>
+                <div class="exam-result-stat-value text-danger"
+                     th:text="${iq != null and qForm != null and qForm.questions != null and !qForm.questions.isEmpty() ? #numbers.formatDecimal(qForm.questions.size() - ((qForm.questions.size() * iq.mark) / 10), 0, 0) + ' câu' : '0 câu'}">0 câu</div>
+            </div>
+        </div>
+
+        <div class="px-4 pb-4 pt-2 d-flex flex-wrap justify-content-center gap-3">
+            <a th:href="@{/default}" class="btn btn-primary rounded-pill px-4 py-2 fw-semibold">
+                <i class="fa-solid fa-rotate-right me-1"></i>Tạo bài kiểm tra mới
+            </a>
+            <a th:href="@{/}" class="btn btn-outline-secondary rounded-pill px-4 py-2 fw-semibold">
+                <i class="fa-solid fa-house me-1"></i>Về trang chủ
+            </a>
         </div>
     </div>
-</div>
+</main>
 
 <!-- Footer -->
 <div th:replace="~{default-page :: footer}"></div>
-<!-- Footer -->
 
-<script type="text/javascript" th:src="@{//code.jquery.com/jquery-1.11.0.min.js}"></script>
-<script type="text/javascript" th:src="@{//code.jquery.com/jquery-migrate-1.2.1.min.js}"></script>
-<script type="text/javascript" th:src="@{//cdn.jsdelivr.net/npm/slick-carousel@1.8.1/slick/slick.min.js}"></script>
-<script th:src="@{https://cdn.jsdelivr.net/npm/popper.js@1.12.9/dist/umd/popper.min.js}"
-        integrity="sha384-ApNbgh9B+Y1QKtv3Rn7W3mgPxhU9K/ScQsAP7hUibX39j7fakFPskvXusvfa0b4Q"
-        crossorigin="anonymous"></script>
-<script th:src="@{https://cdn.jsdelivr.net/npm/bootstrap@4.0.0/dist/js/bootstrap.min.js}"
-        integrity="sha384-JZR6Spejh4U02d8jOt6vLEHfe/JQGiRRSQQxSfFWpi1MquVdAyjUar5+76PVCmYl"
-        crossorigin="anonymous"></script>
-<script type="module" th:src="@{https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.esm.js}"></script>
-<script nomodule th:src="@{https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.js}"></script>
-<script th:src="@{/js/loader.js}"></script>
-<script th:src="@{/js/slider.js}"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

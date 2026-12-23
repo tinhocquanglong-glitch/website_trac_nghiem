@@ -14,7 +14,6 @@ import org.springframework.stereotype.Service;
 
 import java.io.File;
 import java.util.List;
-import java.util.Optional;
 
 @Service
 public class DocumentServiceImpl implements IDocumentService {
@@ -49,9 +48,12 @@ public class DocumentServiceImpl implements IDocumentService {
             document = modelMapper.map(documentRequest, Document.class);
             oldUrl = "/img/default-document.png";
         } else {
-            Optional<Document> findDocument = documentRepository.findById(documentRequest.getId());
-            document = modelMapper.map(documentRequest, Document.class);
-            oldUrl = findDocument.get().getAvatar();
+            document = documentRepository.findById(documentRequest.getId()).orElseThrow();
+            document.setTitle(documentRequest.getTitle());
+            document.setContent(documentRequest.getContent());
+            document.setSubject(documentRequest.getSubject());
+            document.setGrade(documentRequest.getGrade());
+            oldUrl = document.getAvatar();
         }
         String realUrl = new File(".").getAbsolutePath().replace('\\', File.separatorChar).replace('/', File.separatorChar);
         if (documentRequest.getAvatar() != null && documentRequest.getAvatar().getOriginalFilename() != null && !documentRequest.getAvatar().getOriginalFilename().isEmpty()) {

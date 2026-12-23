@@ -168,14 +168,22 @@
                                 <button class="icon-btn" name="direction" value="1" title="Xuống" th:disabled="${lessonStat.last}"><i class="fas fa-arrow-down"></i></button>
                             </form>
                             <th:block th:if="${canDeleteCurriculum}">
-                                <form class="inline-form" method="post" th:action="@{/curriculum/lessons/{id}/delete(id=${lesson.id})}"
-                                      onsubmit="return confirm('Xóa bài này?')">
+                                <!-- Bài học CHƯA liên kết -> Xóa bình thường -->
+                                <form th:if="${item.canDelete}" class="inline-form" method="post" th:action="@{/curriculum/lessons/{id}/delete(id=${lesson.id})}"
+                                      th:data-lesson-name="${lesson.nameLesson}"
+                                      onsubmit="return confirmDeleteLesson(this);">
                                     <input type="hidden" name="subjectClassId" th:value="${selected.id}">
                                     <input type="hidden" name="schoolId" th:value="${schoolId}">
-                                    <button class="icon-btn danger"
-                                            th:title="${item.materialCount > 0 ? 'Không thể xóa: Bài học đang có ' + item.materialCount + ' tài liệu bài giảng' : (item.questionCount > 0 or item.examCount > 0 ? 'Không thể xóa: Bài học đang có câu hỏi/đề thi' : 'Xóa bài học')}"
-                                            th:disabled="${item.questionCount > 0 or item.examCount > 0 or item.materialCount > 0}"><i class="fas fa-trash"></i></button>
+                                    <button class="icon-btn danger" title="Xóa bài học này"><i class="fas fa-trash"></i></button>
                                 </form>
+                                <!-- Bài học ĐÃ liên kết -> Không cho xóa & Bấm vào hiển thị chi tiết tại sao -->
+                                <button th:if="${!item.canDelete}" type="button" class="icon-btn text-muted"
+                                        th:data-lesson-name="${lesson.nameLesson}"
+                                        th:data-blocker="${item.blocker}"
+                                        onclick="showDeleteBlockerModal(this)"
+                                        title="Bài học đang có dữ liệu liên kết (câu hỏi/đề thi/tài liệu). Bấm để xem chi tiết lý do.">
+                                    <i class="fas fa-lock text-danger"></i>
+                                </button>
                             </th:block>
                         </th:block>
                     </div>
@@ -349,6 +357,42 @@
                 </div>
             </div>
         </div>
+
+        <!-- Modal Chi tiết lý do không thể xóa bài học -->
+        <div class="modal fade" id="lessonBlockerModal" tabindex="-1" role="dialog" aria-labelledby="lessonBlockerModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered" role="document">
+                <div class="modal-content shadow-lg border-0" style="border-radius: 14px; overflow: hidden;">
+                    <div class="modal-header bg-danger text-white py-3 px-4 d-flex align-items-center justify-content-between">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="fas fa-shield-alt fa-lg mr-2"></i>
+                            <h5 class="modal-title font-weight-bold mb-0 text-white" id="lessonBlockerModalLabel">Không Thể Xóa Bài Học</h5>
+                        </div>
+                        <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                    </div>
+                    <div class="modal-body p-4">
+                        <div class="alert alert-warning mb-3">
+                            <strong class="d-block mb-1 text-dark" id="blockerLessonName">Bài học: ...</strong>
+                            <span class="text-muted small">Hệ thống bảo vệ toàn vẹn dữ liệu: Bài học này đang được liên kết với các dữ liệu đào tạo &amp; khảo thí khác trong hệ thống.</span>
+                        </div>
+                        <div class="p-3 bg-light rounded border mb-3">
+                            <h6 class="font-weight-bold text-danger mb-2">
+                                <i class="fas fa-link mr-1"></i> Chi tiết ràng buộc dữ liệu:
+                            </h6>
+                            <div id="blockerMessageContent" style="font-size: 0.92rem; line-height: 1.6; color: #334155;"></div>
+                        </div>
+                        <p class="small text-muted mb-0">
+                            <i class="fas fa-info-circle mr-1 text-primary"></i>
+                            <strong>Hướng dẫn xử lý:</strong> Quý Thầy/Cô vui lòng xóa hoặc di chuyển các câu hỏi, đề thi hoặc tài liệu bài giảng liên quan nói trên trước khi thực hiện xóa bài học này khỏi chương trình học.
+                        </p>
+                    </div>
+                    <div class="modal-footer bg-light py-2 px-4">
+                        <button type="button" class="btn btn-secondary px-4 font-weight-bold" data-dismiss="modal">Đã hiểu</button>
+                    </div>
+                </div>
+            </div>
+        </div>
     </main>
     <div th:insert="~{index.html :: footerAdmin}"></div>
 </div></div>
@@ -356,6 +400,19 @@
 <script th:src="@{/vendors/bootstrap/dist/js/bootstrap.bundle.min.js}"></script>
 <script th:src="@{/build/js/custom.min.js}"></script>
 <script>
+    function confirmDeleteLesson(form) {
+        var lessonName = form.getAttribute('data-lesson-name') || 'Bài học này';
+        return confirm('Xóa bài "' + lessonName + '" khỏi chủ đề? Thao tác này không thể hoàn tác.');
+    }
+
+    function showDeleteBlockerModal(btn) {
+        var lessonName = btn.getAttribute('data-lesson-name') || 'Bài học';
+        var blocker = btn.getAttribute('data-blocker') || 'Bài học này đang có dữ liệu liên kết trong hệ thống.';
+        $('#blockerLessonName').text('Bài học: ' + lessonName);
+        $('#blockerMessageContent').text(blocker);
+        $('#lessonBlockerModal').modal('show');
+    }
+
     function toggleRename(button) {
         var form = document.getElementById(button.dataset.target);
         form.classList.toggle('open');

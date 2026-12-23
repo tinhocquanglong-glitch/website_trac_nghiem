@@ -49,6 +49,9 @@ public class School {
     @Column(name = "deleted", nullable = false)
     private boolean deleted = false;
 
+    @Column(name = "school_level")
+    private Integer schoolLevel; // 1: Cấp 1 (Tiểu học), 2: Cấp 2 (THCS), 3: Cấp 3 (THPT), null: Toàn cấp / Liên cấp
+
     public School() {
     }
 
@@ -156,6 +159,24 @@ public class School {
 
     public void setDeleted(boolean deleted) {
         this.deleted = deleted;
+    }
+
+    public Integer getSchoolLevel() {
+        return schoolLevel;
+    }
+
+    public void setSchoolLevel(Integer schoolLevel) {
+        this.schoolLevel = schoolLevel;
+    }
+
+    public String getSchoolLevelName() {
+        if (schoolLevel == null) return "Toàn cấp / Liên cấp";
+        switch (schoolLevel) {
+            case 1: return "Tiểu học (Cấp 1)";
+            case 2: return "THCS (Cấp 2)";
+            case 3: return "THPT (Cấp 3)";
+            default: return "Toàn cấp / Liên cấp";
+        }
     }
 
     public String getFullLocationString() {

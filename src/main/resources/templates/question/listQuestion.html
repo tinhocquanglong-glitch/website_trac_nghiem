@@ -8,7 +8,7 @@
           integrity="sha384-DyZ88mC6Up2uqS4h/KRgHuoeGwBcD4Ng9SiP4dIRy0EXTlnuz47vAwmeGwVChigm" crossorigin="anonymous">
     <link rel="stylesheet" type="text/css"
           href="https://fonts.googleapis.com/css?family=Roboto:300,400,500,700|Roboto+Slab:400,700|Material+Icons"/>
-    <title>Website Trắc nghiệm</title>
+    <title>Ngân hàng câu hỏi - Hệ Thống Học Liệu Số, Ngân Hàng Đề Thi & Quản Trị Giáo Dục</title>
     <link rel="icon" href=
             "https://aztest.vn/uploads/news/2019/1_6.jpg"
           type="image/x-icon">
@@ -34,6 +34,11 @@
 
     <!-- Custom Theme Style -->
     <link th:href="@{/build/css/custom.min.css}" rel="stylesheet">
+    <!-- KaTeX for Scientific Formulas -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/mhchem.min.js"></script>
     <style>
         table thead tr th {
             white-space: nowrap;
@@ -115,8 +120,15 @@
                         </button>
                     </div>
                     <div class="alert alert-danger alert-dismissible fade show" role="alert"
-                         th:if="${error != null}">
-                        <strong th:text="${error}"></strong>
+                         th:if="${error != null}" style="white-space: pre-line;">
+                        <i class="fas fa-exclamation-triangle mr-1"></i> <strong th:text="${error}"></strong>
+                        <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                    </div>
+                    <div class="alert alert-warning alert-dismissible fade show" role="alert"
+                         th:if="${warning != null}" style="white-space: pre-line; border-left: 5px solid #f59e0b;">
+                        <i class="fas fa-exclamation-circle mr-1"></i> <strong th:text="${warning}"></strong>
                         <button type="button" class="close" data-dismiss="alert" aria-label="Close">
                             <span aria-hidden="true">&times;</span>
                         </button>
@@ -175,7 +187,12 @@
                                 </a>
                             </div>
                         </div>
-                        <div style="display: flex;gap: 15px;align-items: center;">
+                        <div style="display: flex;gap: 10px;align-items: center;flex-wrap: wrap;">
+                            <th:block sec:authorize="hasAnyRole('ADMIN', 'SCHOOL_ADMIN')">
+                                <button type="button" class="btn btn-outline-danger font-weight-bold" id="btnBulkDelete" onclick="openBulkDeleteModal()" disabled title="Xóa cùng lúc các câu hỏi đã chọn">
+                                    <i class="fas fa-trash-alt mr-1"></i> Xóa đã chọn (<span id="selectedCount">0</span>)
+                                </button>
+                            </th:block>
                             <a href="/question/ai-generate-from-file" class="btn btn-success" title="Sinh câu hỏi tự động từ file KHBD bằng AI"><i class="fas fa-robot mr-1"></i> Sinh từ file KHBD (AI)</a>
                             <a href="/question/review" class="btn btn-outline-warning"
                                th:classappend="${pendingCount != null and pendingCount > 0} ? 'btn-warning text-dark'">
@@ -190,6 +207,9 @@
                     <table class="table table-striped table-bordered table-hover">
                         <thead>
                         <tr style="background-color: #27c9ff;">
+                            <th style="width: 44px; text-align: center;" sec:authorize="hasAnyRole('ADMIN', 'SCHOOL_ADMIN')">
+                                <input type="checkbox" id="checkAllQuestions" title="Chọn tất cả câu hỏi trên trang này" style="cursor: pointer; width: 16px; height: 16px;">
+                            </th>
                             <th>Mã câu hỏi</th>
                             <th>Môn học</th>
                             <th>Câu hỏi</th>
@@ -207,11 +227,14 @@
                         </thead>
                         <tbody>
                         <tr th:if="${questions.isEmpty()}">
-                            <td colspan="11" style="text-align: center;color: #ff2222;font-weight: bold;">Không có dữ
+                            <td colspan="12" style="text-align: center;color: #ff2222;font-weight: bold;">Không có dữ
                                 liệu
                             </td>
                         </tr>
                         <tr th:each="question: ${questions}">
+                            <td style="text-align: center;" sec:authorize="hasAnyRole('ADMIN', 'SCHOOL_ADMIN')">
+                                <input type="checkbox" class="question-checkbox" th:value="${question.quesId}" style="cursor: pointer; width: 16px; height: 16px;">
+                            </td>
                             <td>
                                 <span th:text="${question.quesId}"></span>
                                 <span th:if="${question.author != null and question.author.id == #authentication.name}" class="badge badge-primary ml-1" style="font-size: 0.72rem;" title="Câu hỏi do tôi tạo"><i class="fas fa-user-check"></i> Của tôi</span>
@@ -302,11 +325,12 @@
             </div>
         </div>
 
+        <!-- Modal Xóa 1 câu hỏi -->
         <div class="modal fade" tabindex="-1" role="dialog" id="deleteModal">
-            <div class="modal-dialog" role="document">
-                <div class="modal-content">
+            <div class="modal-dialog modal-dialog-centered" role="document">
+                <div class="modal-content border-danger shadow">
                     <div class="modal-header bg-danger text-white">
-                        <h5 class="modal-title"><i class="fas fa-exclamation-triangle mr-2"></i>Cảnh báo: Xác nhận xóa (ẩn) câu hỏi</h5>
+                        <h5 class="modal-title font-weight-bold"><i class="fas fa-exclamation-triangle mr-2"></i>Cảnh báo: Xác nhận xóa (ẩn) câu hỏi</h5>
                         <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
                             <span aria-hidden="true">&times;</span>
                         </button>
@@ -314,18 +338,63 @@
                     <form th:action="@{/question/delete}" method="post">
                         <input type="hidden" name="id" id="deleteQuestionId">
                         <div class="modal-body">
+                            <!-- Khung cảnh báo khi câu hỏi đã có điểm thi -->
+                            <div id="singleDeleteWarningBox" style="display: none;"></div>
+
                             <div class="alert alert-warning">
                                 <i class="fas fa-info-circle mr-1"></i>
                                 Câu hỏi sẽ được <strong>chuyển sang trạng thái ẩn</strong> và không còn xuất hiện khi tạo đề thi mới. Toàn bộ đề thi và kết quả làm bài lịch sử đã dùng câu hỏi này vẫn được bảo toàn nguyên vẹn.
                             </div>
                             <p class="text-danger font-weight-bold">Hành động này chỉ dành cho Quản trị viên và Hiệu trưởng. Vui lòng nhập mật khẩu tài khoản của bạn để xác nhận:</p>
-                            <div class="form-group">
-                                <input type="password" name="password" class="form-control" placeholder="Nhập mật khẩu của bạn..." required autocomplete="current-password">
+                            <div class="form-group mb-0">
+                                <input type="password" name="password" id="singleDeletePassword" class="form-control" placeholder="Nhập mật khẩu của bạn..." required autocomplete="current-password">
                             </div>
                         </div>
                         <div class="modal-footer">
-                            <button type="button" class="btn btn-secondary" data-dismiss="modal">Hủy bỏ</button>
-                            <button type="submit" class="btn btn-danger font-weight-bold"><i class="fas fa-trash-alt mr-1"></i>Xác nhận xóa (ẩn)</button>
+                            <button type="button" class="btn btn-secondary font-weight-bold" data-dismiss="modal">Hủy bỏ</button>
+                            <button type="submit" class="btn btn-danger font-weight-bold" id="btnSubmitSingleDelete"><i class="fas fa-trash-alt mr-1"></i>Xác nhận xóa (ẩn)</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Xóa NHIỀU câu hỏi cùng lúc -->
+        <div class="modal fade" tabindex="-1" role="dialog" id="bulkDeleteModal" sec:authorize="hasAnyRole('ADMIN', 'SCHOOL_ADMIN')">
+            <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+                <div class="modal-content border-danger shadow">
+                    <div class="modal-header bg-danger text-white">
+                        <h5 class="modal-title font-weight-bold"><i class="fas fa-exclamation-triangle mr-2"></i>Xác nhận xóa (ẩn) nhiều câu hỏi đã chọn</h5>
+                        <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                    </div>
+                    <form th:action="@{/question/bulk-delete}" method="post" id="bulkDeleteForm">
+                        <div id="bulkDeleteHiddenInputs"></div>
+                        <div class="modal-body">
+                            <div class="alert alert-info py-2 font-weight-bold">
+                                <i class="fas fa-check-square mr-1"></i> Bạn đang chọn <span id="bulkModalTotalCount" class="badge badge-primary px-2 py-1" style="font-size: 1rem;">0</span> câu hỏi để xóa (ẩn).
+                            </div>
+
+                            <!-- Khung cảnh báo các câu hỏi đã có điểm thi sẽ được tự động bảo vệ -->
+                            <div id="bulkDeleteWarningBox" style="display: none;"></div>
+
+                            <div class="alert alert-warning">
+                                <i class="fas fa-shield-alt mr-1"></i>
+                                Các câu hỏi hợp lệ sẽ được <strong>chuyển sang trạng thái ẩn</strong> và không còn xuất hiện khi tạo đề thi mới. Toàn bộ đề thi và kết quả làm bài lịch sử đã dùng các câu hỏi này vẫn được bảo toàn nguyên vẹn.
+                            </div>
+                            <p class="text-danger font-weight-bold mb-1">
+                                <i class="fas fa-key mr-1"></i> Hành động này chỉ dành cho Quản trị viên và Hiệu trưởng. Vui lòng nhập mật khẩu tài khoản của bạn để xác nhận:
+                            </p>
+                            <div class="form-group mb-0">
+                                <input type="password" name="password" id="bulkDeletePassword" class="form-control" placeholder="Nhập mật khẩu tài khoản của bạn để xác nhận..." required autocomplete="current-password">
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary font-weight-bold" data-dismiss="modal">Hủy bỏ</button>
+                            <button type="submit" class="btn btn-danger font-weight-bold" id="btnSubmitBulkDelete">
+                                <i class="fas fa-trash-alt mr-1"></i> Xác nhận xóa
+                            </button>
                         </div>
                     </form>
                 </div>
@@ -385,10 +454,136 @@
         $("#question").toggle();
     });
 
+    // Cập nhật số lượng câu hỏi được tick chọn
+    function updateSelectedQuestions() {
+        var checked = $('.question-checkbox:checked');
+        var count = checked.length;
+        $('#selectedCount').text(count);
+        $('#btnBulkDelete').prop('disabled', count === 0);
+
+        var total = $('.question-checkbox').length;
+        $('#checkAllQuestions').prop('checked', total > 0 && count === total);
+    }
+
+    $(document).on('change', '.question-checkbox', function () {
+        updateSelectedQuestions();
+    });
+
+    $('#checkAllQuestions').on('change', function () {
+        var isChecked = $(this).is(':checked');
+        $('.question-checkbox').prop('checked', isChecked);
+        updateSelectedQuestions();
+    });
+
+    // Mở modal xóa 1 câu hỏi
     function openDeleteModal(id) {
         $('#deleteQuestionId').val(id);
+        $('#singleDeletePassword').val('');
+        $('#singleDeleteWarningBox').hide().empty();
+        $('#btnSubmitSingleDelete').prop('disabled', false).removeClass('btn-secondary').addClass('btn-danger');
+
+        // Kiểm tra trước xem câu hỏi có thuộc đề thi có điểm không
+        $.ajax({
+            url: '/question/check-bulk-delete',
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify([id]),
+            success: function (res) {
+                if (res && res.blockedCount > 0 && res.blockedQuestions && res.blockedQuestions.length > 0) {
+                    var b = res.blockedQuestions[0];
+                    var examListHtml = '';
+                    b.exams.forEach(function (e) {
+                        examListHtml += '<li><strong>' + e.name + '</strong> (' + e.turns + ' lượt làm bài)</li>';
+                    });
+                    var warnHtml = '<div class="alert alert-danger" style="border-left: 5px solid #dc3545;">' +
+                        '<h6 class="font-weight-bold mb-1"><i class="fas fa-ban mr-1"></i> CẢNH BÁO: KHÔNG ĐƯỢC XÓA CÂU HỎI NÀY!</h6>' +
+                        '<p class="mb-1 small">Câu hỏi này đã được sử dụng trong đề thi mà học sinh đã làm bài có điểm:</p>' +
+                        '<ul class="mb-1 pl-3 small">' + examListHtml + '</ul>' +
+                        '<p class="mb-0 small text-dark font-weight-bold">Để bảo toàn dữ liệu điểm số và lịch sử thi cử của học sinh, hệ thống không cho phép xóa câu hỏi này.</p>' +
+                        '</div>';
+                    $('#singleDeleteWarningBox').html(warnHtml).show();
+                    $('#btnSubmitSingleDelete').prop('disabled', true).removeClass('btn-danger').addClass('btn-secondary');
+                }
+            }
+        });
+
         $('#deleteModal').modal('show');
     }
+
+    // Mở modal xóa nhiều câu hỏi cùng lúc
+    function openBulkDeleteModal() {
+        var checked = $('.question-checkbox:checked');
+        if (checked.length === 0) return;
+
+        var ids = [];
+        var hiddenHtml = '';
+        checked.each(function () {
+            var val = parseInt($(this).val());
+            ids.push(val);
+            hiddenHtml += '<input type="hidden" name="ids" value="' + val + '">';
+        });
+
+        $('#bulkDeleteHiddenInputs').html(hiddenHtml);
+        $('#bulkModalTotalCount').text(ids.length);
+        $('#bulkDeleteWarningBox').hide().empty();
+        $('#btnSubmitBulkDelete').prop('disabled', false).html('<i class="fas fa-trash-alt mr-1"></i> Xác nhận xóa');
+        $('#bulkDeletePassword').val('');
+
+        // Kiểm tra các câu hỏi có bị vướng ràng buộc đề thi đã có điểm thi không
+        $.ajax({
+            url: '/question/check-bulk-delete',
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify(ids),
+            success: function (res) {
+                if (res && res.blockedCount > 0) {
+                    var itemsHtml = '';
+                    res.blockedQuestions.forEach(function (item) {
+                        var examsStr = item.exams.map(function (e) {
+                            return '<strong>' + e.name + '</strong> (' + e.turns + ' lượt thi)';
+                        }).join(', ');
+                        itemsHtml += '<li class="mb-1"><strong>Mã #' + item.quesId + '</strong>: <em>"' + item.title + '"</em><br><span class="text-muted small">Thuộc đề thi: ' + examsStr + '</span></li>';
+                    });
+
+                    var warnHtml = '<div class="alert alert-danger" style="border-left: 5px solid #dc3545;">' +
+                        '<h6 class="font-weight-bold mb-1"><i class="fas fa-exclamation-triangle mr-1"></i> CẢNH BÁO: CÓ ' + res.blockedCount + ' CÂU HỎI ĐÃ CÓ ĐIỂM HỌC SINH!</h6>' +
+                        '<p class="mb-1 small">Các câu hỏi sau đã được học sinh làm bài thi nên hệ thống sẽ <strong>tự động giữ lại và KHÔNG XÓA</strong>:</p>' +
+                        '<ul class="pl-3 mb-2 small" style="max-height: 180px; overflow-y: auto;">' + itemsHtml + '</ul>';
+
+                    if (res.allowedCount > 0) {
+                        warnHtml += '<p class="mb-0 small text-success font-weight-bold">→ Hệ thống sẽ chỉ xóa ' + res.allowedCount + ' câu hỏi hợp lệ còn lại.</p>';
+                        $('#btnSubmitBulkDelete').html('<i class="fas fa-trash-alt mr-1"></i> Xác nhận xóa ' + res.allowedCount + ' câu hỏi hợp lệ');
+                    } else {
+                        warnHtml += '<p class="mb-0 small text-danger font-weight-bold">→ Tất cả các câu hỏi bạn chọn đều đã có dữ liệu thi cử. Bạn không thể thực hiện xóa.</p>';
+                        $('#btnSubmitBulkDelete').prop('disabled', true);
+                    }
+                    warnHtml += '</div>';
+
+                    $('#bulkDeleteWarningBox').html(warnHtml).show();
+                }
+            }
+        });
+
+        $('#bulkDeleteModal').modal('show');
+    }
+
+    document.addEventListener("DOMContentLoaded", function() {
+        function renderMath() {
+            if (typeof renderMathInElement === 'function') {
+                renderMathInElement(document.body, {
+                    delimiters: [
+                        {left: '$$', right: '$$', display: true},
+                        {left: '$', right: '$', display: false},
+                        {left: '\\(', right: '\\)', display: false},
+                        {left: '\\[', right: '\\]', display: true}
+                    ],
+                    throwOnError: false
+                });
+            }
+        }
+        renderMath();
+        setTimeout(renderMath, 400);
+    });
 </script>
 
 </body>

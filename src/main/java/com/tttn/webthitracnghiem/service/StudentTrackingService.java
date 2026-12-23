@@ -3,6 +3,7 @@ package com.tttn.webthitracnghiem.service;
 import com.tttn.webthitracnghiem.model.StudentSemesterRecord;
 import com.tttn.webthitracnghiem.model.StudentMonthlyRecord;
 import com.tttn.webthitracnghiem.model.AttendanceStatus;
+import com.tttn.webthitracnghiem.model.Result;
 import com.tttn.webthitracnghiem.model.StudentSearchResult;
 import com.tttn.webthitracnghiem.model.StudentTrackingClass;
 import com.tttn.webthitracnghiem.model.TrackedStudent;
@@ -17,7 +18,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.time.LocalDate;
 import java.math.BigDecimal;
+import java.sql.Timestamp;
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -27,6 +30,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -51,6 +55,9 @@ public class StudentTrackingService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.tttn.webthitracnghiem.repository.ResultRepository resultRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.tttn.webthitracnghiem.repository.ClassSubjectAssignmentRepository assignmentRepository;
+
     public StudentTrackingService(StudentTrackingClassRepository classRepository,
                                   TrackedStudentRepository studentRepository,
                                   StudentSemesterRecordRepository recordRepository,
@@ -63,9 +70,63 @@ public class StudentTrackingService {
         this.excelParser = excelParser;
     }
 
+    public static void sortClassesNatural(List<StudentTrackingClass> classes) {
+        if (classes == null || classes.size() <= 1) return;
+        classes.sort((c1, c2) -> {
+            String y1 = c1.getSchoolYear() != null ? c1.getSchoolYear() : "";
+            String y2 = c2.getSchoolYear() != null ? c2.getSchoolYear() : "";
+            int cmpYear = y2.compareTo(y1);
+            if (cmpYear != 0) return cmpYear;
+
+            int g1 = c1.getGrade() != null ? c1.getGrade() : 999;
+            int g2 = c2.getGrade() != null ? c2.getGrade() : 999;
+            if (g1 != g2) return Integer.compare(g1, g2);
+
+            return naturalCompare(c1.getClassName(), c2.getClassName());
+        });
+    }
+
+    public static int naturalCompare(String s1, String s2) {
+        if (s1 == null && s2 == null) return 0;
+        if (s1 == null) return -1;
+        if (s2 == null) return 1;
+
+        int i = 0, j = 0;
+        while (i < s1.length() && j < s2.length()) {
+            char c1 = s1.charAt(i);
+            char c2 = s2.charAt(j);
+
+            if (Character.isDigit(c1) && Character.isDigit(c2)) {
+                int start1 = i;
+                while (i < s1.length() && Character.isDigit(s1.charAt(i))) i++;
+                int start2 = j;
+                while (j < s2.length() && Character.isDigit(s2.charAt(j))) j++;
+
+                try {
+                    long n1 = Long.parseLong(s1.substring(start1, i));
+                    long n2 = Long.parseLong(s2.substring(start2, j));
+                    if (n1 != n2) {
+                        return Long.compare(n1, n2);
+                    }
+                } catch (NumberFormatException ignored) {
+                    int c = s1.substring(start1, i).compareTo(s2.substring(start2, j));
+                    if (c != 0) return c;
+                }
+            } else {
+                int cmp = Character.compare(Character.toLowerCase(c1), Character.toLowerCase(c2));
+                if (cmp != 0) return cmp;
+                i++;
+                j++;
+            }
+        }
+        return Integer.compare(s1.length(), s2.length());
+    }
+
     @Transactional(readOnly = true)
     public List<StudentTrackingClass> listClasses() {
-        return classRepository.findAllByOrderBySchoolYearDescClassNameAsc();
+        List<StudentTrackingClass> list = new ArrayList<>(classRepository.findAllByOrderBySchoolYearDescClassNameAsc());
+        sortClassesNatural(list);
+        return list;
     }
 
     @Transactional(readOnly = true)
@@ -73,7 +134,9 @@ public class StudentTrackingService {
         if (schoolId == null) {
             return listClasses();
         }
-        return classRepository.findBySchoolIdOrderBySchoolYearDescClassNameAsc(schoolId);
+        List<StudentTrackingClass> list = new ArrayList<>(classRepository.findBySchoolIdOrderBySchoolYearDescClassNameAsc(schoolId));
+        sortClassesNatural(list);
+        return list;
     }
 
     @Transactional(readOnly = true)
@@ -84,12 +147,16 @@ public class StudentTrackingService {
         if (grade == null) {
             return listClassesForSchool(schoolId);
         }
-        return classRepository.findBySchoolIdAndGradeOrderByClassNameAsc(schoolId, grade);
+        List<StudentTrackingClass> list = new ArrayList<>(classRepository.findBySchoolIdAndGradeOrderByClassNameAsc(schoolId, grade));
+        sortClassesNatural(list);
+        return list;
     }
 
     @Transactional(readOnly = true)
     public List<StudentTrackingClass> listClassesWithoutSchool() {
-        return classRepository.findBySchoolIdIsNullOrderBySchoolYearDescClassNameAsc();
+        List<StudentTrackingClass> list = new ArrayList<>(classRepository.findBySchoolIdIsNullOrderBySchoolYearDescClassNameAsc());
+        sortClassesNatural(list);
+        return list;
     }
 
     @Transactional(readOnly = true)
@@ -110,12 +177,16 @@ public class StudentTrackingService {
             return listClassesForSchool(schoolId);
         }
         List<StudentTrackingClass> classes = classRepository.findClassesByTeacherInvolved(teacherId);
+        List<StudentTrackingClass> result;
         if (schoolId != null) {
-            return classes.stream()
+            result = classes.stream()
                     .filter(c -> c.getSchool() != null && c.getSchool().getId().equals(schoolId))
                     .collect(Collectors.toList());
+        } else {
+            result = new ArrayList<>(classes);
         }
-        return classes;
+        sortClassesNatural(result);
+        return result;
     }
 
     @Transactional(readOnly = true)
@@ -239,6 +310,31 @@ public class StudentTrackingService {
     }
 
     /**
+     * Thêm học sinh vào sổ theo dõi nếu chưa có. Nếu đã có thì trả về học sinh hiện tại,
+     * không ném ngoại lệ (tránh làm hỏng Transaction khi import hàng loạt).
+     */
+    @Transactional
+    public TrackedStudent addStudentIfNotExists(Integer classId, String fullName) {
+        if (classId == null || fullName == null || fullName.trim().isEmpty()) {
+            return null;
+        }
+        StudentTrackingClass trackingClass = findClass(classId);
+        String cleanName = cleanRequired(fullName, 150, "Ho va ten");
+        Optional<TrackedStudent> existing = studentRepository.findFirstByTrackingClassIdAndFullNameIgnoreCase(classId, cleanName);
+        if (existing.isPresent()) {
+            return existing.get();
+        }
+        List<TrackedStudent> currentStudents = studentRepository
+                .findByTrackingClassIdOrderByDisplayOrderAscIdAsc(classId);
+        int nextOrder = currentStudents.stream()
+                .map(TrackedStudent::getDisplayOrder)
+                .filter(value -> value != null)
+                .max(Integer::compareTo)
+                .orElse(0) + 1;
+        return studentRepository.save(newStudent(trackingClass, cleanName, nextOrder));
+    }
+
+    /**
      * Đồng bộ danh sách học sinh đang học trên web (ROLE_USER) của cùng trường
      * vào lớp theo dõi. Học sinh đã có trong lớp (trùng tên) sẽ bỏ qua.
      * @return số học sinh được thêm mới
@@ -273,8 +369,8 @@ public class StudentTrackingService {
 
             // Gán học sinh vào lớp trên website
             if (student.getTrackingClass() == null && userRepository != null) {
+                userRepository.assignStudentToClass(student.getId(), trackingClass.getId());
                 student.setTrackingClass(trackingClass);
-                userRepository.save(student);
             }
         }
         return new SyncResult(added, webStudents.size());
@@ -602,13 +698,41 @@ public class StudentTrackingService {
         }
     }
 
+    public List<TrackedStudent> findStudentsOfClass(Integer classId) {
+        return studentRepository.findByTrackingClassIdOrderByDisplayOrderAscIdAsc(classId);
+    }
+
     public List<Integer> monthsForSemester(int semester) {
         validateSemester(semester);
         return semester == 1 ? List.of(9, 10, 11, 12, 1) : List.of(2, 3, 4, 5);
     }
 
+    public String currentSchoolYear() {
+        return calculateSchoolYear(LocalDate.now());
+    }
+
+    public String calculateSchoolYear(LocalDate date) {
+        if (date == null) {
+            date = LocalDate.now();
+        }
+        int year = date.getYear();
+        int month = date.getMonthValue();
+        if (month >= 8) {
+            return year + "-" + (year + 1);
+        } else {
+            return (year - 1) + "-" + year;
+        }
+    }
+
     public int defaultMonth(int semester) {
         validateSemester(semester);
+        int currentMonth = LocalDate.now().getMonthValue();
+        if (semester == 1 && (currentMonth >= 9 || currentMonth == 1)) {
+            return currentMonth;
+        }
+        if (semester == 2 && currentMonth >= 2 && currentMonth <= 5) {
+            return currentMonth;
+        }
         return semester == 1 ? 9 : 2;
     }
 
@@ -760,54 +884,97 @@ public class StudentTrackingService {
                 ? gradeMonth : now.getMonthValue();
         int semester = (currentMonth >= 9 || currentMonth == 1) ? 1 : 2;
 
+        // Khi tạo đề theo Khối (hoặc BGH/Admin tạo đề chung), ưu tiên ánh xạ theo đúng giáo viên được phân công dạy môn đó ở lớp của học sinh.
+        String effectiveTeacherId = teacherId;
+        if (subjectId != null && assignmentRepository != null) {
+            var assignmentOpt = assignmentRepository.findByTrackingClassIdAndSubjectId(classId, subjectId);
+            if (assignmentOpt.isPresent() && assignmentOpt.get().getTeacher() != null) {
+                effectiveTeacherId = assignmentOpt.get().getTeacher().getId();
+            }
+        }
+
+        storeExamScore(student, scoreType, score, semester, currentMonth, effectiveTeacherId, subjectId, examId);
+    }
+
+    @Transactional
+    public EssayScoreSync recordEssayScore(Result result) {
+        var exam = result.getExam();
+        if (exam == null || exam.isPractice() || exam.getScoreType() == null || exam.getScoreType().isBlank()) {
+            return new EssayScoreSync(null, null, "");
+        }
+        String scoreType = exam.getScoreType().strip().toUpperCase(Locale.ROOT);
+        if ("MID_TERM_1".equals(scoreType) || "MID_TERM_2".equals(scoreType)) {
+            scoreType = "MIDTERM";
+        }
+        if (!Set.of("REGULAR_1", "REGULAR_2", "MIDTERM", "FINAL").contains(scoreType)) {
+            return new EssayScoreSync(null, null, "Loại điểm của đề thi chưa có cột tương ứng trong sổ theo dõi.");
+        }
+        var pupil = result.getUsers();
+        if (pupil == null || pupil.getTrackingClass() == null || pupil.getFullName() == null || pupil.getFullName().isBlank()) {
+            return new EssayScoreSync(null, null, "Tài khoản học sinh chưa được gắn với lớp trong sổ theo dõi.");
+        }
+        Integer classId = pupil.getTrackingClass().getId();
+        String name = pupil.getFullName().strip().replaceAll("\\s+", " ");
+        TrackedStudent student = studentRepository.findForExamScore(classId, name).orElse(null);
+        if (student == null) {
+            return new EssayScoreSync(null, null, "Học sinh chưa có tên trong sổ theo dõi của lớp.");
+        }
+        Integer subjectId = exam.getResolvedSubjectId();
+        String teacherId = subjectId == null || assignmentRepository == null ? null
+                : assignmentRepository.findByTrackingClassIdAndSubjectId(classId, subjectId)
+                .map(assignment -> assignment.getTeacher()).map(teacher -> teacher.getId()).orElse(null);
+        if (teacherId == null) {
+            return new EssayScoreSync(null, null, "Môn của đề thi chưa có giáo viên được phân công trong lớp của học sinh.");
+        }
+        Integer month = essayScoreMonth(result, student.getId(), teacherId, subjectId);
+        if (month == null) {
+            return new EssayScoreSync(null, null, "Chưa xác định được tháng trong năm học. Hãy chọn tháng ghi điểm của đề thi.");
+        }
+        int semester = (month >= 9 || month == 1) ? 1 : 2;
+        storeExamScore(student, scoreType, BigDecimal.valueOf(result.getMark()), semester, month, teacherId, subjectId, exam.getId());
+        result.setScoreMonth(month);
+        return new EssayScoreSync(month, semester, "");
+    }
+
+    private Integer essayScoreMonth(Result result, Integer studentId, String teacherId, Integer subjectId) {
+        Integer configured = result.getExam().getGradeMonth();
+        if (isGradebookMonth(configured)) return configured;
+        if (isGradebookMonth(result.getScoreMonth())) return result.getScoreMonth();
+        Integer previous = monthlyRecordRepository.findFirstByExamIdAndStudentIdAndTeacherIdAndSubjectIdOrderByIdDesc(
+                result.getExam().getId(), studentId, teacherId, subjectId)
+                .map(StudentMonthlyRecord::getMonth).orElse(null);
+        if (isGradebookMonth(previous)) return previous;
+        Timestamp submitted = result.getEndTime() == null ? result.getStartTime() : result.getEndTime();
+        Integer submissionMonth = submitted == null ? null : submitted.toLocalDateTime().getMonthValue();
+        return isGradebookMonth(submissionMonth) ? submissionMonth : null;
+    }
+
+    private boolean isGradebookMonth(Integer month) {
+        return month != null && (monthsForSemester(1).contains(month) || monthsForSemester(2).contains(month));
+    }
+
+    private void storeExamScore(TrackedStudent student, String scoreType, BigDecimal score, int semester, int month,
+                                String teacherId, Integer subjectId, Integer examId) {
         List<StudentMonthlyRecord> records = monthlyRecordRepository
                 .findByStudentIdInAndSemesterAndMonthAndTeacherIdAndSubjectId(
-                        List.of(student.getId()), semester, currentMonth, teacherId, subjectId);
+                        List.of(student.getId()), semester, month, teacherId, subjectId);
         StudentMonthlyRecord record = records.isEmpty() ? null : records.get(0);
         if (record == null) {
             record = new StudentMonthlyRecord();
             record.setStudent(student);
             record.setSemester(semester);
-            record.setMonth(currentMonth);
+            record.setMonth(month);
         }
         record.setTeacherId(teacherId);
         record.setSubjectId(subjectId);
         record.setExamId(examId);
 
-        switch (scoreType.toUpperCase()) {
-            case "REGULAR_1":
-                record.setRegularScore1(score);
-                break;
-            case "REGULAR_2":
-                record.setRegularScore2(score);
-                break;
-            case "MIDTERM":
-                record.setMidtermScore(score);
-                break;
-            case "FINAL":
-                record.setFinalScore(score);
-                break;
-            default:
-                break;
-        }
-
-        BigDecimal reg1 = record.getRegularScore1();
-        BigDecimal reg2 = record.getRegularScore2();
-        BigDecimal mid = record.getMidtermScore();
-        BigDecimal fin = record.getFinalScore();
-        double totalWeighted = 0;
-        double totalCoeff = 0;
-        if (reg1 != null) { totalWeighted += reg1.doubleValue(); totalCoeff += 1; }
-        if (reg2 != null) { totalWeighted += reg2.doubleValue(); totalCoeff += 1; }
-        if (mid != null) { totalWeighted += mid.doubleValue() * 2; totalCoeff += 2; }
-        if (fin != null) { totalWeighted += fin.doubleValue() * 3; totalCoeff += 3; }
-        if (totalCoeff > 0) {
-            double avg = Math.round((totalWeighted / totalCoeff) * 100.0) / 100.0;
-            record.setAverageScore(BigDecimal.valueOf(avg));
-        }
-
+        setScoreToRecord(record, scoreType, score);
+        recalculateAverage(record);
         monthlyRecordRepository.save(record);
     }
+
+    public record EssayScoreSync(Integer month, Integer semester, String warning) { }
 
     @Transactional
     public void syncExamScoresAfterEdit(com.tttn.webthitracnghiem.model.Exam exam,

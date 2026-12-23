@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{shared-document/layout :: head(${document.title})}"></head>
+<body class="shared-page">
+<header th:replace="~{shared-document/layout :: header}"></header>
+<main class="container shared-main">
+    <a th:href="@{/tai-lieu}">← Thư viện tài liệu</a>
+    <header class="shared-header mt-3">
+        <h1 th:text="${document.title}">Tài liệu</h1>
+        <a class="btn btn-primary" th:if="${document.hasFile()}" th:href="@{/tai-lieu/chia-se/{id}/tai(id=${document.id})}"
+           th:text="${document.downloadLabel}">Tải tệp gốc</a>
+    </header>
+    <div class="shared-panel">
+        <p class="mb-2" th:text="${document.subject.name} + ' · ' + ${document.author.fullName} + ' · ' + ${#temporals.format(document.publishedAt, 'dd/MM/yyyy')}"></p>
+        <div th:replace="~{shared-document/layout :: scope(${document})}"></div>
+        <p class="shared-description mb-0 mt-2" th:if="${!#strings.isEmpty(document.content)}" th:text="${document.content}"></p>
+    </div>
+    <section class="shared-panel shared-preview" aria-label="Xem trực tiếp" th:if="${document.hasFile()}">
+        <a th:href="@{/tai-lieu/chia-se/{id}/xem(id=${document.id})}" target="_blank" rel="noopener">Xem toàn màn hình</a>
+        <iframe title="Bản xem tài liệu" th:src="@{/tai-lieu/chia-se/{id}/xem(id=${document.id})}"></iframe>
+    </section>
+</main>
+</body>
+</html>

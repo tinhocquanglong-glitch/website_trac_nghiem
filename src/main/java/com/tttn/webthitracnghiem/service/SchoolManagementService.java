@@ -36,8 +36,15 @@ public class SchoolManagementService {
 
     @Transactional
     public School deleteSchool(Integer schoolId) {
+        if (schoolId == null || schoolId == 1) {
+            throw new IllegalArgumentException("Không thể xóa trường Thí sinh tự do mặc định của hệ thống.");
+        }
+
         School school = schoolRepository.findById(schoolId)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy trường học."));
+        if ("FREE-001".equals(school.getSchoolCode())) {
+            throw new IllegalArgumentException("Không thể xóa trường Thí sinh tự do mặc định của hệ thống.");
+        }
         if (school.isDeleted()) {
             return school;
         }
@@ -48,7 +55,22 @@ public class SchoolManagementService {
         school = schoolRepository.save(school);
 
         // 2. Ẩn toàn bộ môn học do trường này tạo (status = 0)
-        entityManager.createQuery("UPDATE Subject s SET s.status = 0 WHERE s.school.id = :schoolId")
+        entityManager.createNativeQuery("UPDATE subject SET status = 0 WHERE school_id = :schoolId")
+                .setParameter("schoolId", schoolId)
+                .executeUpdate();
+
+        // 3. Vô hiệu hóa / ẩn toàn bộ tài khoản nhân sự (giáo viên, admin trường) thuộc trường bị xóa (status = 0)
+        entityManager.createNativeQuery("UPDATE user SET status = 0 WHERE school_id = :schoolId")
+                .setParameter("schoolId", schoolId)
+                .executeUpdate();
+
+        // 4. Vô hiệu hóa / ẩn toàn bộ tài khoản học sinh thuộc các lớp của trường này (status = 0)
+        entityManager.createNativeQuery("UPDATE user SET status = 0 WHERE class_id IN (SELECT id FROM student_tracking_class WHERE school_id = :schoolId)")
+                .setParameter("schoolId", schoolId)
+                .executeUpdate();
+
+        // 5. Ẩn toàn bộ lớp học của trường này (status = 0)
+        entityManager.createNativeQuery("UPDATE student_tracking_class SET status = 0 WHERE school_id = :schoolId")
                 .setParameter("schoolId", schoolId)
                 .executeUpdate();
 

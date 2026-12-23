@@ -95,6 +95,7 @@ class CurriculumTemplateTest {
         context.setVariable("tree", List.of(new CurriculumController.ChapterNode(chapter,
                 List.of(new CurriculumController.LessonNode(lesson, 2, 1)))));
         context.setVariable("canEdit", canEdit);
+        context.setVariable("canDeleteCurriculum", canEdit);
         context.setVariable("usingShared", false);
         return context;
     }

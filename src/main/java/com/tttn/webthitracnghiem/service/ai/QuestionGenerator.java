@@ -19,6 +19,15 @@ public interface QuestionGenerator {
     List<GeneratedQuestion> generate(QuestionGenerationRequest request);
 
     /**
+     * Sinh câu hỏi tự luận từ bài học/tài liệu kèm Barem chấm điểm checklist (Rubrics).
+     */
+    default List<GeneratedEssayQuestion> generateEssayQuestions(
+            String subjectName, Integer grade, String lessonTitle, String content,
+            int count, int easy, int medium, int hard) {
+        return List.of();
+    }
+
+    /**
      * Generates multiple-choice questions directly from raw lesson-plan document content,
      * applying strict pedagogical filtering to ignore teacher management/administrative sections
      * and strictly extract pure subject-matter knowledge.

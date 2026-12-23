@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{shared-document/layout :: head('Thông báo tài liệu')}"></head>
+<body class="shared-page">
+<header th:replace="~{shared-document/layout :: header}"></header>
+<main class="container shared-main shared-narrow">
+    <a th:href="@{/tai-lieu/chia-se}">← Tài liệu chia sẻ</a>
+    <header class="shared-header mt-3"><h1>Thông báo tài liệu</h1></header>
+    <p th:if="${notices.isEmpty()}" class="shared-panel">Chưa có thông báo tài liệu.</p>
+    <ul th:unless="${notices.isEmpty()}" class="shared-panel list-unstyled">
+        <li class="border-bottom py-2" th:each="notice : ${notices}">
+            <a class="fw-bold" th:href="@{/tai-lieu/chia-se/{id}(id=${notice.id()})}" th:text="${notice.title()}">Xem tài liệu</a>
+            <div class="shared-meta">
+                <span th:text="${notice.subject()} + ' · ' + ${notice.teacher()}"></span>
+                <time th:text="${#temporals.format(notice.createdAt(), 'dd/MM/yyyy HH:mm')}"></time>
+            </div>
+        </li>
+    </ul>
+    <nav class="shared-pages" aria-label="Phân trang thông báo" th:if="${notices.totalPages > 1}">
+        <a th:if="${notices.hasPrevious()}" th:href="@{/tai-lieu/chia-se/thong-bao(page=${notices.number - 1})}">Trang trước</a>
+        <span th:text="${notices.number + 1} + ' / ' + ${notices.totalPages}"></span>
+        <a th:if="${notices.hasNext()}" th:href="@{/tai-lieu/chia-se/thong-bao(page=${notices.number + 1})}">Trang sau</a>
+    </nav>
+</main>
+</body>
+</html>

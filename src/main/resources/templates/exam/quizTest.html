@@ -15,9 +15,82 @@
     <!-- Bootstrap 5.2.0 & FontAwesome -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.0/dist/css/bootstrap.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- KaTeX for Scientific Formulas -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/mhchem.min.js"></script>
     <!-- Custom CSS -->
     <link rel="stylesheet" th:href="@{/css/navbar.css}">
     <link rel="stylesheet" th:href="@{/css/quiz.css}">
+    <style>
+        .sci-btn-mini {
+            padding: 3px 8px;
+            font-size: 12px;
+            border-radius: 6px;
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            color: #334155;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .sci-btn-mini:hover {
+            background: #e2e8f0;
+            border-color: #94a3b8;
+            transform: translateY(-1px);
+        }
+        .essay-thumb-wrap {
+            position: relative;
+            width: 100px;
+            height: 100px;
+            border-radius: 8px;
+            border: 2px solid #e2e8f0;
+            overflow: hidden;
+            background: #f8fafc;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .essay-thumb-wrap img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .essay-thumb-wrap img:hover {
+            transform: scale(1.05);
+        }
+        .essay-thumb-del {
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: rgba(239, 68, 68, 0.9);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            border: none;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .essay-thumb-del:hover {
+            background: #dc2626;
+        }
+        .badge-essay-tag {
+            background: #fef3c7;
+            color: #92400e;
+            border: 1px solid #fde68a;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+        }
+    </style>
 </head>
 <body class="exam-body">
 
@@ -87,6 +160,9 @@
                             <span class="question-badge">
                                 <i class="fa-solid fa-circle-question"></i>
                                 Câu <span th:text="${i.count}">1</span> / <span th:text="${qForm.questions.size()}">10</span>
+                                <span th:if="${ques.essay}" class="badge-essay-tag ms-2">
+                                    <i class="fa-solid fa-feather-alt me-1"></i>Tự luận (<span th:text="${ques.maxScore != null ? ques.maxScore : 1.0}">1.0</span> đ)
+                                </span>
                             </span>
                             <div class="question-actions d-flex align-items-center gap-1">
                                 <button type="button" th:onclick="|toggleBookmark(${i.count})|" th:id="'bookmark_btn_' + ${i.count}" title="Đánh dấu câu này để xem lại">
@@ -98,54 +174,129 @@
                         <!-- Nội dung câu hỏi (hỗ trợ HTML và công thức) -->
                         <div class="question-prompt" th:utext="${ques.title}"></div>
 
-                        <!-- Danh sách đáp án A, B, C, D -->
-                        <div class="options-grid">
-                            <!-- Đáp án A -->
-                            <label class="option-card" th:for="'opt_' + ${i.count} + '_1'">
-                                <input type="radio"
-                                       th:id="'opt_' + ${i.count} + '_1'"
-                                       th:name="|questions[${i.index}].chose|"
-                                       th:value="1"
-                                       th:onchange="|selectAnswer(${i.count}, this)|"/>
-                                <span class="option-letter">A</span>
-                                <span class="option-text" th:text="${ques.optionA}"></span>
-                            </label>
+                        <!-- PHẦN A: NẾU LÀ CÂU HỎI TRẮC NGHIỆM -->
+                        <th:block th:unless="${ques.essay}">
+                            <div class="options-grid">
+                                <!-- Đáp án A -->
+                                <label class="option-card" th:for="'opt_' + ${i.count} + '_1'">
+                                    <input type="radio"
+                                           th:id="'opt_' + ${i.count} + '_1'"
+                                           th:name="|questions[${i.index}].chose|"
+                                           th:value="1"
+                                           th:onchange="|selectAnswer(${i.count}, this)|"/>
+                                    <span class="option-letter">A</span>
+                                    <span class="option-text" th:text="${ques.optionA}"></span>
+                                </label>
 
-                            <!-- Đáp án B -->
-                            <label class="option-card" th:for="'opt_' + ${i.count} + '_2'">
-                                <input type="radio"
-                                       th:id="'opt_' + ${i.count} + '_2'"
-                                       th:name="|questions[${i.index}].chose|"
-                                       th:value="2"
-                                       th:onchange="|selectAnswer(${i.count}, this)|"/>
-                                <span class="option-letter">B</span>
-                                <span class="option-text" th:text="${ques.optionB}"></span>
-                            </label>
+                                <!-- Đáp án B -->
+                                <label class="option-card" th:for="'opt_' + ${i.count} + '_2'">
+                                    <input type="radio"
+                                           th:id="'opt_' + ${i.count} + '_2'"
+                                           th:name="|questions[${i.index}].chose|"
+                                           th:value="2"
+                                           th:onchange="|selectAnswer(${i.count}, this)|"/>
+                                    <span class="option-letter">B</span>
+                                    <span class="option-text" th:text="${ques.optionB}"></span>
+                                </label>
 
-                            <!-- Đáp án C -->
-                            <label class="option-card" th:if="${ques.optionC != null && !ques.optionC.isEmpty()}"
-                                   th:for="'opt_' + ${i.count} + '_3'">
-                                <input type="radio"
-                                       th:id="'opt_' + ${i.count} + '_3'"
-                                       th:name="|questions[${i.index}].chose|"
-                                       th:value="3"
-                                       th:onchange="|selectAnswer(${i.count}, this)|"/>
-                                <span class="option-letter">C</span>
-                                <span class="option-text" th:text="${ques.optionC}"></span>
-                            </label>
+                                <!-- Đáp án C -->
+                                <label class="option-card" th:if="${ques.optionC != null && !ques.optionC.isEmpty()}"
+                                       th:for="'opt_' + ${i.count} + '_3'">
+                                    <input type="radio"
+                                           th:id="'opt_' + ${i.count} + '_3'"
+                                           th:name="|questions[${i.index}].chose|"
+                                           th:value="3"
+                                           th:onchange="|selectAnswer(${i.count}, this)|"/>
+                                    <span class="option-letter">C</span>
+                                    <span class="option-text" th:text="${ques.optionC}"></span>
+                                </label>
 
-                            <!-- Đáp án D -->
-                            <label class="option-card" th:if="${ques.optionD != null && !ques.optionD.isEmpty()}"
-                                   th:for="'opt_' + ${i.count} + '_4'">
-                                <input type="radio"
-                                       th:id="'opt_' + ${i.count} + '_4'"
-                                       th:name="|questions[${i.index}].chose|"
-                                       th:value="4"
-                                       th:onchange="|selectAnswer(${i.count}, this)|"/>
-                                <span class="option-letter">D</span>
-                                <span class="option-text" th:text="${ques.optionD}"></span>
-                            </label>
-                        </div>
+                                <!-- Đáp án D -->
+                                <label class="option-card" th:if="${ques.optionD != null && !ques.optionD.isEmpty()}"
+                                       th:for="'opt_' + ${i.count} + '_4'">
+                                    <input type="radio"
+                                           th:id="'opt_' + ${i.count} + '_4'"
+                                           th:name="|questions[${i.index}].chose|"
+                                           th:value="4"
+                                           th:onchange="|selectAnswer(${i.count}, this)|"/>
+                                    <span class="option-letter">D</span>
+                                    <span class="option-text" th:text="${ques.optionD}"></span>
+                                </label>
+                            </div>
+                        </th:block>
+
+                        <!-- PHẦN B: NẾU LÀ CÂU HỎI TỰ LUẬN -->
+                        <th:block th:if="${ques.essay}">
+                            <div class="essay-answer-container mt-3">
+                                <!-- Toolbar ký hiệu khoa học tự nhiên mini -->
+                                <div class="d-flex flex-wrap align-items-center gap-1 mb-2 p-2 bg-light rounded border">
+                                    <span class="small font-weight-bold text-muted me-1" style="font-size: 11px;">
+                                        <i class="fa-solid fa-square-root-variable text-primary me-1"></i>Chèn ký hiệu KHTN:
+                                    </span>
+                                    <button type="button" class="sci-btn-mini" th:onclick="|insertSciSymbol(${ques.quesId}, '$...$', ${i.count})|" title="Bọc công thức Toán Math">$...$</button>
+                                    <button type="button" class="sci-btn-mini" th:onclick="|insertSciSymbol(${ques.quesId}, '²', ${i.count})|" title="Lũy thừa 2">x²</button>
+                                    <button type="button" class="sci-btn-mini" th:onclick="|insertSciSymbol(${ques.quesId}, '³', ${i.count})|" title="Lũy thừa 3">x³</button>
+                                    <button type="button" class="sci-btn-mini" th:onclick="|insertSciSymbol(${ques.quesId}, '₂', ${i.count})|" title="Chỉ số 2">x₂</button>
+                                    <button type="button" class="sci-btn-mini" th:onclick="|insertSciSymbol(${ques.quesId}, '₃', ${i.count})|" title="Chỉ số 3">x₃</button>
+                                    <button type="button" class="sci-btn-mini" th:onclick="|insertSciSymbol(${ques.quesId}, '$\\frac{a}{b}$', ${i.count})|" title="Phân số">$\frac{a}{b}$</button>
+                                    <button type="button" class="sci-btn-mini" th:onclick="|insertSciSymbol(${ques.quesId}, '√', ${i.count})|" title="Căn bậc 2">√</button>
+                                    <button type="button" class="sci-btn-mini" th:onclick="|insertSciSymbol(${ques.quesId}, '±', ${i.count})|" title="Cộng trừ">±</button>
+                                    <button type="button" class="sci-btn-mini" th:onclick="|insertSciSymbol(${ques.quesId}, '→', ${i.count})|" title="Mũi tên phản ứng">→</button>
+                                    <button type="button" class="sci-btn-mini" th:onclick="|insertSciSymbol(${ques.quesId}, '$H_2SO_4$', ${i.count})|" title="Axit Sunfuric">$H_2SO_4$</button>
+                                    <button type="button" class="sci-btn-mini" th:onclick="|insertSciSymbol(${ques.quesId}, '°C', ${i.count})|" title="Độ C">°C</button>
+                                    <button type="button" class="sci-btn-mini" th:onclick="|insertSciSymbol(${ques.quesId}, 'π', ${i.count})|" title="Số Pi">π</button>
+                                </div>
+
+                                <!-- Textarea làm bài tự luận -->
+                                <div class="form-group mb-2">
+                                    <label class="small font-weight-bold text-dark mb-1">
+                                        <i class="fa-solid fa-pen-to-square text-primary me-1"></i>Cách 1: Soạn lời giải trực tiếp vào đây
+                                    </label>
+                                    <textarea class="form-control"
+                                              rows="4"
+                                              th:id="'essay_text_' + ${ques.quesId}"
+                                              th:name="'essay_content_' + ${ques.quesId}"
+                                              placeholder="Nhập câu trả lời hoặc các bước giải tự luận tại đây (hỗ trợ nhập công thức toán/hóa)..."
+                                              th:oninput="|onEssayInput(${i.count}, ${ques.quesId})|"></textarea>
+                                </div>
+
+                                <!-- Live Math Preview cho câu tự luận -->
+                                <div class="p-2 mb-3 bg-white border rounded shadow-sm" th:id="'essay_preview_box_' + ${ques.quesId}" style="display: none; border-left: 3px solid #10b981 !important;">
+                                    <div class="small text-success font-weight-bold mb-1">
+                                        <i class="fa-solid fa-eye me-1"></i>Xem trước công thức (KaTeX Live):
+                                    </div>
+                                    <div class="small text-dark font-monospace" th:id="'essay_preview_content_' + ${ques.quesId}"></div>
+                                </div>
+
+                                <!-- Tải ảnh bài làm trên giấy -->
+                                <div class="p-3 rounded mb-2" style="background: #f1f5f9; border: 1.5px dashed #94a3b8;">
+                                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                                        <div>
+                                            <span class="font-weight-bold text-dark small">
+                                                <i class="fa-solid fa-camera text-primary me-1"></i>Cách 2: Chụp ảnh bài làm trên giấy và tải lên
+                                            </span>
+                                            <div class="text-muted" style="font-size: 11.5px;">
+                                                Có thể nộp nhiều ảnh bài làm. Ảnh tải lên sẽ được hiển thị ngay bên dưới.
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <button type="button" class="btn btn-sm btn-primary rounded-pill font-weight-bold px-3 shadow-sm"
+                                                    th:onclick="|document.getElementById('file_input_${ques.quesId}').click()|">
+                                                <i class="fa-solid fa-cloud-arrow-up me-1"></i>Chọn / Chụp ảnh bài làm
+                                            </button>
+                                            <input type="file" th:id="'file_input_' + ${ques.quesId}" accept="image/*" multiple style="display: none;"
+                                                   th:onchange="|uploadEssayFiles(this, ${ques.quesId}, ${i.count})|">
+                                        </div>
+                                    </div>
+
+                                    <!-- Gallery ảnh đã tải lên -->
+                                    <div class="d-flex flex-wrap gap-2 pt-1" th:id="'gallery_' + ${ques.quesId}">
+                                        <!-- Thumbnails will be injected here via JS -->
+                                    </div>
+                                    <input type="hidden" th:name="'essay_images_' + ${ques.quesId}" th:id="'images_val_' + ${ques.quesId}" value="">
+                                </div>
+                            </div>
+                        </th:block>
 
                         <!-- Hidden Data Binding Inputs -->
                         <input type="hidden" th:name="|questions[${i.index}].quesId|" th:value="${ques.quesId}"/>
@@ -403,6 +554,238 @@
         let timerInterval = setInterval(updateCountdown, 1000);
         /*[/]*/
     }
+
+    // ════════════════════ HỖ TRỢ LÀM BÀI TỰ LUẬN ════════════════════
+    // 1. Chèn ký hiệu KHTN vào ô soạn thảo
+    function insertSciSymbol(quesId, symbol, index) {
+        const textarea = document.getElementById('essay_text_' + quesId);
+        if (!textarea) return;
+        const start = textarea.selectionStart || 0;
+        const end = textarea.selectionEnd || 0;
+        const val = textarea.value;
+
+        if (symbol === '$...$') {
+            const selectedText = val.substring(start, end);
+            textarea.value = val.substring(0, start) + '$' + (selectedText || '...') + '$' + val.substring(end);
+            textarea.selectionStart = textarea.selectionEnd = start + 1;
+        } else {
+            textarea.value = val.substring(0, start) + symbol + val.substring(end);
+            textarea.selectionStart = textarea.selectionEnd = start + symbol.length;
+        }
+        textarea.focus();
+        onEssayInput(index, quesId);
+    }
+
+    // 2. Xử lý khi học sinh gõ văn bản tự luận
+    function onEssayInput(index, quesId) {
+        const textarea = document.getElementById('essay_text_' + quesId);
+        const previewBox = document.getElementById('essay_preview_box_' + quesId);
+        const previewContent = document.getElementById('essay_preview_content_' + quesId);
+
+        if (!textarea) return;
+        const text = textarea.value.trim();
+
+        if (text) {
+            previewBox.style.display = 'block';
+            previewContent.innerHTML = escapeHtml(text);
+            if (typeof renderMathInElement === 'function') {
+                renderMathInElement(previewContent, {
+                    delimiters: [
+                        {left: '$$', right: '$$', display: true},
+                        {left: '$', right: '$', display: false},
+                        {left: '\\(', right: '\\)', display: false},
+                        {left: '\\[', right: '\\]', display: true}
+                    ],
+                    throwOnError: false
+                });
+            }
+        } else {
+            previewBox.style.display = 'none';
+        }
+
+        checkEssayAnsweredStatus(index, quesId);
+    }
+
+    // 3. Tải ảnh bài làm tự luận lên hệ thống
+    function uploadEssayFiles(input, quesId, index) {
+        if (!input.files || input.files.length === 0) return;
+        const files = Array.from(input.files);
+
+        files.forEach(file => {
+            const fd = new FormData();
+            fd.append('file', file);
+
+            // Hiển thị placeholder đang tải
+            const gallery = document.getElementById('gallery_' + quesId);
+            const placeholder = document.createElement('div');
+            placeholder.className = 'essay-thumb-wrap loading-placeholder';
+            placeholder.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-primary"></i>';
+            gallery.appendChild(placeholder);
+
+            fetch('/api/exam/upload-essay-image', {
+                method: 'POST',
+                body: fd
+            })
+            .then(res => res.json())
+            .then(data => {
+                placeholder.remove();
+                if (data.success && data.url) {
+                    addUploadedImageUrl(quesId, data.url);
+                    renderEssayGallery(quesId, index);
+                    checkEssayAnsweredStatus(index, quesId);
+                } else {
+                    alert(data.message || 'Lỗi khi tải ảnh lên.');
+                }
+            })
+            .catch(err => {
+                placeholder.remove();
+                alert('Lỗi kết nối khi tải ảnh: ' + err.message);
+            });
+        });
+
+        // Reset input để có thể chọn lại cùng 1 file nếu muốn
+        input.value = '';
+    }
+
+    function addUploadedImageUrl(quesId, url) {
+        const hiddenInput = document.getElementById('images_val_' + quesId);
+        if (!hiddenInput) return;
+        let urls = hiddenInput.value ? hiddenInput.value.split(',').filter(u => u.trim().length > 0) : [];
+        urls.push(url);
+        hiddenInput.value = urls.join(',');
+    }
+
+    function removeEssayImage(quesId, url, index) {
+        const hiddenInput = document.getElementById('images_val_' + quesId);
+        if (!hiddenInput) return;
+        let urls = hiddenInput.value ? hiddenInput.value.split(',').filter(u => u.trim().length > 0) : [];
+        urls = urls.filter(u => u !== url);
+        hiddenInput.value = urls.join(',');
+        renderEssayGallery(quesId, index);
+        checkEssayAnsweredStatus(index, quesId);
+    }
+
+    function renderEssayGallery(quesId, index) {
+        const gallery = document.getElementById('gallery_' + quesId);
+        const hiddenInput = document.getElementById('images_val_' + quesId);
+        if (!gallery || !hiddenInput) return;
+
+        gallery.innerHTML = '';
+        const urls = hiddenInput.value ? hiddenInput.value.split(',').filter(u => u.trim().length > 0) : [];
+
+        urls.forEach(url => {
+            const wrap = document.createElement('div');
+            wrap.className = 'essay-thumb-wrap';
+            wrap.innerHTML = `
+                <img src="${url}" alt="Bài làm" onclick="openZoomImage('${url}')" title="Bấm để xem phóng to">
+                <button type="button" class="essay-thumb-del" onclick="removeEssayImage(${quesId}, '${url}', ${index})" title="Xóa ảnh này">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            `;
+            gallery.appendChild(wrap);
+        });
+    }
+
+    // 4. Kiểm tra trạng thái đã trả lời câu hỏi tự luận
+    function checkEssayAnsweredStatus(index, quesId) {
+        const textVal = (document.getElementById('essay_text_' + quesId)?.value || '').trim();
+        const imgVal = (document.getElementById('images_val_' + quesId)?.value || '').trim();
+        const hasAnswer = (textVal.length > 0 || imgVal.length > 0);
+
+        const checkHidden = document.getElementById('answered_' + index);
+        const paletteBtn = document.getElementById('palette_btn_' + index);
+
+        if (hasAnswer) {
+            if (checkHidden && checkHidden.value === 'false') {
+                checkHidden.value = 'true';
+                answeredQuestions++;
+                updateProgress();
+            }
+            if (paletteBtn) {
+                paletteBtn.classList.add('done');
+            }
+        } else {
+            if (checkHidden && checkHidden.value === 'true') {
+                checkHidden.value = 'false';
+                answeredQuestions = Math.max(0, answeredQuestions - 1);
+                updateProgress();
+            }
+            if (paletteBtn) {
+                paletteBtn.classList.remove('done');
+            }
+        }
+    }
+
+    // 5. Phóng to & Xoay ảnh bài làm
+    let currentRotation = 0;
+    let zoomModal = null;
+
+    function openZoomImage(url) {
+        currentRotation = 0;
+        const target = document.getElementById('zoomImageTarget');
+        if (target) {
+            target.src = url;
+            target.style.transform = 'rotate(0deg)';
+        }
+        if (!zoomModal) {
+            zoomModal = new bootstrap.Modal(document.getElementById('imageZoomModal'));
+        }
+        zoomModal.show();
+    }
+
+    function rotateZoomImage() {
+        currentRotation = (currentRotation + 90) % 360;
+        const target = document.getElementById('zoomImageTarget');
+        if (target) {
+            target.style.transform = `rotate(${currentRotation}deg)`;
+        }
+    }
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/&/g, '&amp;')
+                  .replace(/</g, '&lt;')
+                  .replace(/>/g, '&gt;')
+                  .replace(/"/g, '&quot;')
+                  .replace(/'/g, '&#039;');
+    }
+
+    // Tự động render KaTeX cho toàn bộ đề bài khi tải trang
+    document.addEventListener("DOMContentLoaded", function () {
+        if (typeof renderMathInElement === 'function') {
+            renderMathInElement(document.body, {
+                delimiters: [
+                    {left: '$$', right: '$$', display: true},
+                    {left: '$', right: '$', display: false},
+                    {left: '\\(', right: '\\)', display: false},
+                    {left: '\\[', right: '\\]', display: true}
+                ],
+                throwOnError: false
+            });
+        }
+    });
 </script>
+
+<!-- Modal Phóng To Ảnh Bài Làm -->
+<div class="modal fade" id="imageZoomModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content bg-dark text-white">
+            <div class="modal-header border-secondary py-2">
+                <h6 class="modal-title font-weight-bold">
+                    <i class="fa-solid fa-image text-warning me-2"></i>Ảnh bài làm học sinh
+                </h6>
+                <div class="d-flex align-items-center gap-2">
+                    <button type="button" class="btn btn-sm btn-outline-light rounded-pill px-3" onclick="rotateZoomImage()" title="Xoay ảnh 90 độ">
+                        <i class="fa-solid fa-rotate-right me-1"></i>Xoay 90°
+                    </button>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+            </div>
+            <div class="modal-body text-center p-3" style="overflow: auto; max-height: 80vh;">
+                <img id="zoomImageTarget" src="" class="img-fluid rounded" style="transition: transform 0.3s; max-height: 75vh;" alt="Ảnh bài làm">
+            </div>
+        </div>
+    </div>
+</div>
 </body>
 </html>

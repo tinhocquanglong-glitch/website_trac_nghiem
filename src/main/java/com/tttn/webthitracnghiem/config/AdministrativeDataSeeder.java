@@ -86,7 +86,7 @@ public class AdministrativeDataSeeder implements CommandLineRunner {
     @Value("${demo.seed.password:Demo@123456}")
     private String demoSeedPassword;
 
-    @Value("${demo.seed.enabled:true}")
+    @Value("${demo.seed.enabled:false}")
     private boolean demoSeedEnabled;
 
     @Value("${demo.reset.enabled:false}")
@@ -108,23 +108,26 @@ public class AdministrativeDataSeeder implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        if (!demoSeedEnabled) {
-            logger.info("Demo data seeding is disabled for this startup.");
-            return;
-        }
-        boolean resetPending = resetDatabaseIfRequired();
+        // 1. Luôn đồng bộ danh mục cấu hình hệ sinh thái cốt lõi
         seedRoles();
         seedAdministrativeUnits();
         seedDefaultSchools();
         migrateUserTextEncoding();
         migrateExistingData();
         seedGradeCatalog();
-        seedDemoSchoolNetwork();
-        seedDemoAdminAccounts();
         migrateLessonPlanSchema();
         upgradeVuLongToAdmin();
-        if (resetPending) {
-            markResetApplied();
+
+        // 2. Chỉ tạo thêm dữ liệu mẫu (demo schools, demo teachers, demo students) nếu bật rõ ràng
+        if (demoSeedEnabled) {
+            boolean resetPending = resetDatabaseIfRequired();
+            seedDemoSchoolNetwork();
+            seedDemoAdminAccounts();
+            if (resetPending) {
+                markResetApplied();
+            }
+        } else {
+            logger.info("Chế độ thêm dữ liệu mẫu (demo.seed.enabled=false) đã tắt. Hệ thống chỉ tải dữ liệu thực và giữ nguyên đúng trạng thái trong database.");
         }
     }
 
@@ -273,10 +276,13 @@ public class AdministrativeDataSeeder implements CommandLineRunner {
 
     private void migrateExistingData() {
         try {
-            // Đồng bộ dữ liệu cũ: đảm bảo câu hỏi và đề thi cũ là Public, học sinh cũ thuộc trường tự do
+            // Đồng bộ dữ liệu cũ: đảm bảo câu hỏi và đề thi cũ là Public, học sinh cũ chưa gán trường thì thuộc trường tự do
             jdbcTemplate.update("UPDATE question SET is_public = 1 WHERE is_public IS NULL");
             jdbcTemplate.update("UPDATE exam SET is_public = 1 WHERE is_public IS NULL");
+            // Đảm bảo Trường thí sinh tự do (id=1 hoặc code='FREE-001') luôn hoạt động và không bao giờ bị xóa
+            jdbcTemplate.update("UPDATE school SET active = 1, deleted = 0 WHERE id = 1 OR school_code = 'FREE-001'");
             jdbcTemplate.update("UPDATE user SET school_id = 1 WHERE school_id IS NULL");
+            // Không can thiệp hoặc ghi đè trạng thái (status) của tài khoản và trường học: Giữ nguyên đúng trạng thái trong database
             logger.info("Migrated legacy data: initialized is_public=1 and school_id=1 for null records.");
         } catch (Exception e) {
             logger.warn("Data migration notice: {}", e.getMessage());
@@ -368,6 +374,14 @@ public class AdministrativeDataSeeder implements CommandLineRunner {
                 () -> ensureColumn("tracked_student", "status", "INT DEFAULT 1"));
         runSchemaMigration("tracked_student status backfill",
                 () -> jdbcTemplate.execute("UPDATE tracked_student SET status = 1 WHERE status IS NULL"));
+        runSchemaMigration("question optiona text", () -> jdbcTemplate.execute(
+                "ALTER TABLE question MODIFY optiona TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL"));
+        runSchemaMigration("question optionb text", () -> jdbcTemplate.execute(
+                "ALTER TABLE question MODIFY optionb TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL"));
+        runSchemaMigration("question optionc text", () -> jdbcTemplate.execute(
+                "ALTER TABLE question MODIFY optionc TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL"));
+        runSchemaMigration("question optiond text", () -> jdbcTemplate.execute(
+                "ALTER TABLE question MODIFY optiond TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL"));
     }
 
     private void runSchemaMigration(String description, Runnable migration) {
@@ -624,13 +638,19 @@ public class AdministrativeDataSeeder implements CommandLineRunner {
     private School findOrCreateDemoSchool(DemoDataPlan.SchoolDefinition definition) {
         Optional<School> existing = schoolRepository.findBySchoolCode(definition.code());
         if (existing.isPresent()) {
-            return existing.get();
+            School school = existing.get();
+            if (school.getSchoolLevel() == null) {
+                school.setSchoolLevel(definition.schoolLevel());
+                schoolRepository.save(school);
+            }
+            return school;
         }
 
         School school = new School(definition.name(), definition.code(), 1, 5, 175, "Khu đô thị Bình Minh");
         school.setProvinceName("Thành phố Hà Nội");
         school.setDistrictName("Quận Cầu Giấy");
         school.setWardName("Phường Trung Hòa");
+        school.setSchoolLevel(definition.schoolLevel());
         return schoolRepository.save(school);
     }
 
@@ -759,7 +779,9 @@ public class AdministrativeDataSeeder implements CommandLineRunner {
     }
 
     private String currentSchoolYear() {
-        int year = LocalDate.now().getYear();
-        return year + "-" + (year + 1);
+        LocalDate now = LocalDate.now();
+        int year = now.getYear();
+        int month = now.getMonthValue();
+        return month >= 8 ? (year + "-" + (year + 1)) : ((year - 1) + "-" + year);
     }
 }

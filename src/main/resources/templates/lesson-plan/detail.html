@@ -8,24 +8,227 @@
     <link th:href="@{/vendors/font-awesome/css/font-awesome.min.css}" rel="stylesheet">
     <link th:href="@{/build/css/custom.min.css}" rel="stylesheet">
     <link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.15.4/css/all.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
     <style>
         html, body { min-height: 100%; }
-        body { background: #f7f7f7; }
+        body { background: #f3f6f9; }
         .main_container { min-height: 100vh; }
         .left_col { z-index: 1000 !important; }
         .top_nav { position: relative; z-index: 1001; }
         main.right_col { min-height: calc(100vh - 70px); position: relative; z-index: 1; overflow: visible; }
-        .detail-shell { width: 100%; max-width: 1080px; margin: 0 auto; }
-        .detail-hero { background: linear-gradient(135deg, #173042, #287f8d); color: white; border-radius: 14px; padding: 30px; }
-        .meta-strip { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
-        .meta-item { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.22); border-radius: 8px; padding: 9px 12px; font-size: 13px; }
+        .detail-shell { width: 100%; max-width: 1180px; margin: 0 auto; }
+        .detail-hero { background: linear-gradient(135deg, #173042, #287f8d); color: white; border-radius: 14px; padding: 26px 30px; }
+        .meta-strip { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+        .meta-item { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.22); border-radius: 8px; padding: 7px 12px; font-size: 13px; }
         .content-panel { border: 1px solid #dbe6eb; border-radius: 12px; background: white; box-shadow: 0 8px 24px rgba(23, 48, 66, .07); }
-        .chapter-block { border-left: 3px solid #287f8d; padding: 2px 0 4px 18px; }
-        .chapter-block + .chapter-block { margin-top: 22px; }
-        .lesson-item { display: flex; align-items: center; gap: 10px; border-top: 1px solid #edf2f4; padding: 11px 0 4px; color: #53636f; }
-        .lesson-content { white-space: pre-line; }
+        .chapter-block { border-left: 4px solid #287f8d; padding: 2px 0 6px 18px; }
+        .chapter-block + .chapter-block { margin-top: 28px; }
+        .lesson-card {
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            background: #fff;
+            margin-top: 14px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+        }
+        .lesson-card-header {
+            background: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 14px 18px;
+        }
+        .lesson-card-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .lesson-order-badge {
+            background: #1d4ed8;
+            color: #fff;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 3px 9px;
+            border-radius: 6px;
+        }
+
+        /* Thanh công cụ trình xem Word */
+        .word-toolbar {
+            background: #1e3a5f;
+            color: #fff;
+            padding: 9px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            border-bottom: 1px solid #162c48;
+        }
+        .word-toolbar-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13.5px;
+            font-weight: 600;
+        }
+        .word-toolbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .word-toolbar .btn-word-tool {
+            background: rgba(255, 255, 255, 0.14);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            font-size: 12px;
+            padding: 4px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .word-toolbar .btn-word-tool:hover {
+            background: rgba(255, 255, 255, 0.25);
+            color: #fff;
+        }
+        .word-toolbar .btn-word-tool.active {
+            background: #fff;
+            color: #1e3a5f;
+            font-weight: 700;
+        }
+
+        /* Sân khấu nền xám giống Microsoft Word / Word Online */
+        .word-viewer-stage {
+            background: #dfe4ea;
+            padding: 24px 14px;
+            overflow-x: auto;
+            max-height: 820px;
+            overflow-y: auto;
+        }
+        .word-viewer-stage.is-fullscreen {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            max-height: 100vh;
+            padding-top: 64px;
+        }
+        .word-fullscreen-bar {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 10000;
+            background: #1e3a5f;
+            color: #fff;
+            padding: 10px 20px;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+        }
+
+        /* Tùy chỉnh container do docx-preview render ra */
+        .docx-render-host .docx-wrapper {
+            background: transparent !important;
+            padding: 0 !important;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 18px;
+        }
+        .docx-render-host .docx-wrapper > section.docx {
+            background: #ffffff !important;
+            box-shadow: 0 4px 18px rgba(15, 23, 42, 0.18) !important;
+            border: 1px solid #cbd5e1 !important;
+            margin: 0 auto !important;
+            transform-origin: top center;
+        }
+
+        /* Khung trang giấy A4 chuẩn Word cho nội dung HTML (lesson.content) */
+        .word-paper-sheet {
+            max-width: 820px;
+            min-height: 360px;
+            margin: 0 auto;
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            box-shadow: 0 4px 18px rgba(15, 23, 42, 0.14);
+            padding: 42px 52px;
+            color: #0f172a;
+            font-family: "Times New Roman", "Liberation Serif", Georgia, serif;
+            font-size: 15.5px;
+            line-height: 1.65;
+            overflow-wrap: break-word;
+        }
+        .word-paper-sheet h1, .word-paper-sheet h2, .word-paper-sheet h3, .word-paper-sheet h4 {
+            color: #0f172a;
+            font-weight: 700;
+            margin-top: 16px;
+            margin-bottom: 8px;
+        }
+        .word-paper-sheet p {
+            margin-bottom: 8px;
+        }
+        .word-paper-sheet table {
+            width: 100% !important;
+            border-collapse: collapse;
+            margin: 14px 0;
+            font-size: 14.5px;
+        }
+        .word-paper-sheet table th,
+        .word-paper-sheet table td {
+            border: 1px solid #334155;
+            padding: 8px 10px;
+            vertical-align: top;
+        }
+        .word-paper-sheet table th {
+            background: #f1f5f9;
+            font-weight: 700;
+            text-align: center;
+        }
+        .word-paper-sheet ul, .word-paper-sheet ol {
+            padding-left: 24px;
+            margin-bottom: 10px;
+        }
+        .lesson-content { white-space: normal; }
+        .lesson-content sub { vertical-align: sub; font-size: 0.75em; line-height: 0; }
+        .lesson-content sup { vertical-align: super; font-size: 0.75em; line-height: 0; }
+        .lesson-content img.lesson-plan-img,
+        .word-paper-sheet img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 4px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+            margin: 12px auto;
+            display: block;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .lesson-content img.lesson-plan-img:hover,
+        .word-paper-sheet img:hover {
+            transform: scale(1.01);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+        }
+        .word-objectives-box {
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-left: 4px solid #1d4ed8;
+            padding: 12px 16px;
+            margin-bottom: 18px;
+            border-radius: 4px;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            font-size: 14px;
+        }
+        .katex { font-size: 1.08em; }
+        .katex-display { margin: 0.5em 0; overflow-x: auto; overflow-y: hidden; }
         .visibility-public { color: #b8f0d7; }
         .visibility-private { color: #ffe0a6; }
+
+        @media (max-width: 768px) {
+            .word-paper-sheet { padding: 22px 18px; font-size: 14.5px; }
+            .word-viewer-stage { padding: 12px 6px; }
+        }
     </style>
 </head>
 <body class="nav-md">
@@ -51,7 +254,7 @@
                             <a th:href="@{/lesson-plans/{id}/export(id=${plan.id})}" class="btn btn-outline-light btn-sm mr-2"><i class="fas fa-file-word mr-1"></i> Xuất Word</a>
                             <a th:if="${canEdit}" th:href="@{/lesson-plans/{id}/edit(id=${plan.id})}" class="btn btn-light btn-sm mr-2"><i class="fas fa-edit mr-1"></i> Sửa KHBD</a>
                             <th:block sec:authorize="hasAnyRole('ADMIN', 'SCHOOL_ADMIN')">
-                                <button type="button" class="btn btn-danger btn-sm" th:onclick="|openDeleteModal(${plan.id}, '${plan.name}')|"><i class="fas fa-trash-alt mr-1"></i> Xóa KHBD</button>
+                                <button type="button" class="btn btn-danger btn-sm" th:data-id="${plan.id}" th:data-name="${plan.name}" onclick="openDeleteModal(this.getAttribute('data-id'), this.getAttribute('data-name'))"><i class="fas fa-trash-alt mr-1"></i> Xóa KHBD</button>
                             </th:block>
                         </div>
                     </div>
@@ -74,45 +277,137 @@
                     <i class="fas fa-layer-group fa-2x mb-3"></i>
                     <p class="mb-0">Kế hoạch bài dạy chưa có chủ đề và bài học.</p>
                 </div>
+
                 <div th:each="chapter, chapterStatus : ${plan.planChapters}" class="chapter-block">
-                    <h3 class="h5 mb-3"><span class="text-primary mr-2" th:text="${chapterStatus.index + 1 + '.'}">1.</span><span th:text="${chapter.name}">Tên chủ đề</span></h3>
+                    <h3 class="h5 mb-3 font-weight-bold text-dark">
+                        <span class="text-primary mr-2" th:text="${chapterStatus.index + 1 + '.'}">1.</span>
+                        <span th:text="${chapter.name}">Tên chủ đề</span>
+                    </h3>
                     <div th:if="${chapter.lessons.isEmpty()}" class="text-muted small mb-2">Chưa có bài học trong chủ đề này.</div>
-                    <div th:each="lesson, lessonStatus : ${chapter.lessons}" class="lesson-item">
-                        <span class="badge badge-light" th:text="${chapterStatus.index + 1 + '.' + (lessonStatus.index + 1)}">1.1</span>
-                        <div class="flex-grow-1">
-                            <div class="font-weight-bold" th:text="${lesson.name}">Tên bài học</div>
-                            <div class="small text-muted mt-1">
-                                <span th:if="${lesson.curriculumLesson != null}">
-                                    <i class="fas fa-link mr-1"></i>Chương trình: <span th:text="${lesson.curriculumLesson.nameLesson}">Bài</span>
-                                    · <span th:text="${questionCounts[lesson.curriculumLesson.id] + ' câu hỏi trong ngân hàng'}">0 câu hỏi</span>
-                                </span>
-                                <span th:if="${lesson.curriculumLesson == null}" class="text-warning">
-                                    <i class="fas fa-unlink mr-1"></i>Chưa gắn chương trình học
-                                </span>
-                                <span th:if="${lesson.periods != null}" th:text="${' · ' + lesson.periods + ' tiết'}"> · 2 tiết</span>
+
+                    <div th:each="lesson, lessonStatus : ${chapter.lessons}" class="lesson-card"
+                         th:with="hasAttachment=${lesson.attachmentOriginalName != null}, isDocx=${lesson.attachmentOriginalName != null and #strings.endsWith(#strings.toLowerCase(lesson.attachmentOriginalName), '.docx')}">
+                        <div class="lesson-card-header">
+                            <div class="d-flex justify-content-between align-items-start flex-wrap" style="gap: 10px;">
+                                <div>
+                                    <div class="lesson-card-title">
+                                        <span class="lesson-order-badge" th:text="${chapterStatus.index + 1 + '.' + (lessonStatus.index + 1)}">1.1</span>
+                                        <span th:text="${lesson.name}">Tên bài học</span>
+                                    </div>
+                                    <div class="small text-muted mt-1">
+                                        <span th:if="${lesson.curriculumLesson != null}">
+                                            <i class="fas fa-link mr-1 text-primary"></i>Chương trình: <strong th:text="${lesson.curriculumLesson.nameLesson}">Bài</strong>
+                                            · <span th:text="${questionCounts[lesson.curriculumLesson.id] + ' câu hỏi trong ngân hàng'}">0 câu hỏi</span>
+                                        </span>
+                                        <span th:if="${lesson.curriculumLesson == null}" class="text-warning">
+                                            <i class="fas fa-unlink mr-1"></i>Chưa gắn chương trình học
+                                        </span>
+                                        <span th:if="${lesson.periods != null}" th:text="${' · ' + lesson.periods + ' tiết'}"> · 2 tiết</span>
+                                    </div>
+                                </div>
+
+                                <form th:if="${aiAvailable and canGenerate}" method="post"
+                                      th:action="@{/lesson-plans/lesson/{lessonId}/generate-questions(lessonId=${lesson.id})}"
+                                      class="form-inline ai-generate m-0">
+                                    <select name="questionType" class="form-control form-control-sm mr-2" aria-label="Loại câu hỏi">
+                                        <option value="MULTIPLE_CHOICE" selected>Trắc nghiệm</option>
+                                        <option value="ESSAY">Tự luận</option>
+                                    </select>
+                                    <input type="number" name="count" value="10" min="1" max="20" class="form-control form-control-sm mr-2"
+                                           style="width: 72px" aria-label="Số câu hỏi">
+                                    <button type="submit" class="btn btn-sm btn-success">
+                                        <i class="fas fa-magic mr-1"></i>Sinh câu hỏi (AI)
+                                    </button>
+                                </form>
                             </div>
-                            <div class="small mt-2" th:if="${lesson.objectives != null}">
-                                <strong>Mục tiêu:</strong> <span style="white-space: pre-line" th:text="${lesson.objectives}">Mục tiêu</span>
+                        </div>
+
+                        <!-- THANH CÔNG CỤ WORD VIEWER -->
+                        <div class="word-toolbar" th:if="${isDocx or (lesson.content != null and !lesson.content.trim().isEmpty()) or lesson.objectives != null}">
+                            <div class="word-toolbar-title">
+                                <i class="fas fa-file-word text-info" style="font-size: 16px;"></i>
+                                <span th:if="${isDocx}" th:text="${lesson.attachmentOriginalName}">Tài liệu Word (.docx)</span>
+                                <span th:unless="${isDocx}">Trình xem Giáo án chuẩn trang giấy A4</span>
                             </div>
-                            <form th:if="${aiAvailable and canGenerate}" method="post"
-                                  th:action="@{/lesson-plans/lesson/{lessonId}/generate-questions(lessonId=${lesson.id})}"
-                                  class="form-inline mt-2 ai-generate">
-                                <input type="number" name="count" value="10" min="1" max="20" class="form-control form-control-sm mr-2"
-                                       style="width: 80px" aria-label="Số câu hỏi">
-                                <button type="submit" class="btn btn-sm btn-outline-success">
-                                    <i class="fas fa-magic mr-1"></i>Sinh câu hỏi (AI)</button>
-                                <span class="small text-muted ml-2">Câu hỏi vào ngân hàng ở trạng thái chờ duyệt.</span>
-                            </form>
-                            <div class="small mt-1 lesson-content" th:if="${lesson.content != null}" th:utext="${lesson.content}"></div>
-                            <a class="small" th:if="${lesson.attachmentOriginalName != null}" th:href="@{/lesson-plans/lesson/{lessonId}/attachment(lessonId=${lesson.id})}">
-                                <i class="fas fa-file-word mr-1"></i><span th:text="${lesson.attachmentOriginalName}">Tải file Word</span>
-                            </a>
+                            <div class="word-toolbar-actions">
+                                <!-- Chuyển chế độ nếu có cả file .docx và nội dung HTML -->
+                                <th:block th:if="${isDocx and lesson.content != null and !lesson.content.trim().isEmpty()}">
+                                    <button type="button" class="btn-word-tool active"
+                                            th:attr="data-target-docx=|docx-host-${lesson.id}|,data-target-html=|html-host-${lesson.id}|"
+                                            onclick="switchLessonView(this, 'docx')">
+                                        <i class="fas fa-file-word mr-1"></i>Bản Word gốc
+                                    </button>
+                                    <button type="button" class="btn-word-tool"
+                                            th:attr="data-target-docx=|docx-host-${lesson.id}|,data-target-html=|html-host-${lesson.id}|"
+                                            onclick="switchLessonView(this, 'html')">
+                                        <i class="fas fa-align-left mr-1"></i>Bản Web A4
+                                    </button>
+                                </th:block>
+
+                                <button type="button" class="btn-word-tool" th:attr="data-stage=|stage-${lesson.id}|" onclick="zoomStage(this, -0.1)" title="Thu nhỏ">
+                                    <i class="fas fa-search-minus"></i>
+                                </button>
+                                <button type="button" class="btn-word-tool" th:attr="data-stage=|stage-${lesson.id}|" onclick="zoomStage(this, 0)" title="100%">
+                                    100%
+                                </button>
+                                <button type="button" class="btn-word-tool" th:attr="data-stage=|stage-${lesson.id}|" onclick="zoomStage(this, 0.1)" title="Phóng to">
+                                    <i class="fas fa-search-plus"></i>
+                                </button>
+                                <button type="button" class="btn-word-tool" th:attr="data-stage=|stage-${lesson.id}|" onclick="toggleFullscreenStage(this)" title="Toàn màn hình">
+                                    <i class="fas fa-expand mr-1"></i>Toàn màn hình
+                                </button>
+                                <a th:if="${hasAttachment}"
+                                   th:href="@{/lesson-plans/lesson/{lessonId}/attachment(lessonId=${lesson.id})}"
+                                   class="btn-word-tool text-decoration-none">
+                                    <i class="fas fa-download mr-1"></i>Tải file Word
+                                </a>
+                            </div>
+                        </div>
+
+                        <!-- VÙNG HIỂN THỊ TRANG GIẤY WORD -->
+                        <div class="word-viewer-stage" th:id="|stage-${lesson.id}|" data-zoom="1"
+                             th:if="${isDocx or (lesson.content != null and !lesson.content.trim().isEmpty()) or lesson.objectives != null}">
+
+                            <!-- 1. Render file .docx trực tiếp bằng docx-preview -->
+                            <div th:if="${isDocx}" th:id="|docx-host-${lesson.id}|"
+                                 class="docx-render-host"
+                                 th:attr="data-docx-url=@{/lesson-plans/lesson/{lessonId}/attachment(lessonId=${lesson.id},inline=true)}">
+                                <div class="text-center py-5 text-muted bg-white rounded shadow-sm mx-auto" style="max-width: 760px;">
+                                    <i class="fas fa-spinner fa-spin fa-2x text-primary mb-2"></i>
+                                    <div>Đang tải và dựng trang tài liệu Word (<span th:text="${lesson.attachmentOriginalName}"></span>)...</div>
+                                </div>
+                            </div>
+
+                            <!-- 2. Render nội dung HTML trong khung trang giấy A4 chuẩn Word -->
+                            <div th:id="|html-host-${lesson.id}|"
+                                 th:classappend="${isDocx} ? 'd-none'"
+                                 class="word-paper-sheet">
+                                <div th:if="${hasAttachment and !isDocx}" class="alert alert-info py-2 px-3 mb-3 d-flex justify-content-between align-items-center" style="font-family: sans-serif; font-size: 13px;">
+                                    <span><i class="fas fa-info-circle mr-1"></i>Tài liệu đính kèm định dạng Word 97-2003 (<strong th:text="${lesson.attachmentOriginalName}"></strong>) — đang hiển thị nội dung trích xuất.</span>
+                                    <a th:href="@{/lesson-plans/lesson/{lessonId}/attachment(lessonId=${lesson.id})}" class="btn btn-xs btn-primary">
+                                        <i class="fas fa-download mr-1"></i>Tải file gốc
+                                    </a>
+                                </div>
+                                <div class="word-objectives-box" th:if="${lesson.objectives != null and !lesson.objectives.trim().isEmpty()}">
+                                    <div class="font-weight-bold text-primary mb-1"><i class="fas fa-bullseye mr-1"></i>MỤC TIÊU BÀI HỌC</div>
+                                    <div style="white-space: pre-line;" th:text="${lesson.objectives}">Mục tiêu</div>
+                                </div>
+                                <div class="lesson-content" th:if="${lesson.content != null}" th:utext="${lesson.content}"></div>
+                            </div>
                         </div>
                     </div>
                 </div>
             </section>
         </div>
     </main>
+
+    <!-- Thanh thoát chế độ toàn màn hình -->
+    <div id="wordFullscreenBar" class="word-fullscreen-bar">
+        <span class="font-weight-bold"><i class="fas fa-file-word mr-2 text-info"></i>Đang xem Kế hoạch bài dạy (Toàn màn hình)</span>
+        <button type="button" class="btn btn-sm btn-light font-weight-bold" onclick="exitFullscreenStage()">
+            <i class="fas fa-compress mr-1"></i>Thoát toàn màn hình (ESC)
+        </button>
+    </div>
 
     <div class="modal fade" tabindex="-1" role="dialog" id="deletePlanModal">
         <div class="modal-dialog" role="document">
@@ -151,10 +446,160 @@
         }
     </script>
 
+    <!-- Modal xem ảnh bài dạy phóng to -->
+    <div class="modal fade" id="imagePreviewModal" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg" role="document">
+            <div class="modal-content" style="background: transparent; border: none;">
+                <div class="modal-body p-0 text-center position-relative">
+                    <button type="button" class="close text-white position-absolute" style="top: 10px; right: 15px; font-size: 2rem; z-index: 1051; text-shadow: 0 2px 4px rgba(0,0,0,0.8);" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                    <img id="imagePreviewModalImg" src="" style="max-width: 100%; max-height: 85vh; border-radius: 8px; box-shadow: 0 8px 32px rgba(0,0,0,0.4);" alt="Xem ảnh phóng to">
+                    <div id="imagePreviewCaption" class="text-white mt-2 font-weight-bold" style="text-shadow: 0 1px 3px rgba(0,0,0,0.8);"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div th:insert="~{index.html :: footerAdmin}"></div>
 </div></div>
 <script th:src="@{/vendors/jquery/dist/jquery.min.js}"></script>
 <script th:src="@{/vendors/bootstrap/dist/js/bootstrap.bundle.min.js}"></script>
 <script th:src="@{/build/js/custom.min.js}"></script>
+<!-- JSZip & docx-preview để hiển thị file .docx giống hệt Microsoft Word -->
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/docx-preview@0.3.3/dist/docx-preview.min.js"></script>
+<!-- KaTeX Render Engine for Mathematics & Science formulas -->
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/mhchem.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
+        onload="renderMathOnPage()"></script>
+<script>
+    function renderMathOnPage() {
+        if (window.renderMathInElement) {
+            renderMathInElement(document.body, {
+                delimiters: [
+                    {left: '$$', right: '$$', display: true},
+                    {left: '$', right: '$', display: false},
+                    {left: '\\(', right: '\\)', display: false},
+                    {left: '\\[', right: '\\]', display: true}
+                ],
+                throwOnError: false
+            });
+        }
+    }
+
+    function renderDocxHosts() {
+        var hosts = document.querySelectorAll('.docx-render-host[data-docx-url]');
+        hosts.forEach(function (host) {
+            var url = host.getAttribute('data-docx-url');
+            if (!url || !window.docx) return;
+            fetch(url)
+                .then(function (resp) {
+                    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+                    return resp.arrayBuffer();
+                })
+                .then(function (buffer) {
+                    host.innerHTML = '';
+                    return window.docx.renderAsync(buffer, host, null, {
+                        className: 'docx',
+                        inWrapper: true,
+                        ignoreWidth: false,
+                        ignoreHeight: false,
+                        ignoreFonts: false,
+                        breakPages: true,
+                        useBase64URL: true,
+                        experimental: true
+                    });
+                })
+                .catch(function (err) {
+                    console.warn('Không thể render trực tiếp docx:', err);
+                    var stage = host.closest('.word-viewer-stage');
+                    var htmlHost = stage ? stage.querySelector('.word-paper-sheet') : null;
+                    host.innerHTML = '<div class="alert alert-warning mx-auto" style="max-width:760px;">Không thể dựng trực tiếp file Word này trên trình duyệt. Vui lòng dùng nút <strong>Tải file Word</strong> ở góc trên hoặc chuyển sang <strong>Bản Web A4</strong>.</div>';
+                    if (htmlHost) {
+                        htmlHost.classList.remove('d-none');
+                    }
+                });
+        });
+    }
+
+    function switchLessonView(btn, mode) {
+        var docxId = btn.getAttribute('data-target-docx');
+        var htmlId = btn.getAttribute('data-target-html');
+        var docxEl = document.getElementById(docxId);
+        var htmlEl = document.getElementById(htmlId);
+        if (!docxEl || !htmlEl) return;
+
+        var actionsWrap = btn.parentElement;
+        if (actionsWrap) {
+            actionsWrap.querySelectorAll('.btn-word-tool').forEach(function (b) {
+                if (b.hasAttribute('data-target-docx')) b.classList.remove('active');
+            });
+        }
+        btn.classList.add('active');
+
+        if (mode === 'docx') {
+            docxEl.classList.remove('d-none');
+            htmlEl.classList.add('d-none');
+        } else {
+            docxEl.classList.add('d-none');
+            htmlEl.classList.remove('d-none');
+        }
+    }
+
+    function zoomStage(btn, delta) {
+        var stageId = btn.getAttribute('data-stage');
+        var stage = document.getElementById(stageId);
+        if (!stage) return;
+        var current = parseFloat(stage.getAttribute('data-zoom') || '1');
+        var next = delta === 0 ? 1 : Math.min(1.6, Math.max(0.6, Math.round((current + delta) * 10) / 10));
+        stage.setAttribute('data-zoom', String(next));
+
+        var targets = stage.querySelectorAll('.word-paper-sheet, .docx-wrapper > section.docx');
+        targets.forEach(function (el) {
+            el.style.zoom = next;
+        });
+    }
+
+    var activeFullscreenStage = null;
+    function toggleFullscreenStage(btn) {
+        var stageId = btn.getAttribute('data-stage');
+        var stage = document.getElementById(stageId);
+        if (!stage) return;
+        activeFullscreenStage = stage;
+        stage.classList.add('is-fullscreen');
+        document.getElementById('wordFullscreenBar').style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+    }
+
+    function exitFullscreenStage() {
+        if (activeFullscreenStage) {
+            activeFullscreenStage.classList.remove('is-fullscreen');
+            activeFullscreenStage = null;
+        }
+        document.getElementById('wordFullscreenBar').style.display = 'none';
+        document.body.style.overflow = '';
+    }
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && activeFullscreenStage) {
+            exitFullscreenStage();
+        }
+    });
+
+    document.addEventListener("DOMContentLoaded", function() {
+        setTimeout(renderMathOnPage, 200);
+        renderDocxHosts();
+    });
+
+    $(document).on('click', '.lesson-content img, .word-paper-sheet img, .docx-render-host img', function() {
+        const src = $(this).attr('src');
+        const alt = $(this).attr('alt') || '';
+        $('#imagePreviewModalImg').attr('src', src);
+        $('#imagePreviewCaption').text(alt);
+        $('#imagePreviewModal').modal('show');
+    });
+</script>
 </body>
 </html>

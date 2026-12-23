@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:fragment="head(title)">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title}">Tài liệu chia sẻ</title>
+    <link rel="stylesheet" th:href="@{/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/css/shared-documents.css}">
+</head>
+<body>
+<header th:fragment="header" class="shared-topbar">
+    <div class="container shared-topbar-inner">
+        <a class="shared-brand" th:href="@{/}"><img th:src="@{/img/logo-icon.png}" alt="" width="27" height="27"> Học liệu số</a>
+        <nav aria-label="Điều hướng tài liệu" class="shared-actions">
+            <a th:href="@{/}">Trang chủ</a>
+            <a th:href="@{/tai-lieu}">Thư viện tài liệu</a>
+        </nav>
+    </div>
+</header>
+<div th:fragment="scope(doc)">
+    <span th:switch="${doc.audience.name()}" class="shared-scope">
+        <span th:case="'SCHOOL'">Tự do trong trường</span>
+        <span th:case="'CLASSES'" th:text="${classLabels[doc.id] ?: 'Theo lớp'} + ' · ' + ${doc.schoolYear}">Theo lớp</span>
+        <span th:case="'GRADE'" th:text="'Khối ' + ${doc.grade} + ' · ' + ${doc.schoolYear}">Cả khối</span>
+    </span>
+</div>
+</body>
+</html>

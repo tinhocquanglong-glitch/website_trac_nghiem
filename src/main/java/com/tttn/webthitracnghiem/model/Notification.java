@@ -12,7 +12,7 @@ public class Notification {
     private Integer id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "recipient_id", nullable = false)
+    @JoinColumn(name = "recipient_id", nullable = false, foreignKey = @ForeignKey(ConstraintMode.NO_CONSTRAINT))
     private User recipient;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)

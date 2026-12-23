@@ -371,6 +371,12 @@
         <p>Các bài kiểm tra trắc nghiệm do thầy cô giáo giao cho lớp, khối hoặc trường học của bạn.</p>
     </section>
 
+    <!-- Cảnh báo nếu có -->
+    <div th:if="${warning}" class="alert alert-danger shadow-sm rounded-3 mb-4 d-flex align-items-center gap-2">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+        <strong th:text="${warning}"></strong>
+    </div>
+
     <!-- Filter & Summary Bar -->
     <div class="exam-filter-wrap">
         <!-- Interactive Filter Tabs -->
@@ -457,6 +463,18 @@
                         <i class="fa-regular fa-hourglass-half"></i>
                         <span th:text="${exam.time} + ' phút làm bài'">45 phút</span>
                     </div>
+                    <div class="exam-meta-line">
+                        <i class="fa-solid fa-arrows-rotate"></i>
+                        <span th:if="${exam.maxAttempts != null and exam.maxAttempts > 0}">
+                            Tối đa: <strong th:text="${exam.maxAttempts}">1</strong> lượt
+                            <span class="text-primary font-weight-bold" th:if="${attemptCounts != null and attemptCounts.get(exam.id) != null}">
+                                (Đã làm <span th:text="${attemptCounts.get(exam.id)}">1</span>/<span th:text="${exam.maxAttempts}">1</span>)
+                            </span>
+                        </span>
+                        <span th:unless="${exam.maxAttempts != null and exam.maxAttempts > 0}">
+                            Không giới hạn lượt thi
+                        </span>
+                    </div>
                 </div>
 
                 <!-- Cảnh báo thời gian mở đề -->
@@ -466,12 +484,34 @@
                 </div>
 
                 <!-- Nút hành động -->
-                <a th:if="${completedExamIds.contains(exam.id)}"
-                   class="btn-exam-action btn-retake-exam"
-                   th:href="@{/quiz1/{id}(id=${exam.id})}">
-                    <i class="fa-solid fa-rotate-left"></i>
-                    <span>Làm lại / Xem lại bài</span>
-                </a>
+                <th:block th:if="${completedExamIds.contains(exam.id)}">
+                    <div class="d-flex flex-column gap-2 mt-auto">
+                        <a th:if="${completedResults[exam.id] != null}"
+                           class="btn-exam-action"
+                           style="background: #ecfdf5; color: #047857; border: 1.5px solid #6ee7b7;"
+                           th:href="@{/student/results/{id}(id=${completedResults[exam.id].id})}">
+                            <i class="fa-solid fa-eye"></i>
+                            <span>Xem lại bài làm</span>
+                        </a>
+                        <!-- Nếu đã hết lượt làm bài -->
+                        <button th:if="${exam.maxAttempts != null and exam.maxAttempts > 0 and attemptCounts != null and attemptCounts.get(exam.id) != null and attemptCounts.get(exam.id) >= exam.maxAttempts}"
+                                type="button"
+                                class="btn-exam-action"
+                                disabled
+                                style="background: #f1f5f9; color: #64748b; border: 1.5px solid #cbd5e1; cursor: not-allowed; width: 100%;">
+                            <i class="fa-solid fa-lock"></i>
+                            <span>Đã hết lượt thi (<span th:text="${attemptCounts.get(exam.id)}">1</span>/<span th:text="${exam.maxAttempts}">1</span>)</span>
+                        </button>
+                        <!-- Nếu vẫn còn lượt làm bài -->
+                        <a th:unless="${exam.maxAttempts != null and exam.maxAttempts > 0 and attemptCounts != null and attemptCounts.get(exam.id) != null and attemptCounts.get(exam.id) >= exam.maxAttempts}"
+                           class="btn-exam-action btn-retake-exam"
+                           th:href="@{/quiz1/{id}(id=${exam.id})}">
+                            <i class="fa-solid fa-rotate-left"></i>
+                            <span th:if="${exam.maxAttempts != null and exam.maxAttempts > 0}">Làm lại (Lượt <span th:text="${(attemptCounts.get(exam.id) ?: 0) + 1}">2</span>/<span th:text="${exam.maxAttempts}">2</span>)</span>
+                            <span th:unless="${exam.maxAttempts != null and exam.maxAttempts > 0}">Làm lại bài thi</span>
+                        </a>
+                    </div>
+                </th:block>
 
                 <a th:unless="${completedExamIds.contains(exam.id)}"
                    class="btn-exam-action btn-start-exam"

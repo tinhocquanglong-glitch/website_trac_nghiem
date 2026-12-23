@@ -1,10 +1,12 @@
 package com.tttn.webthitracnghiem.service;
 
+import com.tttn.webthitracnghiem.model.Exam;
 import com.tttn.webthitracnghiem.model.Question;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public interface IQuestionService {
@@ -21,6 +23,10 @@ public interface IQuestionService {
     void save(Question question);
 
     void delete(Question question);
+    void deleteByIds(List<Integer> questionIds);
+
+    List<Exam> findActiveExamsWithResults(Integer questionId);
+    Map<Integer, List<Exam>> findActiveExamsWithResultsForQuestions(List<Integer> questionIds);
 
     Page<Question> findAllByExams(int id, Pageable pageable);
 

@@ -504,6 +504,32 @@ class StudentTrackingServiceTest {
         verify(studentRepository, never()).delete(student);
     }
 
+    @Test
+    void calculatesSchoolYearCorrectlyByMonth() {
+        StudentTrackingService trackingService = new StudentTrackingService(
+                mock(StudentTrackingClassRepository.class), mock(TrackedStudentRepository.class),
+                mock(StudentSemesterRecordRepository.class), mock(StudentMonthlyRecordRepository.class),
+                mock(StudentTrackingExcelParser.class));
+
+        // Tháng 1 năm 2027 -> thuộc học kỳ 2 năm học 2026-2027
+        assertThat(trackingService.calculateSchoolYear(java.time.LocalDate.of(2027, 1, 15))).isEqualTo("2026-2027");
+
+        // Tháng 5 năm 2027 -> thuộc cuối năm học 2026-2027
+        assertThat(trackingService.calculateSchoolYear(java.time.LocalDate.of(2027, 5, 20))).isEqualTo("2026-2027");
+
+        // Tháng 7 năm 2027 (hè) -> vẫn thuộc năm học 2026-2027
+        assertThat(trackingService.calculateSchoolYear(java.time.LocalDate.of(2027, 7, 10))).isEqualTo("2026-2027");
+
+        // Tháng 8 năm 2027 (bắt đầu năm học mới) -> năm học 2027-2028
+        assertThat(trackingService.calculateSchoolYear(java.time.LocalDate.of(2027, 8, 1))).isEqualTo("2027-2028");
+
+        // Tháng 9 năm 2027 -> năm học 2027-2028
+        assertThat(trackingService.calculateSchoolYear(java.time.LocalDate.of(2027, 9, 5))).isEqualTo("2027-2028");
+
+        // Tháng 12 năm 2026 -> năm học 2026-2027
+        assertThat(trackingService.calculateSchoolYear(java.time.LocalDate.of(2026, 12, 31))).isEqualTo("2026-2027");
+    }
+
     private StudentTrackingClass trackingClass(int id, String className, String schoolYear) {
         StudentTrackingClass trackingClass = new StudentTrackingClass();
         trackingClass.setId(id);

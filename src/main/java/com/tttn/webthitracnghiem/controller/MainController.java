@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import javax.servlet.http.HttpSession;
 
@@ -26,8 +27,17 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.TimeZone;
+import com.tttn.webthitracnghiem.model.StudentEssayAnswer;
+import com.tttn.webthitracnghiem.repository.StudentEssayAnswerRepository;
+import com.tttn.webthitracnghiem.repository.QuestionRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.concurrent.TimeUnit;
+import com.tttn.webthitracnghiem.dto.RankItemDTO;
 
 @Controller
 public class MainController {
@@ -57,6 +67,17 @@ public class MainController {
 
     @Autowired(required = false)
     StudentTrackingService trackingService;
+
+    @Autowired(required = false)
+    private StudentEssayAnswerRepository essayAnswerRepository;
+
+    @Autowired(required = false)
+    private QuestionRepository questionRepository;
+
+    @Autowired(required = false)
+    private ResultRepository resultRepository;
+
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
     @ModelAttribute("result")
     public Result getResult() {
@@ -133,20 +154,171 @@ public class MainController {
         return "exam/quiz";
     }
 
+    public String submit1(int idExam, QuestionForm qForm, Model m, HttpSession session) {
+        return submit1(idExam, qForm, java.util.Collections.emptyMap(), m, session);
+    }
+
     @PostMapping("/submit1/{id}")
-    public String submit1(@PathVariable(name = "id") int idExam, @ModelAttribute QuestionForm qForm,
+    public String submit1(@PathVariable(name = "id") int idExam,
+                          @ModelAttribute QuestionForm qForm,
+                          @RequestParam(required = false) Map<String, String> allParams,
                           Model m, HttpSession session) {
         this.status = true;
         if (!Boolean.TRUE.equals(session.getAttribute("examSubmitted"))) {
-            double score = qService.getResult(qForm);
             Exam currentExam = examService.findById(idExam);
             boolean practice = currentExam != null && currentExam.isPractice();
             Result currentResult = (Result) session.getAttribute("examResult");
             if (currentResult == null) currentResult = new Result();
-            currentResult.setMark(score);
+
+            Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+            String username = (authentication != null) ? authentication.getName() : null;
+            User student = (username != null) ? userService.findById(username) : null;
+
+            if (!practice && currentExam != null) {
+                Integer maxAttempts = currentExam.getMaxAttempts();
+                if (maxAttempts != null && maxAttempts > 0 && resultRepository != null && username != null) {
+                    long completedAttempts = resultRepository.countAttemptsByExamAndUser(idExam, username);
+                    if (completedAttempts >= maxAttempts) {
+                        session.setAttribute("examSubmitted", true);
+                        return "redirect:/default";
+                    }
+                }
+            }
+            if (currentResult.getUsers() == null && student != null) {
+                currentResult.setUsers(student);
+            }
+            if (currentExam != null) {
+                currentResult.setExam(currentExam);
+                currentResult.setScoreMonth(currentExam.getGradeMonth());
+            }
             currentResult.setEndTime(new Timestamp(System.currentTimeMillis()));
-            if (currentExam != null) currentResult.setScoreMonth(currentExam.getGradeMonth());
+
+            // 1. Phân loại câu hỏi & tính điểm trắc nghiệm theo thang điểm tỷ lệ
+            List<Question> dbQuestions = (questionRepository != null) ? questionRepository.findAllId(idExam) : null;
+            if (dbQuestions == null || dbQuestions.isEmpty()) {
+                if (currentExam != null && currentExam.getQuestions() != null) {
+                    dbQuestions = currentExam.getQuestions();
+                }
+            }
+
+            int correctMcq = 0;
+            int totalMcq = 0;
+            if (dbQuestions != null && !dbQuestions.isEmpty()) {
+                for (Question dbQ : dbQuestions) {
+                    if (dbQ.isMultipleChoice() || dbQ.getQuestionType() == null || dbQ.getQuestionType().isEmpty() || "MCQ".equalsIgnoreCase(dbQ.getQuestionType())) {
+                        totalMcq++;
+                    }
+                }
+            } else if (qForm != null && qForm.getQuestions() != null) {
+                for (Question q : qForm.getQuestions()) {
+                    if (q.isMultipleChoice() || q.getQuestionType() == null || q.getQuestionType().isEmpty()) {
+                        totalMcq++;
+                    }
+                }
+            }
+
+            double totalEssayMaxScore = currentExam != null ? currentExam.getTotalEssayMaxScore() : 0.0;
+            double maxMcqScore = Math.max(0.0, 10.0 - totalEssayMaxScore);
+            double pointsPerMcq = totalMcq > 0 ? (maxMcqScore / totalMcq) : 0.0;
+            double pointsPerMcqRounded = Math.round(pointsPerMcq * 100.0) / 100.0;
+
+            List<Map<String, Object>> mcqAnswersList = new ArrayList<>();
+            int mcqOrder = 0;
+
+            if (dbQuestions != null && !dbQuestions.isEmpty()) {
+                for (int i = 0; i < dbQuestions.size(); i++) {
+                    Question dbQ = dbQuestions.get(i);
+                    boolean isMcq = dbQ.isMultipleChoice() || dbQ.getQuestionType() == null || dbQ.getQuestionType().isEmpty() || "MCQ".equalsIgnoreCase(dbQ.getQuestionType());
+                    if (isMcq) {
+                        mcqOrder++;
+                        int chosen = (qForm != null && qForm.getQuestions() != null && i < qForm.getQuestions().size())
+                                ? qForm.getQuestions().get(i).getChose() : 0;
+                        int correct = dbQ.getAns();
+                        boolean isCorrect = (chosen != 0 && chosen == correct);
+                        if (isCorrect) {
+                            correctMcq++;
+                        }
+                        double earned = isCorrect ? pointsPerMcqRounded : 0.0;
+
+                        Map<String, Object> item = new LinkedHashMap<>();
+                        item.put("quesId", dbQ.getQuesId());
+                        item.put("order", mcqOrder);
+                        item.put("chosen", chosen);
+                        item.put("correct", correct);
+                        item.put("isCorrect", isCorrect);
+                        item.put("pointEarned", earned);
+                        item.put("maxPoint", pointsPerMcqRounded);
+                        mcqAnswersList.add(item);
+                    }
+                }
+            } else if (qForm != null && qForm.getQuestions() != null) {
+                for (Question q : qForm.getQuestions()) {
+                    if (q.isMultipleChoice() || q.getQuestionType() == null || q.getQuestionType().isEmpty()) {
+                        mcqOrder++;
+                        boolean isCorrect = (q.getAns() == q.getChose());
+                        if (isCorrect) {
+                            correctMcq++;
+                        }
+                        double earned = isCorrect ? pointsPerMcqRounded : 0.0;
+
+                        Map<String, Object> item = new LinkedHashMap<>();
+                        item.put("quesId", q.getQuesId());
+                        item.put("order", mcqOrder);
+                        item.put("chosen", q.getChose());
+                        item.put("correct", q.getAns());
+                        item.put("isCorrect", isCorrect);
+                        item.put("pointEarned", earned);
+                        item.put("maxPoint", pointsPerMcqRounded);
+                        mcqAnswersList.add(item);
+                    }
+                }
+            }
+
+            double mcqScore = 0.0;
+            if (totalMcq > 0) {
+                mcqScore = (1.0 * correctMcq / totalMcq) * maxMcqScore;
+                mcqScore = Math.round(mcqScore * 100.0) / 100.0;
+            }
+
+            try {
+                currentResult.setMcqAnswersJson(objectMapper.writeValueAsString(mcqAnswersList));
+            } catch (Exception e) {
+                // Ignore serialization error
+            }
+
+            currentResult.setMcqMark(mcqScore);
+            currentResult.setEssayMark(0.0);
+
+            boolean hasEssay = currentExam != null && currentExam.hasEssay();
+            if (hasEssay) {
+                currentResult.setGradingStatus("PENDING_ESSAY");
+                currentResult.setMark(mcqScore); // tạm thời ghi nhận điểm trắc nghiệm
+            } else {
+                currentResult.setGradingStatus("GRADED");
+                currentResult.setMark(mcqScore);
+            }
+
             qService.saveScore(currentResult);
+
+            // 2. Lưu câu trả lời tự luận của học sinh
+            if (hasEssay && currentExam != null && essayAnswerRepository != null) {
+                for (Question q : currentExam.getEssayQuestions()) {
+                    String content = allParams != null ? allParams.get("essay_content_" + q.getQuesId()) : "";
+                    String images = allParams != null ? allParams.get("essay_images_" + q.getQuesId()) : "";
+
+                    StudentEssayAnswer essayAnswer = new StudentEssayAnswer();
+                    essayAnswer.setResult(currentResult);
+                    essayAnswer.setExam(currentExam);
+                    essayAnswer.setStudent(student);
+                    essayAnswer.setQuestion(q);
+                    essayAnswer.setContent(content != null ? content.trim() : "");
+                    essayAnswer.setImageUrls(images != null ? images.trim() : "");
+                    essayAnswer.setStatus("SUBMITTED");
+                    essayAnswer.setScore(0.0);
+                    essayAnswerRepository.save(essayAnswer);
+                }
+            }
+
             long millis = currentResult.getStartTime() == null ? 0
                     : currentResult.getEndTime().getTime() - currentResult.getStartTime().getTime();
             String hms = String.format("%02d:%02d:%02d", TimeUnit.MILLISECONDS.toHours(millis),
@@ -154,24 +326,21 @@ public class MainController {
                     TimeUnit.MILLISECONDS.toSeconds(millis) - TimeUnit.MINUTES.toSeconds(TimeUnit.MILLISECONDS.toMinutes(millis)));
             m.addAttribute("time", hms);
 
-            // Tự động đồng bộ điểm vào sổ theo dõi học sinh nếu đề có cấu hình scoreType
+            // 3. Tự động đồng bộ điểm vào sổ theo dõi học sinh (chỉ áp dụng ngay nếu đề 100% trắc nghiệm)
             try {
-                if (!practice && currentExam != null && currentExam.getScoreType() != null
-                        && !currentExam.getScoreType().trim().isEmpty() && trackingService != null) {
-                    Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-                    String username = (authentication != null) ? authentication.getName() : null;
-                    User student = (username != null) ? userService.findById(username) : null;
-                    if (student != null) {
-                        Integer classId = student.getTrackingClass() == null ? null : student.getTrackingClass().getId();
-                        if (classId != null) {
-                            BigDecimal score10 = BigDecimal.valueOf(Math.round(score * 100.0) / 100.0);
-                            trackingService.recordExamScore(classId, student.getFullName(), currentExam.getScoreType(), score10,
-                                    currentExam.getGradeMonth(), currentExam.getUsers() == null ? null : currentExam.getUsers().getId(),
-                                    subjectIdForExam(currentExam), currentExam.getId());
-                        }
+                if (!hasEssay && !practice && currentExam != null && currentExam.getScoreType() != null
+                        && !currentExam.getScoreType().trim().isEmpty() && trackingService != null && student != null) {
+                    Integer classId = student.getTrackingClass() == null ? null : student.getTrackingClass().getId();
+                    if (classId != null) {
+                        BigDecimal score10 = BigDecimal.valueOf(Math.round(mcqScore * 100.0) / 100.0);
+                        trackingService.recordExamScore(classId, student.getFullName(), currentExam.getScoreType(), score10,
+                                currentExam.getGradeMonth(), currentExam.getUsers() == null ? null : currentExam.getUsers().getId(),
+                                subjectIdForExam(currentExam), currentExam.getId());
                     }
                 }
-            } catch (Exception ignored) {}
+            } catch (Exception ex) {
+                System.err.println("[MainController] Could not sync exam score to student tracking: " + ex.getMessage());
+            }
 
             m.addAttribute("qForm", qForm);
             m.addAttribute("idExam", idExam);
@@ -283,6 +452,19 @@ public class MainController {
         exam.setTurn(exam.getTurn() + 1);
         examService.save(exam);
 
+        // 3. Kiểm tra giới hạn số lượt làm bài (maxAttempts)
+        if (!practice) {
+            Integer maxAttempts = exam.getMaxAttempts();
+            if (maxAttempts != null && maxAttempts > 0 && resultRepository != null) {
+                long completedAttempts = resultRepository.countAttemptsByExamAndUser(id, username);
+                if (completedAttempts >= maxAttempts) {
+                    ra.addFlashAttribute("warning", "Bạn đã sử dụng hết số lượt làm bài cho phép của đề thi này (Đã làm: "
+                            + completedAttempts + "/" + maxAttempts + " lượt).");
+                    return "redirect:/student/exams";
+                }
+            }
+        }
+
         User user1 = userService.findById(username);
         Result examResult = new Result();
         examResult.setUsers(user1);
@@ -310,18 +492,7 @@ public class MainController {
     }
 
     private Integer subjectIdForExam(Exam exam) {
-        if (exam == null) return null;
-        if (exam.getLesson() != null && exam.getLesson().getChapter() != null
-                && exam.getLesson().getChapter().getSubjectClasses() != null
-                && exam.getLesson().getChapter().getSubjectClasses().getSubject() != null) {
-            return exam.getLesson().getChapter().getSubjectClasses().getSubject().getId();
-        }
-        if (exam.getLessonPlanLesson() != null && exam.getLessonPlanLesson().getChapter() != null
-                && exam.getLessonPlanLesson().getChapter().getLessonPlan() != null
-                && exam.getLessonPlanLesson().getChapter().getLessonPlan().getSubject() != null) {
-            return exam.getLessonPlanLesson().getChapter().getLessonPlan().getSubject().getId();
-        }
-        return null;
+        return exam == null ? null : exam.getResolvedSubjectId();
     }
 
 
@@ -359,8 +530,28 @@ public class MainController {
 
     @GetMapping("/score/{id}")
     public String score(@PathVariable(name = "id") int idExam, Model m) {
-        List<Result> sList = qService.getTopScoreByExam(idExam);
-        m.addAttribute("sList", sList);
+        List<RankItemDTO> rankList = rService.getRankings(null, null, idExam, 50);
+        Exam scoreExam = examService.findById(idExam);
+        m.addAttribute("rankList", rankList);
+        m.addAttribute("scoreExam", scoreExam);
+        m.addAttribute("singleExamMode", true);
+        return "exam/scoreboard";
+    }
+
+    @GetMapping("/scoreboard")
+    public String scoreboard(
+            @RequestParam(value = "grade", required = false) Integer grade,
+            @RequestParam(value = "subjectId", required = false) Integer subjectId,
+            @RequestParam(value = "examId", required = false) Integer examId,
+            Model m) {
+        List<RankItemDTO> rankList = rService.getRankings(grade, subjectId, examId, 50);
+        m.addAttribute("rankList", rankList);
+        m.addAttribute("selectedGrade", grade);
+        m.addAttribute("selectedSubjectId", subjectId);
+        m.addAttribute("selectedExamId", examId);
+        m.addAttribute("subjects", subjectService.getAll());
+        m.addAttribute("exams", rService.getRankExamOptions(grade, subjectId));
+        m.addAttribute("grades", Arrays.asList(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12));
         return "exam/scoreboard";
     }
 

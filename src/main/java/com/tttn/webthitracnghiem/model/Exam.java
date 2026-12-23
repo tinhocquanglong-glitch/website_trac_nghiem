@@ -23,7 +23,7 @@ public class Exam {
     @Column(unique = true)
     private String idName;
     @Column
-    private boolean free = true;
+    private Boolean free = true;
     private int time;
     private Date createDate;
     private Date lastModify;
@@ -109,6 +109,12 @@ public class Exam {
             inverseJoinColumns = @JoinColumn(name = "lesson_id"))
     @JsonIgnore
     private java.util.Set<Lesson> scopeLessons = new java.util.LinkedHashSet<>();
+
+    @Column(name = "essay_score_json", columnDefinition = "text")
+    private String essayScoreJson;
+
+    @Column(name = "max_attempts")
+    private Integer maxAttempts = 1;
 
     private long view;
     private long turn;
@@ -220,11 +226,11 @@ public class Exam {
     }
 
     public boolean isFree() {
-        return free;
+        return free != null && free;
     }
 
-    public void setFree(boolean free) {
-        this.free = free;
+    public void setFree(Boolean free) {
+        this.free = free != null ? free : true;
     }
 
     public void setLastModify(Date lastModify) {
@@ -332,5 +338,124 @@ public class Exam {
     public Integer getStatus() { return status; }
     public void setStatus(Integer status) { this.status = status; }
     public boolean isActive() { return status == null || status == 1; }
+
+    public boolean hasEssay() {
+        if (questions == null || questions.isEmpty()) return false;
+        return questions.stream().anyMatch(Question::isEssay);
+    }
+
+    public boolean hasMultipleChoice() {
+        if (questions == null || questions.isEmpty()) return false;
+        return questions.stream().anyMatch(Question::isMultipleChoice);
+    }
+
+    public java.util.List<Question> getEssayQuestions() {
+        if (questions == null) return java.util.Collections.emptyList();
+        return questions.stream().filter(Question::isEssay).collect(java.util.stream.Collectors.toList());
+    }
+
+    public java.util.List<Question> getMcqQuestions() {
+        if (questions == null) return java.util.Collections.emptyList();
+        return questions.stream().filter(Question::isMultipleChoice).collect(java.util.stream.Collectors.toList());
+    }
+
+    public String getEssayScoreJson() {
+        return essayScoreJson;
+    }
+
+    public void setEssayScoreJson(String essayScoreJson) {
+        this.essayScoreJson = essayScoreJson;
+    }
+
+    public Integer getMaxAttempts() {
+        return maxAttempts;
+    }
+
+    public void setMaxAttempts(Integer maxAttempts) {
+        this.maxAttempts = maxAttempts;
+    }
+
+    public double getQuestionMaxScore(Question q) {
+        if (q == null) return 1.0;
+        if (essayScoreJson != null && !essayScoreJson.trim().isEmpty()) {
+            try {
+                com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+                java.util.Map<String, Object> map = mapper.readValue(essayScoreJson, new com.fasterxml.jackson.core.type.TypeReference<java.util.Map<String, Object>>() {});
+                String key = String.valueOf(q.getQuesId());
+                if (map != null && map.containsKey(key)) {
+                    Object val = map.get(key);
+                    if (val instanceof Number) {
+                        return ((Number) val).doubleValue();
+                    } else if (val != null) {
+                        return Double.parseDouble(val.toString());
+                    }
+                }
+            } catch (Exception ignored) {}
+        }
+        return q.getMaxScore() != null ? q.getMaxScore() : 1.0;
+    }
+
+    public double getTotalEssayMaxScore() {
+        return getEssayQuestions().stream().mapToDouble(this::getQuestionMaxScore).sum();
+    }
+
+    @Transient
+    @JsonIgnore
+    public Subject resolveSubject() {
+        if (this.subject != null) {
+            return this.subject;
+        }
+        if (this.lesson != null && this.lesson.getChapter() != null
+                && this.lesson.getChapter().getSubjectClasses() != null
+                && this.lesson.getChapter().getSubjectClasses().getSubject() != null) {
+            return this.lesson.getChapter().getSubjectClasses().getSubject();
+        }
+        if (this.lessonPlanLesson != null && this.lessonPlanLesson.getChapter() != null
+                && this.lessonPlanLesson.getChapter().getLessonPlan() != null
+                && this.lessonPlanLesson.getChapter().getLessonPlan().getSubject() != null) {
+            return this.lessonPlanLesson.getChapter().getLessonPlan().getSubject();
+        }
+        if (this.scopeLessons != null) {
+            for (Lesson sl : this.scopeLessons) {
+                if (sl != null && sl.getChapter() != null
+                        && sl.getChapter().getSubjectClasses() != null
+                        && sl.getChapter().getSubjectClasses().getSubject() != null) {
+                    return sl.getChapter().getSubjectClasses().getSubject();
+                }
+            }
+        }
+        return null;
+    }
+
+    @Transient
+    @JsonIgnore
+    public Integer getResolvedSubjectId() {
+        Subject s = resolveSubject();
+        return s != null ? s.getId() : null;
+    }
+
+    @Transient
+    @JsonIgnore
+    public String getResolvedSubjectName() {
+        Subject s = resolveSubject();
+        return s != null ? s.getName() : null;
+    }
+
+    @Transient
+    @JsonIgnore
+    public String getScoreTypeLabel() {
+        if (this.scoreType == null || this.scoreType.trim().isEmpty()) {
+            return "";
+        }
+        switch (this.scoreType.trim().toUpperCase()) {
+            case "REGULAR_1": return "ĐGTX 1";
+            case "REGULAR_2": return "ĐGTX 2";
+            case "MIDTERM":
+            case "MID_TERM_1":
+            case "MID_TERM_2": return "Giữa kỳ";
+            case "FINAL": return "Cuối kỳ";
+            default: return this.scoreType;
+        }
+    }
 }
 

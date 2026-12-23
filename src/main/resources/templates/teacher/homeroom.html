@@ -110,6 +110,54 @@
             border: 2px solid #e2e8f0;
             margin-right: 8px;
         }
+        .alpha-filter-bar {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 8px 14px;
+            margin-bottom: 14px;
+        }
+        .alpha-btn {
+            min-width: 28px;
+            height: 28px;
+            padding: 0 6px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            border-radius: 6px;
+            border: 1px solid #e2e8f0;
+            background: #f8fafc;
+            color: #475569;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.15s ease;
+            cursor: pointer;
+            margin: 2px;
+        }
+        .alpha-btn:hover {
+            border-color: #3b82f6;
+            background: #eff6ff;
+            color: #1d4ed8;
+        }
+        .alpha-btn.active {
+            background: #2563eb;
+            color: #ffffff;
+            border-color: #1d4ed8;
+            box-shadow: 0 2px 4px rgba(37, 99, 235, 0.25);
+        }
+        .alpha-btn.empty-letter {
+            opacity: 0.35;
+            cursor: default;
+        }
+        .sortable-th {
+            cursor: pointer;
+            user-select: none;
+            transition: background 0.15s;
+        }
+        .sortable-th:hover {
+            background: #e2e8f0 !important;
+            color: #1d4ed8;
+        }
     </style>
 </head>
 <body class="nav-md">
@@ -149,7 +197,7 @@
                                 (Khối <span th:text="${selectedClass.grade != null ? selectedClass.grade : '—'}"></span>, Năm <span th:text="${selectedClass.schoolYear}"></span>)
                             </span>
                             <span th:if="${selectedClass != null and selectedClass.homeroomTeacher != null}" class="ml-3">
-                                | GVCN: <strong th:text="${selectedClass.homeroomTeacher.fullName}"></strong>
+                                | GVCN: <strong th:text="${selectedClass.homeroomTeacher.fullName != null ? selectedClass.homeroomTeacher.fullName : selectedClass.homeroomTeacher.id}"></strong>
                             </span>
                         </div>
                     </div>
@@ -219,7 +267,7 @@
                                     <i class="fas fa-door-open mr-1"></i>
                                     <strong th:text="${cls.className}"></strong>
                                     <span class="gvcn-tag" th:if="${cls.homeroomTeacher != null}">
-                                        · GVCN: <span th:text="${cls.homeroomTeacher.fullName}"></span>
+                                        · GVCN: <span th:text="${cls.homeroomTeacher != null ? (cls.homeroomTeacher.fullName != null ? cls.homeroomTeacher.fullName : cls.homeroomTeacher.id) : ''}"></span>
                                     </span>
                                     <span class="gvcn-tag text-warning" th:if="${cls.homeroomTeacher == null}">
                                         · Chưa có GVCN
@@ -260,12 +308,13 @@
                     <!-- Toolbar tìm kiếm & chức năng -->
                     <div class="tool-panel">
                         <!-- Form tìm kiếm học sinh -->
-                        <form method="get" th:action="@{/teacher/homeroom}" class="d-flex align-items-center" style="gap: 8px; max-width: 420px; flex: 1;">
+                        <form method="get" th:action="@{/teacher/homeroom}" class="d-flex align-items-center" style="gap: 8px; max-width: 360px; flex: 1;">
                             <input type="hidden" name="schoolId" th:value="${targetSchool != null ? targetSchool.id : ''}">
                             <input type="hidden" name="classId" th:value="${selectedClass.id}">
+                            <input type="hidden" name="sort" id="formSortInput" th:value="${currentSort}">
                             <div class="input-group">
                                 <input type="text" class="form-control form-control-sm" name="keyword" th:value="${keyword}"
-                                       placeholder="Tìm tên, tài khoản, SĐT học sinh...">
+                                       placeholder="Tìm tên, tài khoản, SĐT...">
                                 <div class="input-group-append">
                                     <button class="btn btn-primary btn-sm" type="submit">
                                         <i class="fas fa-search"></i>
@@ -273,14 +322,46 @@
                                 </div>
                             </div>
                             <a th:if="${keyword != null and !keyword.isEmpty()}"
-                               th:href="@{/teacher/homeroom(schoolId=${targetSchool != null ? targetSchool.id : ''}, classId=${selectedClass.id})}"
+                               th:href="@{/teacher/homeroom(schoolId=${targetSchool != null ? targetSchool.id : ''}, classId=${selectedClass.id}, sort=${currentSort})}"
                                class="btn btn-outline-secondary btn-sm" title="Đặt lại">
                                 <i class="fas fa-times"></i>
                             </a>
                         </form>
 
-                        <!-- Các nút thêm / tiếp nhận học sinh -->
-                        <div class="d-flex align-items-center" style="gap: 8px;">
+                        <!-- Các nút sắp xếp & thao tác -->
+                        <div class="d-flex align-items-center flex-wrap" style="gap: 8px;">
+                            <!-- Dropdown sắp xếp Alpha -->
+                            <div class="dropdown">
+                                <button class="btn btn-outline-primary btn-sm font-weight-bold dropdown-toggle" type="button" id="sortDropdownBtn" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                    <i class="fas fa-sort-alpha-down mr-1"></i> <span id="currentSortLabel" th:text="${currentSort == 'name_desc' ? 'Tên: Z → A' : (currentSort == 'fullname_asc' ? 'Họ đệm: A → Z' : (currentSort == 'id_asc' ? 'Tài khoản' : 'Tên: A → Z'))}">Tên: A → Z</span>
+                                </button>
+                                <div class="dropdown-menu dropdown-menu-right shadow-sm border-0" aria-labelledby="sortDropdownBtn" style="font-size: 0.86rem; min-width: 215px;">
+                                    <h6 class="dropdown-header text-uppercase text-muted small font-weight-bold">Tùy chọn sắp xếp</h6>
+                                    <a class="dropdown-item sort-opt" href="javascript:void(0)" onclick="applyClientSort('name_asc', 'Tên: A → Z')"
+                                       th:classappend="${currentSort == null or currentSort == 'name_asc'} ? 'active font-weight-bold' : ''">
+                                        <i class="fas fa-sort-alpha-down text-primary mr-2"></i><strong>Tên: A → Z</strong> (Chuẩn sổ điểm)
+                                    </a>
+                                    <a class="dropdown-item sort-opt" href="javascript:void(0)" onclick="applyClientSort('name_desc', 'Tên: Z → A')"
+                                       th:classappend="${currentSort == 'name_desc'} ? 'active font-weight-bold' : ''">
+                                        <i class="fas fa-sort-alpha-up text-secondary mr-2"></i>Tên: Z → A
+                                    </a>
+                                    <div class="dropdown-divider"></div>
+                                    <a class="dropdown-item sort-opt" href="javascript:void(0)" onclick="applyClientSort('fullname_asc', 'Họ đệm: A → Z')"
+                                       th:classappend="${currentSort == 'fullname_asc'} ? 'active font-weight-bold' : ''">
+                                        <i class="fas fa-sort-amount-down-alt text-info mr-2"></i>Họ và tên đệm: A → Z
+                                    </a>
+                                    <a class="dropdown-item sort-opt" href="javascript:void(0)" onclick="applyClientSort('id_asc', 'Tài khoản')"
+                                       th:classappend="${currentSort == 'id_asc'} ? 'active font-weight-bold' : ''">
+                                        <i class="fas fa-id-card text-success mr-2"></i>Tài khoản: A → Z
+                                    </a>
+                                </div>
+                            </div>
+
+                            <button type="button" class="btn btn-primary btn-sm font-weight-bold"
+                                    data-toggle="modal" data-target="#importStudentExcelModal">
+                                <i class="fas fa-file-excel mr-1"></i> Nhập từ Excel (Tạo tài khoản tự động)
+                            </button>
+
                             <button type="button" class="btn btn-warning btn-sm text-dark font-weight-bold"
                                     data-toggle="modal" data-target="#addExistingStudentModal">
                                 <i class="fas fa-user-check mr-1"></i>
@@ -296,6 +377,41 @@
                         </div>
                     </div>
 
+                    <!-- Thanh lọc chữ cái Alpha (A, B, C...) -->
+                    <div class="alpha-filter-bar shadow-sm d-flex align-items-center justify-content-between flex-wrap">
+                        <div class="d-flex align-items-center flex-wrap" style="gap: 2px;">
+                            <span class="text-muted small mr-2 font-weight-bold">
+                                <i class="fas fa-font text-primary mr-1"></i>Lọc Tên:
+                            </span>
+                            <button type="button" class="alpha-btn active" data-letter="ALL" onclick="filterByLetter('ALL', this)">Tất cả</button>
+                            <button type="button" class="alpha-btn" data-letter="A" onclick="filterByLetter('A', this)">A</button>
+                            <button type="button" class="alpha-btn" data-letter="B" onclick="filterByLetter('B', this)">B</button>
+                            <button type="button" class="alpha-btn" data-letter="C" onclick="filterByLetter('C', this)">C</button>
+                            <button type="button" class="alpha-btn" data-letter="D" onclick="filterByLetter('D', this)">D</button>
+                            <button type="button" class="alpha-btn" data-letter="Đ" onclick="filterByLetter('Đ', this)">Đ</button>
+                            <button type="button" class="alpha-btn" data-letter="E" onclick="filterByLetter('E', this)">E</button>
+                            <button type="button" class="alpha-btn" data-letter="G" onclick="filterByLetter('G', this)">G</button>
+                            <button type="button" class="alpha-btn" data-letter="H" onclick="filterByLetter('H', this)">H</button>
+                            <button type="button" class="alpha-btn" data-letter="K" onclick="filterByLetter('K', this)">K</button>
+                            <button type="button" class="alpha-btn" data-letter="L" onclick="filterByLetter('L', this)">L</button>
+                            <button type="button" class="alpha-btn" data-letter="M" onclick="filterByLetter('M', this)">M</button>
+                            <button type="button" class="alpha-btn" data-letter="N" onclick="filterByLetter('N', this)">N</button>
+                            <button type="button" class="alpha-btn" data-letter="O" onclick="filterByLetter('O', this)">O</button>
+                            <button type="button" class="alpha-btn" data-letter="P" onclick="filterByLetter('P', this)">P</button>
+                            <button type="button" class="alpha-btn" data-letter="Q" onclick="filterByLetter('Q', this)">Q</button>
+                            <button type="button" class="alpha-btn" data-letter="R" onclick="filterByLetter('R', this)">R</button>
+                            <button type="button" class="alpha-btn" data-letter="S" onclick="filterByLetter('S', this)">S</button>
+                            <button type="button" class="alpha-btn" data-letter="T" onclick="filterByLetter('T', this)">T</button>
+                            <button type="button" class="alpha-btn" data-letter="U" onclick="filterByLetter('U', this)">U</button>
+                            <button type="button" class="alpha-btn" data-letter="V" onclick="filterByLetter('V', this)">V</button>
+                            <button type="button" class="alpha-btn" data-letter="X" onclick="filterByLetter('X', this)">X</button>
+                            <button type="button" class="alpha-btn" data-letter="Y" onclick="filterByLetter('Y', this)">Y</button>
+                        </div>
+                        <div class="small text-muted font-weight-bold ml-auto pl-2 py-1">
+                            Hiển thị: <strong class="text-primary" id="visibleStudentCount" th:text="${totalStudents}">0</strong>/<span th:text="${totalStudents}">0</span> học sinh
+                        </div>
+                    </div>
+
                     <!-- Thông tin sĩ số -->
                     <div class="d-flex align-items-center justify-content-between mb-2">
                         <span class="text-muted" style="font-size: 0.88rem;">
@@ -305,7 +421,7 @@
                                   th:text="'(lọc theo: &quot;' + ${keyword} + '&quot;)'"></span>
                         </span>
                         <span class="text-muted" style="font-size: 0.85rem;" th:if="${selectedClass.homeroomTeacher != null}">
-                            GVCN: <strong class="text-dark" th:text="${selectedClass.homeroomTeacher.fullName}"></strong>
+                            GVCN: <strong class="text-dark" th:text="${selectedClass.homeroomTeacher.fullName != null ? selectedClass.homeroomTeacher.fullName : selectedClass.homeroomTeacher.id}"></strong>
                             <span class="text-muted" th:text="'(@' + ${selectedClass.homeroomTeacher.id} + ')'"></span>
                         </span>
                     </div>
@@ -313,11 +429,14 @@
                     <!-- Bảng học sinh -->
                     <div class="card shadow-sm border-0 mb-4">
                         <div class="table-responsive">
-                            <table class="table table-hover student-table mb-0">
+                            <table class="table table-hover student-table mb-0" id="mainStudentTable">
                                 <thead>
                                 <tr>
                                     <th class="text-center" style="width: 50px;">STT</th>
-                                    <th>Học sinh</th>
+                                    <th class="sortable-th text-nowrap" onclick="toggleStudentSort()" title="Bấm để đảo thứ tự sắp xếp Tên A-Z / Z-A">
+                                        <span>Học sinh</span>
+                                        <i id="studentSortIcon" class="fas fa-sort-alpha-down ml-1 text-primary"></i>
+                                    </th>
                                     <th>Tài khoản</th>
                                     <th>Email</th>
                                     <th>Số điện thoại</th>
@@ -337,7 +456,8 @@
                                         </span>
                                     </td>
                                 </tr>
-                                <tr th:each="student, stat : ${students}">
+                                <tr th:each="student, stat : ${students}" class="student-row"
+                                    th:attr="data-full-name=${student.fullName}, data-first-name=${student.firstName}, data-student-id=${student.id}">
                                     <td class="text-center font-weight-bold text-muted" th:text="${stat.count}"></td>
                                     <td>
                                         <div class="d-flex align-items-center">
@@ -414,12 +534,17 @@
                         (Khối <span th:text="${selectedClass.grade}"></span>, Năm <span th:text="${selectedClass.schoolYear}"></span>)
                     </div>
                     <div class="form-group">
-                        <label class="font-weight-bold">Tên đăng nhập (Tài khoản) <span class="text-danger">*</span></label>
-                        <input type="text" name="username" class="form-control" placeholder="Ví dụ: hs_nguyenvana" required autocomplete="off">
+                        <label class="font-weight-bold">Họ và tên học sinh <span class="text-danger">*</span></label>
+                        <input type="text" id="hmFullName" name="fullName" class="form-control" placeholder="Ví dụ: Trương Bảo Ngọc" required oninput="suggestHomeroomUsername()">
                     </div>
                     <div class="form-group">
-                        <label class="font-weight-bold">Họ và tên học sinh <span class="text-danger">*</span></label>
-                        <input type="text" name="fullName" class="form-control" placeholder="Ví dụ: Nguyễn Văn A" required>
+                        <label class="font-weight-bold">Ngày sinh (tùy chọn — để tự tạo tài khoản &amp; mật khẩu)</label>
+                        <input type="text" id="hmDob" class="form-control" placeholder="dd/MM/yyyy (Ví dụ: 15/08/2018)" oninput="suggestHomeroomUsername()">
+                        <small class="form-text text-muted">Nhập họ tên + ngày sinh để tự gợi ý tài khoản dạng <code>ngoc.tb.150818</code></small>
+                    </div>
+                    <div class="form-group">
+                        <label class="font-weight-bold">Tên đăng nhập (Tài khoản) <span class="text-danger">*</span></label>
+                        <input type="text" id="hmUsername" name="username" class="form-control" placeholder="Ví dụ: ngoc.tb.150818" required autocomplete="off" oninput="this.dataset.manual='1'">
                     </div>
                     <div class="form-group">
                         <label class="font-weight-bold">Mật khẩu khởi tạo <span class="text-danger">*</span></label>
@@ -497,5 +622,472 @@
 <script th:src="@{/vendors/bootstrap/dist/js/bootstrap.bundle.min.js}"></script>
 <script th:src="@{/build/js/custom.min.js}"></script>
 <script th:src="@{/js/loader.js}"></script>
+
+<!-- Modal 3: Nhập học sinh từ Excel & Sinh tài khoản tự động -->
+<div th:if="${selectedClass != null}" class="modal fade" id="importStudentExcelModal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg" role="document" style="max-width: 920px;">
+        <div class="modal-content" style="border-radius: 12px; overflow: hidden; border: none; box-shadow: 0 10px 30px rgba(0,0,0,0.2);">
+            <div class="modal-header bg-primary text-white py-3">
+                <h5 class="modal-title font-weight-bold">
+                    <i class="fas fa-file-excel mr-2"></i>Nhập học sinh từ Excel &amp; Sinh tài khoản tự động
+                </h5>
+                <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+            </div>
+            <div class="modal-body p-4" style="background-color: #f8fafc; max-height: calc(100vh - 180px); overflow-y: auto;">
+
+                <!-- Header info bar -->
+                <div class="d-flex align-items-center justify-content-between p-3 mb-3 bg-white border rounded shadow-sm">
+                    <div>
+                        <div class="text-muted small">Lớp tiếp nhận học sinh:</div>
+                        <h6 class="mb-0 font-weight-bold text-primary">
+                            <i class="fas fa-door-open mr-1"></i><span th:text="${selectedClass.className}"></span>
+                            <span class="badge badge-info ml-2" th:text="${selectedClass.schoolYear}"></span>
+                        </h6>
+                    </div>
+                    <div>
+                        <a th:href="@{/teacher/homeroom/student-template(classId=${selectedClass.id})}"
+                           class="btn btn-outline-primary btn-sm font-weight-bold shadow-sm"
+                           title="Tải mẫu Excel chuẩn có sẵn hướng dẫn và dữ liệu mẫu">
+                            <i class="fas fa-download mr-1"></i> Tải file Excel mẫu (.xlsx)
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Form Upload & Configuration -->
+                <div id="importFormSection" class="bg-white p-3 border rounded shadow-sm mb-3">
+                    <div class="form-group mb-3">
+                        <label class="font-weight-bold text-dark mb-1">
+                            1. Chọn file Excel danh sách học sinh <span class="text-danger">*</span>
+                        </label>
+                        <div class="custom-file">
+                            <input type="file" class="custom-file-input" id="studentExcelFile" accept=".xlsx, .xls" onchange="onExcelFileSelected(this)">
+                            <label class="custom-file-label" for="studentExcelFile" id="studentExcelFileLabel">Chọn file .xlsx hoặc .xls...</label>
+                        </div>
+                        <small class="form-text text-muted mt-1">
+                            <i class="fas fa-info-circle mr-1 text-primary"></i>Hệ thống hỗ trợ cả file mẫu chuẩn và file xuất từ vnEdu, SMAS hoặc CSDL ngành (chỉ cần có cột <strong>Họ và tên</strong>).
+                        </small>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group mb-2">
+                                <label class="font-weight-bold text-dark mb-1">2. Quy tắc sinh Tên đăng nhập</label>
+                                <select class="form-control form-control-sm font-weight-bold" id="usernameScheme">
+                                    <option value="NAME_DOB" selected>[tên].[họ_đệm].[ddMMyy] (VD: ngoc.tb.150818 - Khuyên dùng)</option>
+                                    <option value="CLASS_ORDER">hs_[lớp]_[stt] (VD: hs_9a1_01)</option>
+                                    <option value="NAME_CLASS">[tên].[họ].[lớp] (VD: an.nv.9a1)</option>
+                                    <option value="STUDENT_CODE">Theo Mã học sinh: hs_[mã] (nếu có)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group mb-2">
+                                <label class="font-weight-bold text-dark mb-1">3. Mật khẩu khởi tạo</label>
+                                <div class="input-group input-group-sm">
+                                    <div class="input-group-prepend">
+                                        <span class="input-group-text"><i class="fas fa-key"></i></span>
+                                    </div>
+                                    <input type="text" class="form-control" id="defaultPassword" value="123456" placeholder="Mặc định: 123456">
+                                </div>
+                                <small class="form-text text-muted">Ưu tiên theo <strong>Ngày sinh</strong> (ddMMyyyy) nếu file có, nếu trống dùng mật khẩu trên.</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-3 text-right">
+                        <button type="button" class="btn btn-info font-weight-bold" id="btnPreviewImport" onclick="previewExcelImport()">
+                            <i class="fas fa-search mr-1"></i> Đọc &amp; Xem trước danh sách (Preview)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Preview Area (Hidden by default) -->
+                <div id="previewArea" style="display: none;" class="bg-white p-3 border rounded shadow-sm">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <h6 class="font-weight-bold text-dark mb-0">
+                            <i class="fas fa-list-ol mr-1 text-primary"></i> Danh sách đọc được từ file:
+                        </h6>
+                        <div id="previewBadges"></div>
+                    </div>
+
+                    <div class="table-responsive" style="max-height: 280px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 6px;">
+                        <table class="table table-sm table-hover table-bordered mb-0" id="previewTable" style="font-size: 0.85rem;">
+                            <thead class="thead-light">
+                                <tr>
+                                    <th style="width: 45px;" class="text-center">STT</th>
+                                    <th>Họ và tên</th>
+                                    <th style="width: 105px;" class="text-center">Ngày sinh</th>
+                                    <th style="width: 150px;">Tên đăng nhập</th>
+                                    <th style="width: 110px;">Mật khẩu</th>
+                                    <th style="width: 180px;">Tình trạng</th>
+                                </tr>
+                            </thead>
+                            <tbody id="previewTableBody"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="mt-3 d-flex align-items-center justify-content-between">
+                        <span class="text-muted small">
+                            <i class="fas fa-shield-alt text-success mr-1"></i>Hệ thống tự động kiểm tra chống trùng lặp với CSDL toàn trường &amp; lớp.
+                        </span>
+                        <button type="button" class="btn btn-success font-weight-bold px-4" id="btnExecuteImport" onclick="executeExcelImport()">
+                            <i class="fas fa-bolt mr-1"></i> Xác nhận tạo tài khoản
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Result Area (Hidden by default) -->
+                <div id="resultArea" style="display: none;" class="p-3 border rounded shadow-sm bg-white mt-3">
+                    <div class="alert alert-success d-flex align-items-center" role="alert">
+                        <i class="fas fa-check-circle fa-2x mr-3 text-success"></i>
+                        <div>
+                            <h6 class="alert-heading font-weight-bold mb-1" id="resultTitle">Tạo tài khoản học sinh thành công!</h6>
+                            <p class="mb-0" id="resultDesc"></p>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center justify-content-between mt-3 pt-2 border-top">
+                        <button type="button" class="btn btn-primary font-weight-bold" id="btnDownloadCredentials" onclick="downloadCredentialReport()">
+                            <i class="fas fa-file-excel mr-1"></i> Tải file Excel danh sách tài khoản &amp; mật khẩu
+                        </button>
+                        <button type="button" class="btn btn-secondary font-weight-bold" onclick="window.location.reload()">
+                            <i class="fas fa-sync-alt mr-1"></i> Hoàn tất &amp; Tải lại trang
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+            <div class="modal-footer bg-light py-2">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Đóng</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script th:inline="javascript">
+/*<![CDATA[*/
+var currentCreatedStudents = [];
+var currentClassName = /*[[${selectedClass != null ? selectedClass.className : ''}]]*/ '';
+var currentClassId = /*[[${selectedClass != null ? selectedClass.id : 0}]]*/ 0;
+
+function suggestHomeroomUsername() {
+    var nameEl = document.getElementById('hmFullName');
+    var dobEl = document.getElementById('hmDob');
+    var userEl = document.getElementById('hmUsername');
+    if (!nameEl || !userEl || userEl.dataset.manual === '1') return;
+
+    var rawName = (nameEl.value || '').trim();
+    if (!rawName) { userEl.value = ''; return; }
+
+    var toSlug = function(s) {
+        return (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+            .replace(/đ/g, 'd').replace(/Đ/g, 'D')
+            .replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
+    };
+    var parts = rawName.split(/\s+/);
+    var slug = parts.length === 1 ? toSlug(parts[0]) : (toSlug(parts[parts.length - 1]) + '.' + parts.slice(0, -1).map(function(p){ return toSlug(p).charAt(0); }).join(''));
+
+    var digits = (dobEl ? dobEl.value : '').replace(/\D/g, '');
+    if (digits.length === 8) {
+        slug += '.' + digits.substring(0, 4) + digits.substring(6, 8);
+    }
+    userEl.value = slug;
+}
+
+function onExcelFileSelected(input) {
+    if (input.files && input.files[0]) {
+        $('#studentExcelFileLabel').text(input.files[0].name);
+        $('#previewArea').hide();
+        $('#resultArea').hide();
+    }
+}
+
+function previewExcelImport() {
+    var fileInput = document.getElementById('studentExcelFile');
+    if (!fileInput.files || fileInput.files.length === 0) {
+        alert('Vui lòng chọn một file Excel (.xlsx hoặc .xls)!');
+        return;
+    }
+    var file = fileInput.files[0];
+    var scheme = $('#usernameScheme').val();
+    var defaultPass = $('#defaultPassword').val() || '123456';
+
+    var btn = $('#btnPreviewImport');
+    var origHtml = btn.html();
+    btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin mr-1"></i>Đang đọc file...');
+
+    var formData = new FormData();
+    formData.append('file', file);
+    formData.append('classId', currentClassId);
+    formData.append('usernameScheme', scheme);
+    formData.append('defaultPassword', defaultPass);
+
+    $.ajax({
+        url: '/teacher/homeroom/import-students-preview',
+        type: 'POST',
+        data: formData,
+        processData: false,
+        contentType: false,
+        success: function(res) {
+            btn.prop('disabled', false).html(origHtml);
+            if (!res || !res.success) {
+                alert(res && res.message ? res.message : 'Lỗi khi đọc file Excel!');
+                return;
+            }
+            renderPreview(res);
+        },
+        error: function(xhr) {
+            btn.prop('disabled', false).html(origHtml);
+            var msg = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : 'Lỗi máy chủ khi đọc file!';
+            alert(msg);
+        }
+    });
+}
+
+function renderPreview(res) {
+    $('#previewArea').show();
+    $('#resultArea').hide();
+
+    var badgesHtml = '<span class="badge badge-primary mr-1">Tổng: ' + res.totalRows + '</span>' +
+                     '<span class="badge badge-success mr-1">Hợp lệ: ' + res.validCount + '</span>' +
+                     '<span class="badge badge-warning mr-1 text-dark">Đã có (bỏ qua): ' + res.existingCount + '</span>' +
+                     (res.invalidCount > 0 ? '<span class="badge badge-danger">Lỗi: ' + res.invalidCount + '</span>' : '');
+    $('#previewBadges').html(badgesHtml);
+
+    var tbody = $('#previewTableBody');
+    tbody.empty();
+
+    if (!res.rows || res.rows.length === 0) {
+        tbody.append('<tr><td colspan="6" class="text-center text-muted py-3">Không có dữ liệu học sinh trong file.</td></tr>');
+        $('#btnExecuteImport').prop('disabled', true);
+        return;
+    }
+
+    res.rows.forEach(function(r) {
+        var statusBadge = '';
+        if (r.status === 'READY') {
+            statusBadge = '<span class="badge badge-success"><i class="fas fa-check mr-1"></i>Sẵn sàng tạo</span>';
+        } else if (r.status === 'EXISTED') {
+            statusBadge = '<span class="badge badge-warning text-dark"><i class="fas fa-info-circle mr-1"></i>Đã có trong lớp (bỏ qua)</span>';
+        } else {
+            statusBadge = '<span class="badge badge-danger"><i class="fas fa-exclamation-triangle mr-1"></i>' + (r.message || 'Lỗi') + '</span>';
+        }
+
+        var tr = $('<tr></tr>');
+        tr.append('<td class="text-center font-weight-bold">' + r.order + '</td>');
+        tr.append('<td><strong>' + r.fullName + '</strong></td>');
+        tr.append('<td class="text-center">' + (r.dob || '—') + '</td>');
+        tr.append('<td><code class="text-primary font-weight-bold">' + (r.generatedUsername || '—') + '</code></td>');
+        tr.append('<td><code>' + (r.generatedPassword || '—') + '</code></td>');
+        tr.append('<td>' + statusBadge + '</td>');
+        tbody.append(tr);
+    });
+
+    $('#btnExecuteImport').prop('disabled', res.validCount === 0);
+}
+
+function executeExcelImport() {
+    var fileInput = document.getElementById('studentExcelFile');
+    if (!fileInput.files || fileInput.files.length === 0) return;
+
+    var btn = $('#btnExecuteImport');
+    var origHtml = btn.html();
+    btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin mr-1"></i>Đang khởi tạo tài khoản...');
+
+    var formData = new FormData();
+    formData.append('file', fileInput.files[0]);
+    formData.append('classId', currentClassId);
+    formData.append('usernameScheme', $('#usernameScheme').val());
+    formData.append('defaultPassword', $('#defaultPassword').val() || '123456');
+
+    $.ajax({
+        url: '/teacher/homeroom/import-students-execute',
+        type: 'POST',
+        data: formData,
+        processData: false,
+        contentType: false,
+        success: function(res) {
+            btn.prop('disabled', false).html(origHtml);
+            if (!res || !res.success) {
+                alert(res && res.message ? res.message : 'Lỗi khi tạo tài khoản!');
+                return;
+            }
+            currentCreatedStudents = res.createdStudents || [];
+            $('#importFormSection').slideUp();
+            $('#previewArea').slideUp();
+            $('#resultArea').show();
+            $('#resultTitle').text('Đã cấp thành công ' + res.createdCount + ' tài khoản học sinh!');
+            $('#resultDesc').text(res.message);
+        },
+        error: function(xhr) {
+            btn.prop('disabled', false).html(origHtml);
+            var msg = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : 'Lỗi máy chủ khi tạo tài khoản!';
+            alert(msg);
+        }
+    });
+}
+
+function downloadCredentialReport() {
+    if (!currentCreatedStudents || currentCreatedStudents.length === 0) {
+        alert('Không có danh sách tài khoản vừa cấp để tải về.');
+        return;
+    }
+    fetch('/teacher/homeroom/export-imported-credentials', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            className: currentClassName,
+            students: currentCreatedStudents
+        })
+    })
+    .then(function(resp) { return resp.blob(); })
+    .then(function(blob) {
+        var url = window.URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'Tai_Khoan_Hoc_Sinh_' + (currentClassName || 'Lop').replace(/\s+/g, '_') + '.xlsx';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+    })
+    .catch(function(err) {
+        alert('Lỗi khi tải file kết quả: ' + err);
+    });
+}
+
+// ══════════════════════════════════════════════════════════════
+// XỬ LÝ SẮP XẾP ALPHA & LỌC THEO CHỮ CÁI TÊN HỌC SINH
+// ══════════════════════════════════════════════════════════════
+var currentSortMode = /*[[${currentSort != null ? currentSort : 'name_asc'}]]*/ 'name_asc';
+var currentLetterFilter = 'ALL';
+
+function getInitialLetter(name) {
+    if (!name) return '';
+    var ch = name.trim().charAt(0).toUpperCase();
+    var base = ch.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    if (ch === 'Đ') return 'Đ';
+    return base;
+}
+
+function updateRowOrderNumbers() {
+    var count = 0;
+    $('#mainStudentTable tbody tr.student-row').each(function() {
+        if ($(this).is(':visible')) {
+            count++;
+            $(this).find('td:first').text(count);
+        }
+    });
+    $('#visibleStudentCount').text(count);
+}
+
+function applyClientSort(mode, label) {
+    currentSortMode = mode;
+    if (label) {
+        $('#currentSortLabel').text(label);
+    }
+    
+    // Cập nhật icon trên header
+    var $icon = $('#studentSortIcon');
+    if (mode === 'name_desc') {
+        $icon.removeClass('fa-sort-alpha-down').addClass('fa-sort-alpha-up');
+    } else {
+        $icon.removeClass('fa-sort-alpha-up').addClass('fa-sort-alpha-down');
+    }
+    
+    // Cập nhật active dropdown
+    $('.sort-opt').removeClass('active font-weight-bold');
+    $('.sort-opt[onclick*="' + mode + '"]').addClass('active font-weight-bold');
+
+    var rows = $('#mainStudentTable tbody tr.student-row').get();
+    var collator = new Intl.Collator('vi', { sensitivity: 'base', numeric: true });
+
+    rows.sort(function(a, b) {
+        var firstA = $(a).attr('data-first-name') || '';
+        var firstB = $(b).attr('data-first-name') || '';
+        var fullA = $(a).attr('data-full-name') || '';
+        var fullB = $(b).attr('data-full-name') || '';
+        var idA = $(a).attr('data-student-id') || '';
+        var idB = $(b).attr('data-student-id') || '';
+
+        if (mode === 'name_desc') {
+            var cmp = collator.compare(firstB, firstA);
+            if (cmp !== 0) return cmp;
+            return collator.compare(fullB, fullA);
+        } else if (mode === 'fullname_asc') {
+            return collator.compare(fullA, fullB);
+        } else if (mode === 'id_asc') {
+            return idA.localeCompare(idB);
+        } else {
+            // name_asc: Tên A -> Z, trùng Tên thì xét Họ đệm
+            var cmp = collator.compare(firstA, firstB);
+            if (cmp !== 0) return cmp;
+            return collator.compare(fullA, fullB);
+        }
+    });
+
+    var tbody = $('#mainStudentTable tbody');
+    $.each(rows, function(index, row) {
+        tbody.append(row);
+    });
+
+    updateRowOrderNumbers();
+
+    // Cập nhật tham số URL để khi giáo viên F5 vẫn giữ nguyên sort
+    if (window.history && window.history.replaceState) {
+        var url = new URL(window.location.href);
+        url.searchParams.set('sort', mode);
+        window.history.replaceState(null, '', url.toString());
+        $('#formSortInput').val(mode);
+    }
+}
+
+function toggleStudentSort() {
+    if (currentSortMode === 'name_asc') {
+        applyClientSort('name_desc', 'Tên: Z → A');
+    } else {
+        applyClientSort('name_asc', 'Tên: A → Z');
+    }
+}
+
+function filterByLetter(letter, btn) {
+    currentLetterFilter = letter;
+    $('.alpha-btn').removeClass('active');
+    $(btn).addClass('active');
+
+    $('#mainStudentTable tbody tr.student-row').each(function() {
+        if (letter === 'ALL') {
+            $(this).show();
+        } else {
+            var firstName = $(this).attr('data-first-name') || '';
+            var initial = getInitialLetter(firstName);
+            if (initial === letter) {
+                $(this).show();
+            } else {
+                $(this).hide();
+            }
+        }
+    });
+
+    updateRowOrderNumbers();
+}
+
+// Khởi tạo: kiểm tra các chữ cái nào có học sinh thì hiển thị rõ
+$(document).ready(function() {
+    var availableLetters = {};
+    $('#mainStudentTable tbody tr.student-row').each(function() {
+        var firstName = $(this).attr('data-first-name') || '';
+        var init = getInitialLetter(firstName);
+        if (init) availableLetters[init] = true;
+    });
+
+    $('.alpha-btn').each(function() {
+        var l = $(this).attr('data-letter');
+        if (l !== 'ALL' && !availableLetters[l]) {
+            $(this).addClass('empty-letter').attr('title', 'Không có học sinh nào vần ' + l);
+        }
+    });
+});
+/*]]>*/
+</script>
+
 </body>
 </html>

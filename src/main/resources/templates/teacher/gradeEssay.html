@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="'Chấm Bài Tự Luận - ' + ${result.users != null ? result.users.fullName : 'Học sinh'}">Chấm Bài Thi Tự Luận</title>
+    <!-- Bootstrap 5.2.0 & FontAwesome -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.0/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- KaTeX for Scientific Formulas -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/mhchem.min.js"></script>
+    <style>
+        body {
+            background: #f1f5f9;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            color: #1e293b;
+        }
+        /* Sticky Top Header Workspace */
+        .workspace-header {
+            position: sticky;
+            top: 0;
+            z-index: 1020;
+            background: #ffffff;
+            border-bottom: 2px solid #e2e8f0;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            padding: 12px 24px;
+        }
+        .score-pill-group {
+            display: inline-flex;
+            align-items: center;
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            padding: 6px 14px;
+            gap: 16px;
+        }
+        .score-pill-item {
+            display: flex;
+            flex-direction: column;
+            line-height: 1.2;
+        }
+        .score-pill-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            font-weight: 700;
+            color: #64748b;
+            letter-spacing: 0.5px;
+        }
+        .score-pill-val {
+            font-size: 18px;
+            font-weight: 800;
+        }
+        /* Split Screen Cards */
+        .card-student-work {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 22px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        }
+        .card-grading-rubric {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+            border-top: 4px solid #2563eb;
+        }
+        /* Rubric Item Checkbox (Todo Style) */
+        .rubric-todo-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 10px 14px;
+            border-radius: 8px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .rubric-todo-item:hover {
+            background: #f1f5f9;
+            border-color: #cbd5e1;
+        }
+        .rubric-todo-item.active {
+            background: #eff6ff;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 1px #3b82f6;
+        }
+        .rubric-todo-checkbox {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            accent-color: #2563eb;
+            margin-top: 2px;
+            flex-shrink: 0;
+        }
+        .rubric-points-badge {
+            background: #e0f2fe;
+            color: #0369a1;
+            font-weight: 700;
+            font-size: 12px;
+            padding: 2px 8px;
+            border-radius: 12px;
+            white-space: nowrap;
+        }
+        .rubric-todo-item.active .rubric-points-badge {
+            background: #2563eb;
+            color: #ffffff;
+        }
+        /* Essay Images */
+        .essay-image-thumb {
+            width: 120px;
+            height: 120px;
+            border-radius: 8px;
+            border: 2px solid #cbd5e1;
+            object-fit: cover;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .essay-image-thumb:hover {
+            transform: scale(1.05);
+            border-color: #2563eb;
+            box-shadow: 0 4px 12px rgba(37,99,235,0.2);
+        }
+        /* Quick Tags */
+        .quick-tag {
+            font-size: 12px;
+            padding: 3px 10px;
+            border-radius: 16px;
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            color: #334155;
+            cursor: pointer;
+            display: inline-block;
+            margin-right: 5px;
+            margin-bottom: 5px;
+            transition: all 0.15s;
+        }
+        .quick-tag:hover {
+            background: #e2e8f0;
+            border-color: #94a3b8;
+        }
+        .quick-tag.pos { color: #047857; background: #ecfdf5; border-color: #a7f3d0; }
+        .quick-tag.neg { color: #b91c1c; background: #fef2f2; border-color: #fecaca; }
+        /* Sticky Right Column */
+        .sticky-grading-col {
+            position: sticky;
+            top: 90px;
+            max-height: calc(100vh - 105px);
+            overflow-y: auto;
+            padding-right: 6px;
+        }
+        /* Custom Scrollbar */
+        .sticky-grading-col::-webkit-scrollbar {
+            width: 6px;
+        }
+        .sticky-grading-col::-webkit-scrollbar-thumb {
+            background-color: #cbd5e1;
+            border-radius: 4px;
+        }
+    
+        /* MCQ Option & Palette Styling */
+        .mcq-option-box {
+            display: flex;
+            align-items: center;
+            padding: 11px 16px;
+            border-radius: 8px;
+            border: 1.5px solid #e2e8f0;
+            background: #ffffff;
+            font-size: 14.5px;
+            line-height: 1.45;
+            transition: all 0.15s ease;
+        }
+        .mcq-option-box.opt-correct-chosen {
+            border-color: #10b981 !important;
+            background-color: #ecfdf5 !important;
+            box-shadow: 0 0 0 1px #10b981;
+            font-weight: 600;
+        }
+        .mcq-option-box.opt-wrong-chosen {
+            border-color: #ef4444 !important;
+            background-color: #fef2f2 !important;
+            box-shadow: 0 0 0 1px #ef4444;
+            font-weight: 600;
+        }
+        .mcq-option-box.opt-system-correct {
+            border-color: #10b981 !important;
+            border-style: dashed !important;
+            background-color: #f0fdf4 !important;
+        }
+        .mcq-prefix-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            font-weight: 700;
+            font-size: 13px;
+            margin-right: 12px;
+            flex-shrink: 0;
+        }
+        .prefix-normal { background: #f1f5f9; color: #475569; }
+        .prefix-correct { background: #10b981; color: #ffffff; }
+        .prefix-wrong { background: #ef4444; color: #ffffff; }
+
+        /* Ma trận câu hỏi tròn */
+        .question-pill-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 13px;
+            text-decoration: none;
+            transition: all 0.15s ease;
+        }
+        .question-pill-btn:hover {
+            transform: scale(1.15);
+            box-shadow: 0 3px 8px rgba(0,0,0,0.15);
+        }
+        .q-pill-correct { background: #10b981; color: #ffffff; }
+        .q-pill-wrong { background: #ef4444; color: #ffffff; }
+        .q-pill-empty { background: #94a3b8; color: #ffffff; }
+
+        .score-pill-clickable {
+            cursor: pointer;
+            transition: all 0.15s ease;
+            border-radius: 8px;
+            padding: 2px 6px;
+        }
+        .score-pill-clickable:hover {
+            background: #e2e8f0;
+            transform: translateY(-1px);
+        }
+
+    </style>
+</head>
+<body>
+
+<!-- ════════════════════ STICKY WORKSPACE HEADER ════════════════════ -->
+<header class="workspace-header">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <!-- Bên trái: Điều hướng & Thông tin học sinh -->
+        <div class="d-flex align-items-center gap-3">
+            <a th:href="@{/teacher/exams/{id}/essay-grading(id=${exam.id})}" class="btn btn-outline-secondary btn-sm rounded-pill font-weight-bold px-3">
+                <i class="fa-solid fa-arrow-left me-1"></i>Danh sách bài
+            </a>
+            <div>
+                <div class="d-flex align-items-center gap-2">
+                    <h5 class="font-weight-bold mb-0 text-dark" th:text="${result.users != null ? result.users.fullName : 'Học sinh'}">Nguyễn Văn A</h5>
+                    <span class="badge bg-primary text-white" th:if="${result.users != null and result.users.trackingClass != null}" th:text="'Lớp ' + ${result.users.trackingClass.className}">Lớp 9A</span>
+                    <span th:if="${result.pendingEssay}" class="badge bg-warning text-dark"><i class="fa-solid fa-hourglass-half me-1"></i>Chờ chấm</span>
+                    <span th:unless="${result.pendingEssay}" class="badge bg-success text-white"><i class="fa-solid fa-check me-1"></i>Đã chấm</span>
+                </div>
+                <div class="small text-muted" style="font-size: 12px;">
+                    Đề thi: <strong th:text="${exam.nameExam}">Kiểm tra KHTN</strong> &nbsp;•&nbsp;
+                    Nộp lúc: <span th:text="${result.endTime != null ? #dates.format(result.endTime, 'HH:mm dd/MM/yyyy') : '-'}">-</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Ở giữa: Bảng tổng hợp điểm thời gian thực (Live Scoring) -->
+        <div class="score-pill-group">
+            <div class="score-pill-item score-pill-clickable text-center" onclick="document.getElementById('tab-mcq-btn') && document.getElementById('tab-mcq-btn').click()" title="Bấm để xem chi tiết bài làm trắc nghiệm">
+                <span class="score-pill-label"><i class="fa-solid fa-list-check me-1 text-info"></i>Trắc nghiệm</span>
+                <span class="score-pill-val text-info" id="liveMcqScore" th:text="${result.mcqMark != null ? #numbers.formatDecimal(result.mcqMark, 1, 1) : '0.0'}">0.0</span>
+            </div>
+            <div class="text-muted fs-5 font-weight-bold">+</div>
+            <div class="score-pill-item score-pill-clickable text-center" onclick="document.getElementById('tab-essay-btn') && document.getElementById('tab-essay-btn').click()" title="Bấm để xem & chấm bài tự luận">
+                <span class="score-pill-label"><i class="fa-solid fa-feather-alt me-1 text-warning"></i>Tự luận</span>
+                <span class="score-pill-val text-warning" id="liveEssayScore" th:text="${result.essayMark != null ? #numbers.formatDecimal(result.essayMark, 1, 1) : '0.0'}">0.0</span>
+            </div>
+            <div class="text-muted fs-5 font-weight-bold">=</div>
+            <div class="score-pill-item text-center">
+                <span class="score-pill-label">Tổng kết (Thang 10)</span>
+                <span class="score-pill-val text-success" id="liveFinalScore" th:text="${result.mark != null ? #numbers.formatDecimal(result.mark, 1, 1) : '0.0'}">0.0</span>
+            </div>
+        </div>
+
+        <!-- Bên phải: Các nút lưu & chuyển bài -->
+        <div class="d-flex align-items-center gap-2">
+            <button type="button" class="btn btn-outline-primary btn-sm rounded-pill font-weight-bold px-3" onclick="saveGrading(false)">
+                <i class="fa-solid fa-floppy-disk me-1"></i>Lưu bài này
+            </button>
+            <button type="button" class="btn btn-success btn-sm rounded-pill font-weight-bold px-4 shadow-sm" onclick="saveGrading(true)">
+                <i class="fa-solid fa-check-double me-1"></i>Lưu & Chấm tiếp theo
+            </button>
+        </div>
+    </div>
+</header>
+
+<!-- ════════════════════ MAIN SPLIT-SCREEN WORKSPACE ════════════════════ -->
+<main class="container-fluid px-4 py-4">
+    <!-- ════════════════════ NAVIGATION TABS: TỰ LUẬN vs TRẮC NGHIỆM ════════════════════ -->
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+        <ul class="nav nav-pills gap-2 bg-white p-2 rounded-4 border shadow-sm" id="gradingNavTabs" role="tablist">
+            <li class="nav-item" role="presentation" th:if="${essayAnswers != null and !essayAnswers.isEmpty()}">
+                <button class="nav-link active font-weight-bold px-4 py-2 rounded-pill shadow-xs" id="tab-essay-btn" data-bs-toggle="pill" data-bs-target="#tab-essay-pane" type="button" role="tab">
+                    <i class="fa-solid fa-feather-alt me-2 text-warning"></i>Bài làm Tự luận
+                    <span class="badge bg-warning text-dark ms-2" th:text="${essayAnswers.size()} + ' câu'">2 câu</span>
+                </button>
+            </li>
+            <li class="nav-item" role="presentation" th:if="${mcqGradingList != null and !mcqGradingList.isEmpty()}">
+                <button class="nav-link font-weight-bold px-4 py-2 rounded-pill shadow-xs" th:classappend="${essayAnswers == null or essayAnswers.isEmpty() ? 'active' : ''}" id="tab-mcq-btn" data-bs-toggle="pill" data-bs-target="#tab-mcq-pane" type="button" role="tab">
+                    <i class="fa-solid fa-list-check me-2 text-primary"></i>Bài làm Trắc nghiệm
+                    <span class="badge bg-primary text-white ms-2" th:text="${mcqCorrectCount} + '/' + ${mcqGradingList.size()} + ' câu đúng'">4/4 đúng</span>
+                    <span class="badge bg-success text-white ms-1" th:text="${result.mcqMark != null ? #numbers.formatDecimal(result.mcqMark, 1, 1) : '0.0'} + ' đ'">6.0 đ</span>
+                </button>
+            </li>
+        </ul>
+
+        <!-- Badge tổng kết nhanh -->
+        <div class="d-flex align-items-center gap-2">
+            <span class="badge bg-white text-dark border px-3 py-2 font-weight-bold shadow-xs rounded-pill" style="font-size: 13px;">
+                <i class="fa-solid fa-layer-group text-primary me-1"></i>
+                Đề gồm: <strong th:text="${(mcqGradingList != null ? mcqGradingList.size() : 0) + (essayAnswers != null ? essayAnswers.size() : 0)}">6</strong> câu 
+                (<span class="text-primary font-weight-bold" th:text="${mcqGradingList != null ? mcqGradingList.size() : 0} + ' Trắc nghiệm'">4 TN</span> &bull; 
+                 <span class="text-warning font-weight-bold" th:text="${essayAnswers != null ? essayAnswers.size() : 0} + ' Tự luận'">2 TL</span>)
+            </span>
+        </div>
+    </div>
+
+    <div class="tab-content" id="gradingTabContent">
+        <!-- ═════════ TAB 1: BÀI LÀM TỰ LUẬN (SPLIT SCREEN CẦN CHẤM) ═════════ -->
+        <div class="tab-pane fade show active" id="tab-essay-pane" role="tabpanel" th:if="${essayAnswers != null and !essayAnswers.isEmpty()}">
+            <div class="row g-4">
+        <!-- ─── CỘT TRÁI (58%): ĐỀ BÀI & BÀI LÀM CỦA HỌC SINH ─── -->
+        <div class="col-lg-7">
+            <h5 class="font-weight-bold text-dark mb-3">
+                <i class="fa-solid fa-file-signature text-primary me-2"></i>Nội dung đề bài & Bài làm của học sinh
+            </h5>
+
+            <div th:each="ans, idx : ${essayAnswers}" class="card-student-work" th:id="'work_card_' + ${ans.id}">
+                <!-- Header câu hỏi -->
+                <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
+                    <span class="badge bg-primary fs-6 px-3 py-1 font-weight-bold">
+                        <i class="fa-solid fa-feather-alt me-1"></i>Câu tự luận #<span th:text="${idx.count}">1</span>
+                    </span>
+                    <span class="badge bg-light text-dark border font-weight-bold">
+                        Điểm tối đa: <strong class="text-primary" th:text="${exam != null ? exam.getQuestionMaxScore(ans.question) : (ans.question.maxScore != null ? ans.question.maxScore : 1.0)}">1.0</strong> đ
+                    </span>
+                </div>
+
+                <!-- Đề bài câu hỏi -->
+                <div class="p-3 mb-3 bg-light rounded border text-dark" style="font-size: 15px;">
+                    <div class="small text-muted font-weight-bold mb-1">ĐỀ BÀI:</div>
+                    <div class="math-content" th:utext="${ans.question.title}">Nội dung đề bài</div>
+                </div>
+
+                <!-- Lời giải mẫu / Hướng dẫn giải gợi ý (Có nút ẩn/hiện) -->
+                <div class="mb-3" th:if="${ans.question.optionA != null and !ans.question.optionA.isEmpty()}">
+                    <button type="button" class="btn btn-sm btn-link p-0 text-decoration-none text-muted font-weight-bold"
+                            th:onclick="|toggleSolution(${ans.id})|">
+                        <i class="fa-solid fa-lightbulb text-warning me-1"></i>
+                        <span th:id="'btn_sol_text_' + ${ans.id}">Xem hướng dẫn giải / Đáp án chuẩn</span>
+                        <i class="fa-solid fa-chevron-down ms-1" style="font-size: 11px;"></i>
+                    </button>
+                    <div class="p-3 mt-2 bg-light border border-info rounded small text-dark" th:id="'solution_box_' + ${ans.id}" style="display: none;">
+                        <div class="font-weight-bold text-info mb-1"><i class="fa-solid fa-key me-1"></i>Đáp án / Lời giải mẫu gợi ý:</div>
+                        <div class="math-content text-secondary" th:utext="${ans.question.optionA}">Lời giải</div>
+                    </div>
+                </div>
+
+                <!-- 1. BÀI LÀM VĂN BẢN CỦA HỌC SINH -->
+                <div class="mb-3">
+                    <div class="small font-weight-bold text-dark mb-1">
+                        <i class="fa-solid fa-pen-nib text-primary me-1"></i>Bài làm soạn thảo trực tiếp:
+                    </div>
+                    <div class="p-3 rounded border bg-white shadow-sm" style="min-height: 80px; font-size: 15px; line-height: 1.6;">
+                        <div th:if="${ans.content != null and !ans.content.isEmpty()}" class="math-content text-dark" th:utext="${ans.content}">Nội dung trả lời</div>
+                        <div th:unless="${ans.content != null and !ans.content.isEmpty()}" class="text-muted fst-italic small">
+                            (Học sinh không nhập nội dung văn bản ở khung này)
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. ẢNH CHỤP BÀI LÀM TRÊN GIẤY -->
+                <div>
+                    <div class="small font-weight-bold text-dark mb-1">
+                        <i class="fa-solid fa-camera text-primary me-1"></i>Ảnh chụp bài làm trên giấy:
+                    </div>
+                    <div th:if="${ans.hasImages()}" class="d-flex flex-wrap gap-3 p-3 bg-light rounded border">
+                        <th:block th:each="imgUrl : ${ans.getImageList()}">
+                            <div class="text-center">
+                                <img th:src="${imgUrl}" class="essay-image-thumb shadow-sm"
+                                     th:data-url="${imgUrl}"
+                                     onclick="openZoomModal(this.getAttribute('data-url'))"
+                                     title="Bấm để xem phóng to & xoay ảnh">
+                                <div class="text-muted mt-1" style="font-size: 11px;">Bấm để phóng to</div>
+                            </div>
+                        </th:block>
+                    </div>
+                    <div th:unless="${ans.hasImages()}" class="p-2 text-muted fst-italic small bg-light rounded border">
+                        (Học sinh không đính kèm ảnh bài làm)
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ─── CỘT PHẢI (42%): BAREM CHECKLIST VÀ CHẤM ĐIỂM (STICKY) ─── -->
+        <div class="col-lg-5">
+            <div class="sticky-grading-col">
+                <h5 class="font-weight-bold text-dark mb-3">
+                    <i class="fa-solid fa-list-check text-success me-2"></i>Barem chấm điểm (Checklist một chạm)
+                </h5>
+
+                <div th:each="ans, idx : ${essayAnswers}" class="card-grading-rubric" th:id="'rubric_card_' + ${ans.id}"
+                     th:data-answer-id="${ans.id}"
+                     th:data-max-score="${exam != null ? exam.getQuestionMaxScore(ans.question) : (ans.question.maxScore != null ? ans.question.maxScore : 1.0)}">
+                    
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="font-weight-bold text-dark fs-6">
+                            <i class="fa-solid fa-check-circle text-primary me-1"></i>Chấm Câu #<span th:text="${idx.count}">1</span>
+                        </span>
+                        <div class="d-flex align-items-center gap-1">
+                            <label class="small font-weight-bold text-muted mb-0 me-1">Điểm câu:</label>
+                            <input type="number" step="0.25" min="0" th:max="${exam != null ? exam.getQuestionMaxScore(ans.question) : (ans.question.maxScore != null ? ans.question.maxScore : 1.0)}"
+                                   class="form-control form-control-sm text-center font-weight-bold fs-6 text-primary answer-score-input"
+                                   th:id="'score_' + ${ans.id}"
+                                   th:value="${ans.score != null ? ans.score : 0.0}"
+                                   style="width: 80px;"
+                                   th:onchange="|onManualScoreChange(${ans.id})|">
+                            <span class="text-muted small">/ <span th:text="${exam != null ? exam.getQuestionMaxScore(ans.question) : (ans.question.maxScore != null ? ans.question.maxScore : 1.0)}">1.0</span> đ</span>
+                        </div>
+                    </div>
+
+                    <!-- Danh sách các tiêu chí Barem dạng Checklist/Todo -->
+                    <div class="mb-3">
+                        <label class="small font-weight-bold text-muted text-uppercase mb-2" style="font-size: 11px;">
+                            <i class="fa-solid fa-tasks text-primary me-1"></i>Tiêu chí đạt điểm (Tick chọn để tự động cộng điểm):
+                        </label>
+                        <div class="rubrics-list" th:id="'rubrics_list_' + ${ans.id}">
+                            <!-- Đọc các rubrics từ question.rubricsList -->
+                            <th:block th:each="r, rIdx : ${ans.question.rubricsList}">
+                                <div class="rubric-todo-item"
+                                     th:id="'rubric_item_' + ${ans.id} + '_' + ${r.step}"
+                                     th:data-points="${r.points}"
+                                     th:onclick="|toggleRubricItem(${ans.id}, ${r.step}, ${r.points})|">
+                                    <input type="checkbox"
+                                           class="rubric-todo-checkbox"
+                                           th:id="'rubric_chk_' + ${ans.id} + '_' + ${r.step}"
+                                           th:value="${r.step}"
+                                           th:data-points="${r.points}"
+                                           onclick="event.stopPropagation();"
+                                           th:onchange="|onCheckboxChange(${ans.id})|">
+                                    <div class="flex-grow-1">
+                                        <div class="d-flex justify-content-between align-items-center mb-1">
+                                            <span class="small font-weight-bold text-dark">Bước <span th:text="${r.step}">1</span></span>
+                                            <span class="rubric-points-badge">+<span th:text="${r.points}">0.5</span> đ</span>
+                                        </div>
+                                        <div class="small text-secondary math-content" th:utext="${r.description}">Tiêu chí</div>
+                                    </div>
+                                </div>
+                            </th:block>
+                            <!-- Nếu không có barem, hiển thị thông báo -->
+                            <div th:if="${ans.question.rubricsList == null or ans.question.rubricsList.isEmpty()}" class="p-2 text-muted small bg-light rounded">
+                                (Câu hỏi này chưa có barem chi tiết. Giáo viên có thể nhập điểm trực tiếp vào ô điểm phía trên).
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Gắn thẻ nhận xét nhanh (Quick Tags) -->
+                    <div class="mb-2">
+                        <label class="small font-weight-bold text-muted mb-1" style="font-size: 11px;">Nhận xét nhanh:</label>
+                        <div>
+                            <span class="quick-tag pos" th:data-ans-id="${ans.id}" data-text="Lập luận chặt chẽ, trình bày rõ ràng" onclick="appendFeedback(this.getAttribute('data-ans-id'), this.getAttribute('data-text'))">+ Lập luận tốt</span>
+                            <span class="quick-tag pos" th:data-ans-id="${ans.id}" data-text="Đúng phương pháp và ra kết quả chính xác" onclick="appendFeedback(this.getAttribute('data-ans-id'), this.getAttribute('data-text'))">+ Kết quả đúng</span>
+                            <span class="quick-tag neg" th:data-ans-id="${ans.id}" data-text="Sai công thức hoặc tính toán nhầm" onclick="appendFeedback(this.getAttribute('data-ans-id'), this.getAttribute('data-text'))">- Sai công thức</span>
+                            <span class="quick-tag neg" th:data-ans-id="${ans.id}" data-text="Thiếu đơn vị đo hoặc kết luận" onclick="appendFeedback(this.getAttribute('data-ans-id'), this.getAttribute('data-text'))">- Thiếu đơn vị</span>
+                            <span class="quick-tag neg" th:data-ans-id="${ans.id}" data-text="Cần trình bày các bước chi tiết hơn" onclick="appendFeedback(this.getAttribute('data-ans-id'), this.getAttribute('data-text'))">- Cần chi tiết hơn</span>
+                        </div>
+                    </div>
+
+                    <!-- Lời nhận xét từng câu -->
+                    <div class="form-group mb-0">
+                        <input type="text" class="form-control form-control-sm answer-feedback-input"
+                               th:id="'feedback_' + ${ans.id}"
+                               th:value="${ans.teacherFeedback}"
+                               placeholder="Lời phê / góp ý riêng cho câu này...">
+                    </div>
+                </div>
+
+                <!-- Nhận xét chung toàn bài thi -->
+                <div class="card p-3 border-0 shadow-sm mb-4" style="border-radius: 12px; background: #ffffff;">
+                    <label class="font-weight-bold small text-dark mb-1">
+                        <i class="fa-solid fa-comment-dots text-primary me-1"></i>Nhận xét chung cho cả bài thi:
+                    </label>
+                    <textarea class="form-control" rows="3" id="generalFeedback"
+                              placeholder="Lời phê chung của thầy cô (sẽ hiển thị cho học sinh và lưu vào sổ theo dõi)..."
+                              th:text="${result.generalFeedback}"></textarea>
+                    
+                    <div class="mt-3 d-flex justify-content-end gap-2">
+                        <button type="button" class="btn btn-outline-secondary font-weight-bold px-3" onclick="saveGrading(false)">
+                            <i class="fa-solid fa-floppy-disk me-1"></i>Lưu bài này
+                        </button>
+                        <button type="button" class="btn btn-success font-weight-bold px-4 shadow-sm" onclick="saveGrading(true)">
+                            <i class="fa-solid fa-check-double me-1"></i>Lưu & Chấm bài tiếp theo
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    </div> <!-- /#tab-essay-pane -->
+
+    <!-- ═════════ TAB 2: BÀI LÀM TRẮC NGHIỆM CHI TIẾT ═════════ -->
+    <div class="tab-pane fade" th:classappend="${essayAnswers == null or essayAnswers.isEmpty() ? 'show active' : ''}" id="tab-mcq-pane" role="tabpanel" th:if="${mcqGradingList != null and !mcqGradingList.isEmpty()}">
+        
+        <!-- 1. THẺ THỐNG KÊ TỔNG QUAN PHẦN TRẮC NGHIỆM -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-3 col-6">
+                <div class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100 border-start border-4 border-success">
+                    <div class="small text-muted font-weight-bold text-uppercase mb-1" style="font-size: 11px;">Số câu trả lời đúng</div>
+                    <div class="d-flex align-items-baseline gap-2">
+                        <span class="fs-3 font-weight-bold text-success" th:text="${mcqCorrectCount}">4</span>
+                        <span class="text-muted small">/ <strong th:text="${mcqGradingList.size()}">4</strong> câu</span>
+                    </div>
+                    <div class="small text-success mt-1 font-weight-medium">
+                        <i class="fa-solid fa-circle-check me-1"></i>Tỷ lệ: <span th:text="${mcqGradingList.size() > 0 ? #numbers.formatDecimal((mcqCorrectCount * 100.0 / mcqGradingList.size()), 1, 0) : '0'}">100</span>%
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 col-6">
+                <div class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100 border-start border-4 border-danger">
+                    <div class="small text-muted font-weight-bold text-uppercase mb-1" style="font-size: 11px;">Số câu trả lời sai</div>
+                    <div class="d-flex align-items-baseline gap-2">
+                        <span class="fs-3 font-weight-bold text-danger" th:text="${mcqWrongCount}">0</span>
+                        <span class="text-muted small">câu</span>
+                    </div>
+                    <div class="small text-danger mt-1 font-weight-medium">
+                        <i class="fa-solid fa-circle-xmark me-1"></i>Chưa chọn: <strong th:text="${mcqUnansweredCount}">0</strong> câu
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 col-6">
+                <div class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100 border-start border-4 border-primary">
+                    <div class="small text-muted font-weight-bold text-uppercase mb-1" style="font-size: 11px;">Điểm mỗi câu đúng</div>
+                    <div class="d-flex align-items-baseline gap-2">
+                        <span class="fs-3 font-weight-bold text-primary">+<span th:text="${#numbers.formatDecimal(pointsPerMcq, 1, 2)}">1.50</span></span>
+                        <span class="text-muted small">đ / câu</span>
+                    </div>
+                    <div class="small text-muted mt-1 font-weight-medium">
+                        <i class="fa-solid fa-scale-balanced me-1"></i>Hệ thống tự động chia đều
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 col-6">
+                <div class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100 border-start border-4 border-info">
+                    <div class="small text-muted font-weight-bold text-uppercase mb-1" style="font-size: 11px;">Tổng điểm trắc nghiệm</div>
+                    <div class="d-flex align-items-baseline gap-2">
+                        <span class="fs-3 font-weight-bold text-info" th:text="${result.mcqMark != null ? #numbers.formatDecimal(result.mcqMark, 1, 1) : '0.0'}">6.0</span>
+                        <span class="text-muted small">/ <strong th:text="${#numbers.formatDecimal(pointsPerMcq * mcqGradingList.size(), 1, 1)}">6.0</strong> đ</span>
+                    </div>
+                    <div class="small text-info mt-1 font-weight-medium">
+                        <i class="fa-solid fa-check-double me-1"></i>Tự động ghi nhận vào bài thi
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. MA TRẬN CÂU HỎI NHANH (QUICK NAVIGATION PALETTE) -->
+        <div class="card mb-4 border-0 shadow-sm rounded-4 bg-white">
+            <div class="card-body p-3">
+                <div class="d-flex align-items-center justify-content-between mb-2 flex-wrap gap-2">
+                    <span class="small font-weight-bold text-dark text-uppercase" style="letter-spacing: 0.5px;">
+                        <i class="fa-solid fa-map-location-dot text-primary me-2"></i>Ma trận câu hỏi trắc nghiệm (Bấm vào số để nhảy đến câu):
+                    </span>
+                    <div class="d-flex align-items-center gap-3 small font-weight-bold">
+                        <span><span class="badge bg-success rounded-circle p-1 me-1">✓</span>Câu đúng</span>
+                        <span><span class="badge bg-danger rounded-circle p-1 me-1">✗</span>Câu sai</span>
+                        <span><span class="badge bg-secondary rounded-circle p-1 me-1">⚪</span>Chưa chọn</span>
+                    </div>
+                </div>
+                <div class="d-flex flex-wrap gap-2 pt-1">
+                    <th:block th:each="item, iter : ${mcqGradingList}">
+                        <a th:href="'#mcq_card_' + ${iter.count}"
+                           class="question-pill-btn shadow-xs"
+                           th:classappend="${item.isCorrect ? 'q-pill-correct' : (item.chosen != null and item.chosen > 0 ? 'q-pill-wrong' : 'q-pill-empty')}"
+                           th:title="'Câu ' + ${iter.count} + ': ' + (${item.isCorrect} ? 'Đúng (+' + ${item.pointEarned} + ' đ)' : (${item.chosen != null and item.chosen > 0} ? 'Sai (0 đ)' : 'Chưa trả lời'))">
+                            <span th:text="${iter.count}">1</span>
+                        </a>
+                    </th:block>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. DANH SÁCH CHI TIẾT TỪNG CÂU HỎI TRẮC NGHIỆM -->
+        <div class="row justify-content-center">
+            <div class="col-lg-10 col-12">
+                <div th:each="item, iter : ${mcqGradingList}" class="card mb-4 shadow-sm border" th:id="'mcq_card_' + ${iter.count}" style="border-radius: 14px; overflow: hidden; border-color: #e2e8f0;">
+                    <!-- Header câu hỏi -->
+                    <div class="d-flex justify-content-between align-items-center py-2 px-3 flex-wrap gap-2"
+                         th:style="${item.isCorrect ? 'background: #f0fdf4; border-bottom: 1.5px solid #bbf7d0;' : 'background: #fef2f2; border-bottom: 1.5px solid #fecaca;'}">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge font-weight-bold shadow-xs" th:classappend="${item.isCorrect ? 'bg-success' : 'bg-danger'}" style="font-size: 13.5px; padding: 6px 12px; border-radius: 8px;">
+                                <i class="fa-solid me-1" th:classappend="${item.isCorrect ? 'fa-check' : 'fa-xmark'}"></i>
+                                Câu #<span th:text="${item.order != null ? item.order : iter.count}">1</span>
+                            </span>
+                            <span th:if="${item.level == 1}" class="badge bg-success-subtle text-success border border-success" style="font-size: 12px;">🟢 Nhận biết</span>
+                            <span th:if="${item.level == 2}" class="badge bg-info-subtle text-info border border-info" style="font-size: 12px;">🔵 Thông hiểu</span>
+                            <span th:if="${item.level == 3}" class="badge bg-danger-subtle text-danger border border-danger" style="font-size: 12px;">🔴 Vận dụng</span>
+                        </div>
+                        <div>
+                            <span th:if="${item.isCorrect}" class="badge bg-success text-white px-3 py-1 font-weight-bold" style="font-size: 13.5px; border-radius: 20px;">
+                                <i class="fa-solid fa-circle-check me-1"></i>Đúng: +<span th:text="${item.pointEarned != null ? #numbers.formatDecimal(item.pointEarned, 1, 2) : '1.50'}">1.50</span> đ
+                            </span>
+                            <span th:unless="${item.isCorrect}" class="badge bg-danger text-white px-3 py-1 font-weight-bold" style="font-size: 13.5px; border-radius: 20px;">
+                                <i class="fa-solid fa-circle-xmark me-1"></i>Sai: 0.0 đ <span class="fw-normal" style="opacity: 0.85;">(/ <span th:text="${item.maxPoint != null ? #numbers.formatDecimal(item.maxPoint, 1, 2) : '1.50'}">1.50</span> đ)</span>
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Thân câu hỏi -->
+                    <div class="card-body p-4 bg-white">
+                        <!-- Nội dung đề bài -->
+                        <div class="p-3 mb-3 bg-light rounded-3 border text-dark" style="font-size: 15.5px; line-height: 1.6;">
+                            <div class="small text-muted font-weight-bold mb-1"><i class="fa-solid fa-circle-question text-primary me-1"></i>ĐỀ BÀI:</div>
+                            <div class="math-content" th:utext="${item.title}">Nội dung đề bài</div>
+                        </div>
+
+                        <!-- 4 Phương án A, B, C, D -->
+                        <div class="d-flex flex-column gap-2 mb-2">
+                            <!-- Option A (1) -->
+                            <div th:if="${item.optionA != null and !item.optionA.isEmpty()}"
+                                 class="mcq-option-box"
+                                 th:classappend="${item.chosen == 1 and item.correct == 1 ? 'opt-correct-chosen' : (item.chosen == 1 and item.correct != 1 ? 'opt-wrong-chosen' : (item.correct == 1 ? 'opt-system-correct' : ''))}">
+                                <span class="mcq-prefix-badge"
+                                      th:classappend="${item.chosen == 1 and item.correct == 1 ? 'prefix-correct' : (item.chosen == 1 and item.correct != 1 ? 'prefix-wrong' : (item.correct == 1 ? 'prefix-correct' : 'prefix-normal'))}">A</span>
+                                <span class="math-content text-dark flex-grow-1" th:utext="${item.optionA}">Phương án A</span>
+                                <span th:if="${item.chosen == 1 and item.correct == 1}" class="badge bg-success ms-auto font-weight-bold px-2 py-1"><i class="fa-solid fa-check me-1"></i>Học sinh chọn &bull; Đúng</span>
+                                <span th:if="${item.chosen == 1 and item.correct != 1}" class="badge bg-danger ms-auto font-weight-bold px-2 py-1"><i class="fa-solid fa-xmark me-1"></i>Học sinh chọn &bull; Sai</span>
+                                <span th:if="${item.chosen != 1 and item.correct == 1}" class="badge bg-success-subtle text-success border border-success ms-auto font-weight-bold px-2 py-1"><i class="fa-solid fa-star me-1"></i>Đáp án đúng</span>
+                            </div>
+
+                            <!-- Option B (2) -->
+                            <div th:if="${item.optionB != null and !item.optionB.isEmpty()}"
+                                 class="mcq-option-box"
+                                 th:classappend="${item.chosen == 2 and item.correct == 2 ? 'opt-correct-chosen' : (item.chosen == 2 and item.correct != 2 ? 'opt-wrong-chosen' : (item.correct == 2 ? 'opt-system-correct' : ''))}">
+                                <span class="mcq-prefix-badge"
+                                      th:classappend="${item.chosen == 2 and item.correct == 2 ? 'prefix-correct' : (item.chosen == 2 and item.correct != 2 ? 'prefix-wrong' : (item.correct == 2 ? 'prefix-correct' : 'prefix-normal'))}">B</span>
+                                <span class="math-content text-dark flex-grow-1" th:utext="${item.optionB}">Phương án B</span>
+                                <span th:if="${item.chosen == 2 and item.correct == 2}" class="badge bg-success ms-auto font-weight-bold px-2 py-1"><i class="fa-solid fa-check me-1"></i>Học sinh chọn &bull; Đúng</span>
+                                <span th:if="${item.chosen == 2 and item.correct != 2}" class="badge bg-danger ms-auto font-weight-bold px-2 py-1"><i class="fa-solid fa-xmark me-1"></i>Học sinh chọn &bull; Sai</span>
+                                <span th:if="${item.chosen != 2 and item.correct == 2}" class="badge bg-success-subtle text-success border border-success ms-auto font-weight-bold px-2 py-1"><i class="fa-solid fa-star me-1"></i>Đáp án đúng</span>
+                            </div>
+
+                            <!-- Option C (3) -->
+                            <div th:if="${item.optionC != null and !item.optionC.isEmpty()}"
+                                 class="mcq-option-box"
+                                 th:classappend="${item.chosen == 3 and item.correct == 3 ? 'opt-correct-chosen' : (item.chosen == 3 and item.correct != 3 ? 'opt-wrong-chosen' : (item.correct == 3 ? 'opt-system-correct' : ''))}">
+                                <span class="mcq-prefix-badge"
+                                      th:classappend="${item.chosen == 3 and item.correct == 3 ? 'prefix-correct' : (item.chosen == 3 and item.correct != 3 ? 'prefix-wrong' : (item.correct == 3 ? 'prefix-correct' : 'prefix-normal'))}">C</span>
+                                <span class="math-content text-dark flex-grow-1" th:utext="${item.optionC}">Phương án C</span>
+                                <span th:if="${item.chosen == 3 and item.correct == 3}" class="badge bg-success ms-auto font-weight-bold px-2 py-1"><i class="fa-solid fa-check me-1"></i>Học sinh chọn &bull; Đúng</span>
+                                <span th:if="${item.chosen == 3 and item.correct != 3}" class="badge bg-danger ms-auto font-weight-bold px-2 py-1"><i class="fa-solid fa-xmark me-1"></i>Học sinh chọn &bull; Sai</span>
+                                <span th:if="${item.chosen != 3 and item.correct == 3}" class="badge bg-success-subtle text-success border border-success ms-auto font-weight-bold px-2 py-1"><i class="fa-solid fa-star me-1"></i>Đáp án đúng</span>
+                            </div>
+
+                            <!-- Option D (4) -->
+                            <div th:if="${item.optionD != null and !item.optionD.isEmpty()}"
+                                 class="mcq-option-box"
+                                 th:classappend="${item.chosen == 4 and item.correct == 4 ? 'opt-correct-chosen' : (item.chosen == 4 and item.correct != 4 ? 'opt-wrong-chosen' : (item.correct == 4 ? 'opt-system-correct' : ''))}">
+                                <span class="mcq-prefix-badge"
+                                      th:classappend="${item.chosen == 4 and item.correct == 4 ? 'prefix-correct' : (item.chosen == 4 and item.correct != 4 ? 'prefix-wrong' : (item.correct == 4 ? 'prefix-correct' : 'prefix-normal'))}">D</span>
+                                <span class="math-content text-dark flex-grow-1" th:utext="${item.optionD}">Phương án D</span>
+                                <span th:if="${item.chosen == 4 and item.correct == 4}" class="badge bg-success ms-auto font-weight-bold px-2 py-1"><i class="fa-solid fa-check me-1"></i>Học sinh chọn &bull; Đúng</span>
+                                <span th:if="${item.chosen == 4 and item.correct != 4}" class="badge bg-danger ms-auto font-weight-bold px-2 py-1"><i class="fa-solid fa-xmark me-1"></i>Học sinh chọn &bull; Sai</span>
+                                <span th:if="${item.chosen != 4 and item.correct == 4}" class="badge bg-success-subtle text-success border border-success ms-auto font-weight-bold px-2 py-1"><i class="fa-solid fa-star me-1"></i>Đáp án đúng</span>
+                            </div>
+                        </div>
+
+                        <!-- Thông báo nếu học sinh bỏ trống -->
+                        <div th:if="${item.chosen == null or item.chosen == 0}" class="alert alert-secondary py-2 px-3 small mt-3 mb-0 border-0 rounded-3">
+                            <i class="fa-solid fa-circle-exclamation me-1 text-muted"></i>
+                            <span class="text-secondary font-weight-bold">Học sinh chưa trả lời / bỏ trống câu hỏi này.</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div> <!-- /#tab-mcq-pane -->
+    </div> <!-- /#gradingTabContent -->
+</main>
+
+<!-- ════════════════════ MODAL PHÓNG TO VÀ XOAY ẢNH BÀI LÀM ════════════════════ -->
+<div class="modal fade" id="zoomModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content bg-dark text-white border-secondary">
+            <div class="modal-header border-secondary py-2">
+                <h6 class="modal-title font-weight-bold">
+                    <i class="fa-solid fa-image text-warning me-2"></i>Ảnh bài làm viết tay của học sinh
+                </h6>
+                <div class="d-flex align-items-center gap-2">
+                    <button type="button" class="btn btn-sm btn-outline-light rounded-pill px-3" onclick="rotateModalImage()">
+                        <i class="fa-solid fa-rotate-right me-1"></i>Xoay 90°
+                    </button>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+            </div>
+            <div class="modal-body text-center p-3" style="max-height: 85vh; overflow: auto; background: #0f172a;">
+                <img id="zoomTargetImage" src="" class="img-fluid rounded shadow" style="transition: transform 0.3s ease; max-height: 80vh;" alt="Ảnh bài làm">
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Scripts -->
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script th:inline="javascript">
+    const resultId = /*[[${result.id}]]*/ 0;
+    const nextResultId = /*[[${nextResultId}]]*/ 0;
+    const initialMcqScore = parseFloat(/*[[${result.mcqMark != null ? result.mcqMark : 0.0}]]*/) || 0.0;
+
+    let zoomModal = null;
+    let currentRotate = 0;
+
+    document.addEventListener("DOMContentLoaded", function () {
+        zoomModal = new bootstrap.Modal(document.getElementById("zoomModal"));
+
+        // Khởi tạo trạng thái checked cho các checklist rubrics nếu bài đã được chấm trước đó
+        /*[# th:each="ans : ${essayAnswers}"]*/
+        try {
+            let checkedRaw = /*[[${ans.checkedRubrics}]]*/ '[]';
+            if (checkedRaw && checkedRaw.trim().startsWith('[')) {
+                let checkedSteps = JSON.parse(checkedRaw);
+                checkedSteps.forEach(step => {
+                    let chk = document.getElementById('rubric_chk_' + /*[[${ans.id}]]*/ 0 + '_' + step);
+                    let item = document.getElementById('rubric_item_' + /*[[${ans.id}]]*/ 0 + '_' + step);
+                    if (chk) chk.checked = true;
+                    if (item) item.classList.add('active');
+                });
+            }
+        } catch (e) {}
+        /*[/]*/
+
+        recalculateLiveScores();
+
+        // Render KaTeX cho toàn bộ đề bài & công thức toán
+        if (typeof renderMathInElement === 'function') {
+            renderMathInElement(document.body, {
+                delimiters: [
+                    {left: '$$', right: '$$', display: true},
+                    {left: '$', right: '$', display: false},
+                    {left: '\\(', right: '\\)', display: false},
+                    {left: '\\[', right: '\\]', display: true}
+                ],
+                throwOnError: false
+            });
+        }
+    });
+
+    // 1. Click toggle vào thẻ rubric item (Todo Checklist)
+    function toggleRubricItem(ansId, step, points) {
+        let chk = document.getElementById('rubric_chk_' + ansId + '_' + step);
+        if (chk) {
+            chk.checked = !chk.checked;
+            onCheckboxChange(ansId);
+        }
+    }
+
+    // 2. Khi checkbox thay đổi trạng thái
+    function onCheckboxChange(ansId) {
+        let rubricCard = document.getElementById('rubric_card_' + ansId);
+        if (!rubricCard) return;
+
+        let checkboxes = rubricCard.querySelectorAll('.rubric-todo-checkbox');
+        let sumPoints = 0;
+        let maxScore = parseFloat(rubricCard.getAttribute('data-max-score')) || 1.0;
+
+        checkboxes.forEach(chk => {
+            let step = chk.value;
+            let item = document.getElementById('rubric_item_' + ansId + '_' + step);
+            if (chk.checked) {
+                if (item) item.classList.add('active');
+                sumPoints += parseFloat(chk.getAttribute('data-points')) || 0;
+            } else {
+                if (item) item.classList.remove('active');
+            }
+        });
+
+        sumPoints = Math.min(sumPoints, maxScore);
+        sumPoints = Math.round(sumPoints * 100) / 100;
+
+        let scoreInput = document.getElementById('score_' + ansId);
+        if (scoreInput) {
+            scoreInput.value = sumPoints;
+        }
+
+        recalculateLiveScores();
+    }
+
+    // 3. Khi giáo viên gõ điểm thủ công vào ô điểm
+    function onManualScoreChange(ansId) {
+        let scoreInput = document.getElementById('score_' + ansId);
+        let rubricCard = document.getElementById('rubric_card_' + ansId);
+        if (!scoreInput || !rubricCard) return;
+
+        let maxScore = parseFloat(rubricCard.getAttribute('data-max-score')) || 1.0;
+        let val = parseFloat(scoreInput.value) || 0;
+        val = Math.max(0, Math.min(val, maxScore));
+        val = Math.round(val * 100) / 100;
+        scoreInput.value = val;
+
+        recalculateLiveScores();
+    }
+
+    // 4. Tính toán tổng điểm thời gian thực
+    function recalculateLiveScores() {
+        let totalEssay = 0;
+        document.querySelectorAll('.answer-score-input').forEach(input => {
+            totalEssay += parseFloat(input.value) || 0;
+        });
+        totalEssay = Math.round(totalEssay * 100) / 100;
+
+        let finalScore = Math.min(10.0, initialMcqScore + totalEssay);
+        finalScore = Math.round(finalScore * 100) / 100;
+
+        document.getElementById('liveEssayScore').textContent = totalEssay.toFixed(1);
+        document.getElementById('liveFinalScore').textContent = finalScore.toFixed(1);
+    }
+
+    // 5. Gắn nhận xét nhanh vào ô nhận xét
+    function appendFeedback(ansId, text) {
+        let fbInput = document.getElementById('feedback_' + ansId);
+        if (!fbInput) return;
+        let current = fbInput.value.trim();
+        if (current) {
+            fbInput.value = current + '; ' + text;
+        } else {
+            fbInput.value = text;
+        }
+    }
+
+    // 6. Ẩn/Hiện đáp án chuẩn gợi ý
+    function toggleSolution(ansId) {
+        let box = document.getElementById('solution_box_' + ansId);
+        let btnText = document.getElementById('btn_sol_text_' + ansId);
+        if (box) {
+            if (box.style.display === 'none') {
+                box.style.display = 'block';
+                if (btnText) btnText.textContent = 'Thu gọn hướng dẫn giải';
+            } else {
+                box.style.display = 'none';
+                if (btnText) btnText.textContent = 'Xem hướng dẫn giải / Đáp án chuẩn';
+            }
+        }
+    }
+
+    // 7. Mở Modal Phóng to & Xoay ảnh bài làm
+    function openZoomModal(url) {
+        currentRotate = 0;
+        let img = document.getElementById('zoomTargetImage');
+        if (img) {
+            img.src = url;
+            img.style.transform = 'rotate(0deg)';
+        }
+        zoomModal.show();
+    }
+
+    function rotateModalImage() {
+        currentRotate = (currentRotate + 90) % 360;
+        let img = document.getElementById('zoomTargetImage');
+        if (img) {
+            img.style.transform = `rotate(${currentRotate}deg)`;
+        }
+    }
+
+    // 8. Lưu kết quả chấm bài
+    function saveGrading(andNext) {
+        let answersPayload = [];
+        document.querySelectorAll('.card-grading-rubric').forEach(card => {
+            let ansId = parseInt(card.getAttribute('data-answer-id'), 10);
+            let score = parseFloat(document.getElementById('score_' + ansId)?.value) || 0.0;
+            let feedback = document.getElementById('feedback_' + ansId)?.value || '';
+
+            let checkedSteps = [];
+            card.querySelectorAll('.rubric-todo-checkbox:checked').forEach(chk => {
+                checkedSteps.push(parseInt(chk.value, 10));
+            });
+
+            answersPayload.push({
+                answerId: ansId,
+                score: score,
+                checkedRubrics: checkedSteps,
+                feedback: feedback
+            });
+        });
+
+        let payload = {
+            generalFeedback: document.getElementById('generalFeedback')?.value || '',
+            answers: answersPayload
+        };
+
+        fetch('/teacher/grading/' + resultId + '/save', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                // FIX #2/#4: Hiển thị cảnh báo nếu điểm essay vượt giới hạn
+                var msg = 'Đã lưu kết quả chấm bài thành công!\nĐiểm tổng kết: ' + data.finalMark + ' điểm.';
+                if (data.scoreWarning && data.scoreWarning.length > 0) {
+                    msg += '\n\n⚠ CẢNH BÁO: ' + data.scoreWarning;
+                }
+                if (data.trackingWarning) {
+                    msg += '\n\nChưa cập nhật sổ theo dõi. ' + data.trackingWarning;
+                } else if (data.trackingMonth) {
+                    msg += '\nĐã cập nhật điểm trong sổ theo dõi tháng ' + data.trackingMonth + '.';
+                }
+                if (andNext && data.nextResultId && data.nextResultId > 0) {
+                    if (data.scoreWarning || data.trackingWarning) {
+                        alert(msg);
+                    }
+                    window.location.href = '/teacher/grading/' + data.nextResultId;
+                } else {
+                    alert(msg);
+                    window.location.reload();
+                }
+            } else {
+                alert(data.message || 'Lỗi khi lưu điểm chấm bài.');
+            }
+        })
+        .catch(err => {
+            alert('Lỗi kết nối máy chủ: ' + err.message);
+        });
+    }
+</script>
+</body>
+</html>

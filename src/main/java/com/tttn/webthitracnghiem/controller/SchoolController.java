@@ -3,6 +3,7 @@ package com.tttn.webthitracnghiem.controller;
 import com.tttn.webthitracnghiem.model.Province;
 import com.tttn.webthitracnghiem.model.School;
 import com.tttn.webthitracnghiem.model.User;
+import com.tttn.webthitracnghiem.repository.StudentTrackingClassRepository;
 import com.tttn.webthitracnghiem.service.ILocationService;
 import com.tttn.webthitracnghiem.service.IUserService;
 import com.tttn.webthitracnghiem.service.SchoolManagementService;
@@ -34,6 +35,9 @@ public class SchoolController {
 
     @Autowired
     private SchoolManagementService schoolManagementService;
+
+    @Autowired
+    private StudentTrackingClassRepository classRepository;
 
     @Autowired
     private BCryptPasswordEncoder passwordEncoder;
@@ -105,8 +109,36 @@ public class SchoolController {
     @PostMapping("/update")
     public String updateSchool(@Valid @ModelAttribute("school") School school,
                                BindingResult bindingResult,
-                               RedirectAttributes redirectAttributes) {
+                               RedirectAttributes redirectAttributes,
+                               Model model) {
+        if (school.getId() != null) {
+            School existingSchool = locationService.findSchoolById(school.getId());
+            if (existingSchool != null) {
+                Integer oldLevel = existingSchool.getSchoolLevel();
+                Integer newLevel = school.getSchoolLevel();
+
+                // Quy tắc: Không chuyển đổi ngang hàng giữa các cấp học (ví dụ Cấp 2 -> Cấp 1, Cấp 1 -> Cấp 3,...)
+                if (oldLevel != null && newLevel != null && !oldLevel.equals(newLevel)) {
+                    bindingResult.rejectValue("schoolLevel", "error.school",
+                            "Không thể chuyển đổi ngang hàng giữa các cấp học (" + existingSchool.getSchoolLevelName() + " sang " + school.getSchoolLevelName() + "). Trường học chỉ có thể giữ nguyên cấp học hoặc nâng lên mô hình Liên cấp!");
+                } else if (oldLevel == null && newLevel != null) {
+                    // Nếu đang là Liên cấp: nếu đã có lớp học thì không thể hạ về đơn cấp
+                    long classCount = classRepository != null ? classRepository.countBySchoolId(school.getId()) : 0L;
+                    if (classCount > 0) {
+                        bindingResult.rejectValue("schoolLevel", "error.school",
+                                "Trường học đang hoạt động theo mô hình Liên cấp (đã có dữ liệu lớp học), không thể hạ về đơn cấp!");
+                    }
+                }
+            }
+        }
+
         if (bindingResult.hasErrors()) {
+            if (school.getProvinceCode() != null) {
+                model.addAttribute("districts", locationService.getDistrictsByProvince(school.getProvinceCode()));
+            }
+            if (school.getDistrictCode() != null) {
+                model.addAttribute("wards", locationService.getWardsByDistrict(school.getDistrictCode()));
+            }
             return "school/edit";
         }
         locationService.saveSchool(school);
@@ -118,6 +150,10 @@ public class SchoolController {
     public String toggleStatus(@PathVariable("id") Integer id,
                                @RequestParam(value = "returnTo", required = false) String returnTo,
                                RedirectAttributes redirectAttributes) {
+        if (id != null && id == 1) {
+            redirectAttributes.addFlashAttribute("error", "Không thể khóa trường Thí sinh tự do mặc định của hệ thống!");
+            return "redirect:" + safeReturnUrl(returnTo);
+        }
         School school = locationService.findSchoolById(id);
         if (school != null) {
             school.setActive(!school.isActive());
@@ -134,6 +170,10 @@ public class SchoolController {
                                @RequestParam(value = "adminPassword", required = false) String adminPassword,
                                @RequestParam(value = "returnTo", required = false) String returnTo,
                                RedirectAttributes redirectAttributes) {
+        if (id != null && id == 1) {
+            redirectAttributes.addFlashAttribute("error", "Không thể xóa trường Thí sinh tự do mặc định của hệ thống!");
+            return "redirect:" + safeReturnUrl(returnTo);
+        }
         User admin = userService.findById(SecurityContextHolder.getContext().getAuthentication().getName());
         if (adminPassword == null || adminPassword.isEmpty() || admin == null
                 || !passwordEncoder.matches(adminPassword, admin.getPassWord())) {

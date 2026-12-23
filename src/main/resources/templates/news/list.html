@@ -8,7 +8,7 @@
         integrity="sha384-DyZ88mC6Up2uqS4h/KRgHuoeGwBcD4Ng9SiP4dIRy0EXTlnuz47vAwmeGwVChigm" crossorigin="anonymous">
   <link rel="stylesheet" type="text/css"
         href="https://fonts.googleapis.com/css?family=Roboto:300,400,500,700|Roboto+Slab:400,700|Material+Icons"/>
-  <title>Website Trắc nghiệm</title>
+  <title>Hệ Thống Học Liệu Số, Ngân Hàng Đề Thi & Quản Trị Giáo Dục</title>
   <link rel="icon" href=
           "https://aztest.vn/uploads/news/2019/1_6.jpg"
         type="image/x-icon">
@@ -27,7 +27,6 @@
   <link th:href="@{/vendors/jqvmap/dist/jqvmap.min.css}" rel="stylesheet"/>
   <!-- bootstrap-daterangepicker -->
   <link th:href="@{/vendors/bootstrap-daterangepicker/daterangepicker.css}" rel="stylesheet">
-  <link rel="stylesheet" th:href="@{/css/loader.css}">
 
 
   <!-- Custom Theme Style -->
@@ -51,7 +50,6 @@
   </style>
 </head>
 <body class="nav-md">
-<div id="preloader"></div>
 <div class="container body">
   <div class="main_container">
     <div th:insert="~{index.html :: navbarAdmin}"></div>
@@ -105,15 +103,15 @@
             <tr th:each="news,i :${newses}">
               <td th:text="${i.count}"></td>
               <td th:text="${news.title}"></td>
-              <td><img th:src="@{${news.image}}" alt="Ảnh" style="width: 100px;height: 100px;object-fit: cover;border-radius: 5px"></td>
+              <td><img th:src="${news.image != null && !news.image.isEmpty() ? news.image : '/img/default-news.png'}" alt="Ảnh" style="width: 100px;height: 100px;object-fit: cover;border-radius: 5px" onerror="this.src='/img/default-news.png'"></td>
               <td th:text="${news.view}"></td>
               <td th:text="${news.createDate}"></td>
-              <td th:text="${news.users.id}"></td>
+              <td th:text="${news.users != null ? (news.users.fullName != null ? news.users.fullName : news.users.id) : 'Hệ thống'}"></td>
               <td class="text-center wt-nowrap">
                 <a th:href="@{/news/edit/{id}(id=${news.id})}" title="Chỉnh sửa"><i
                         class="fas fa-info text-info mr-2"></i></a>
                 <th:block sec:authorize="hasAnyRole('ADMIN', 'SCHOOL_ADMIN')">
-                    <a type="button" href="javascript:void(0)" th:onclick="|openDeleteNewsModal(${news.id}, '${news.title}')|" title="Xóa (ẩn) tin tức"><i
+                    <a type="button" href="javascript:void(0)" th:data-id="${news.id}" th:data-title="${news.title}" onclick="openDeleteNewsModal(this.getAttribute('data-id'), this.getAttribute('data-title'))" title="Xóa (ẩn) tin tức"><i
                             class="far fa-trash-alt text-danger"></i></a>
                 </th:block>
               </td>
@@ -231,7 +229,6 @@
 <!-- Custom Theme Scripts -->
 <script th:src="@{/build/js/custom.min.js}"></script>
 
-<script th:src="@{/js/loader.js}"></script>
 
 
 <script>

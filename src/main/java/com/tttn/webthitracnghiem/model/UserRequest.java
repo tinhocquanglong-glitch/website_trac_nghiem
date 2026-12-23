@@ -28,6 +28,24 @@ public class UserRequest {
     private Result result;
     private IQ iq;
     private Set<News> news;
+    private Integer schoolId;
+    private Integer schoolLevel;
+
+    public Integer getSchoolId() {
+        return schoolId;
+    }
+
+    public void setSchoolId(Integer schoolId) {
+        this.schoolId = schoolId;
+    }
+
+    public Integer getSchoolLevel() {
+        return schoolLevel;
+    }
+
+    public void setSchoolLevel(Integer schoolLevel) {
+        this.schoolLevel = schoolLevel;
+    }
 
     public String getId() {
         return id;

@@ -2,19 +2,7 @@ package com.tttn.webthitracnghiem.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
-import javax.persistence.CascadeType;
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.FetchType;
-import javax.persistence.GeneratedValue;
-import javax.persistence.GenerationType;
-import javax.persistence.Id;
-import javax.persistence.JoinColumn;
-import javax.persistence.ManyToOne;
-import javax.persistence.OneToMany;
-import javax.persistence.OrderBy;
-import javax.persistence.Table;
-import javax.persistence.UniqueConstraint;
+import javax.persistence.*;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -44,8 +32,7 @@ public class StudentTrackingClass {
     private School school;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "homeroom_teacher_id",
-            columnDefinition = "varchar(255) CHARACTER SET utf8 COLLATE utf8_unicode_ci")
+    @JoinColumn(name = "homeroom_teacher_id", foreignKey = @ForeignKey(ConstraintMode.NO_CONSTRAINT))
     private User homeroomTeacher;
 
     @OneToMany(mappedBy = "trackingClass", cascade = CascadeType.ALL, orphanRemoval = true)

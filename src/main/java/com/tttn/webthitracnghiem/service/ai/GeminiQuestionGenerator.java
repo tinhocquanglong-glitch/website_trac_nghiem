@@ -77,7 +77,35 @@ public class GeminiQuestionGenerator implements QuestionGenerator {
         return generateWithPrompt(prompt);
     }
 
+    @Override
+    public List<GeneratedEssayQuestion> generateEssayQuestions(
+            String subjectName, Integer grade, String lessonTitle, String content,
+            int count, int easy, int medium, int hard) {
+        String prompt = buildEssayPrompt(subjectName, grade, lessonTitle, content, count, easy, medium, hard);
+        return generateEssayWithPrompt(prompt);
+    }
+
     private List<GeneratedQuestion> generateWithPrompt(String prompt) {
+        String responseBody = executeGeminiRequest(prompt);
+        try {
+            return parseResponse(responseBody);
+        } catch (JsonProcessingException ex) {
+            logger.warn("Failed to parse MCQ response from Gemini: {}", ex.getMessage());
+            throw invalidResponse();
+        }
+    }
+
+    private List<GeneratedEssayQuestion> generateEssayWithPrompt(String prompt) {
+        String responseBody = executeGeminiRequest(prompt);
+        try {
+            return parseEssayResponse(responseBody);
+        } catch (JsonProcessingException ex) {
+            logger.warn("Failed to parse Essay response from Gemini: {}", ex.getMessage());
+            throw invalidResponse();
+        }
+    }
+
+    private String executeGeminiRequest(String prompt) {
         if (!isAvailable()) {
             throw new IllegalStateException("Gemini chưa được cấu hình API key.");
         }
@@ -125,15 +153,8 @@ public class GeminiQuestionGenerator implements QuestionGenerator {
                 continue;
             }
 
-            try {
-                List<GeneratedQuestion> result = parseResponse(response.getBody());
-                if (!result.isEmpty()) {
-                    logger.info("Successfully generated {} questions using model '{}'", result.size(), targetModel);
-                    return result;
-                }
-            } catch (JsonProcessingException ex) {
-                logger.warn("Failed to parse response from Gemini model '{}': {}", targetModel, ex.getMessage());
-                throw invalidResponse();
+            if (response.getBody() != null && !response.getBody().isBlank()) {
+                return response.getBody();
             }
         }
 
@@ -218,9 +239,207 @@ public class GeminiQuestionGenerator implements QuestionGenerator {
             }
             int ans = parseAnswer(question, optA, optB, optC, optD);
             int lvl = parseLevel(question);
-            questions.add(new GeneratedQuestion(title, optA, optB, optC, optD, ans, lvl));
+            questions.add(new GeneratedQuestion(
+                    postProcessScientific(title),
+                    postProcessScientific(optA),
+                    postProcessScientific(optB),
+                    postProcessScientific(optC),
+                    postProcessScientific(optD),
+                    ans, lvl));
         }
         return questions;
+    }
+
+    private List<GeneratedEssayQuestion> parseEssayResponse(String responseBody) throws JsonProcessingException {
+        if (responseBody == null || responseBody.isBlank()) {
+            throw invalidResponse();
+        }
+        JsonNode root = objectMapper.readTree(responseBody);
+        JsonNode candidates = root.path("candidates");
+        if (!candidates.isArray() || candidates.isEmpty()) {
+            throw invalidResponse();
+        }
+
+        StringBuilder modelText = new StringBuilder();
+        for (JsonNode part : candidates.get(0).path("content").path("parts")) {
+            if (part.path("thought").asBoolean(false)) {
+                continue;
+            }
+            JsonNode text = part.get("text");
+            if (text != null && text.isTextual()) {
+                modelText.append(text.asText());
+            }
+        }
+        if (modelText.isEmpty()) {
+            for (JsonNode part : candidates.get(0).path("content").path("parts")) {
+                JsonNode text = part.get("text");
+                if (text != null && text.isTextual()) {
+                    modelText.append(text.asText());
+                }
+            }
+        }
+        if (modelText.isEmpty()) {
+            throw invalidResponse();
+        }
+
+        String rawJson = extractJson(modelText.toString());
+        JsonNode questionsNode = objectMapper.readTree(rawJson);
+        if (questionsNode.isObject()) {
+            JsonNode arrayNode = null;
+            if (questionsNode.has("questions") && questionsNode.get("questions").isArray()) {
+                arrayNode = questionsNode.get("questions");
+            } else if (questionsNode.has("data") && questionsNode.get("data").isArray()) {
+                arrayNode = questionsNode.get("data");
+            } else if (questionsNode.has("items") && questionsNode.get("items").isArray()) {
+                arrayNode = questionsNode.get("items");
+            } else {
+                java.util.Iterator<JsonNode> elements = questionsNode.elements();
+                while (elements.hasNext()) {
+                    JsonNode el = elements.next();
+                    if (el.isArray()) {
+                        arrayNode = el;
+                        break;
+                    }
+                }
+            }
+            if (arrayNode != null) {
+                questionsNode = arrayNode;
+            }
+        }
+        if (!questionsNode.isArray()) {
+            throw invalidResponse();
+        }
+
+        List<GeneratedEssayQuestion> essayList = new ArrayList<>();
+        for (JsonNode question : questionsNode) {
+            if (!question.isObject()) {
+                continue;
+            }
+            String title = text(question, "title", "question", "content", "cauHoi", "cau_hoi", "prompt");
+            if (title.isBlank()) {
+                continue;
+            }
+            int lvl = parseLevel(question);
+            double maxScore = parseMaxScore(question, lvl);
+            String sampleAnswer = text(question, "sampleAnswer", "solution", "dapAn", "huongDanGiai", "answer", "sample_answer", "guide");
+
+            List<com.tttn.webthitracnghiem.model.QuestionRubricItem> rubrics = new ArrayList<>();
+            JsonNode rubricsNode = question.get("rubrics");
+            if (rubricsNode == null || !rubricsNode.isArray()) {
+                rubricsNode = question.get("barem");
+            }
+            if (rubricsNode == null || !rubricsNode.isArray()) {
+                rubricsNode = question.get("criteria");
+            }
+
+            if (rubricsNode != null && rubricsNode.isArray() && !rubricsNode.isEmpty()) {
+                int stepIdx = 1;
+                for (JsonNode rNode : rubricsNode) {
+                    if (rNode.isObject()) {
+                        int step = rNode.has("step") && rNode.get("step").isNumber() ? rNode.get("step").asInt() : stepIdx;
+                        String desc = text(rNode, "description", "desc", "criteria", "tieuChi", "noiDung");
+                        double points = 0.5;
+                        if (rNode.has("points") && rNode.get("points").isNumber()) {
+                            points = rNode.get("points").asDouble();
+                        } else if (rNode.has("score") && rNode.get("score").isNumber()) {
+                            points = rNode.get("score").asDouble();
+                        } else if (rNode.has("diem") && rNode.get("diem").isNumber()) {
+                            points = rNode.get("diem").asDouble();
+                        }
+                        if (desc.isBlank()) {
+                            desc = "Tiêu chí bước " + stepIdx;
+                        }
+                        rubrics.add(new com.tttn.webthitracnghiem.model.QuestionRubricItem(
+                                step, postProcessScientific(desc), Math.max(0.1, points)));
+                        stepIdx++;
+                    }
+                }
+            }
+
+            // Nếu không có rubrics nào được sinh, tạo barem mặc định
+            if (rubrics.isEmpty()) {
+                rubrics.add(new com.tttn.webthitracnghiem.model.QuestionRubricItem(
+                        1, "Nêu đúng bản chất lý thuyết / xác định đúng yêu cầu bài toán", Math.round((maxScore * 0.4) * 100.0) / 100.0));
+                rubrics.add(new com.tttn.webthitracnghiem.model.QuestionRubricItem(
+                        2, "Trình bày các bước lập luận, biến đổi hoặc tính toán chính xác", Math.round((maxScore * 0.4) * 100.0) / 100.0));
+                rubrics.add(new com.tttn.webthitracnghiem.model.QuestionRubricItem(
+                        3, "Đưa ra đáp số đúng, kèm đơn vị hoặc kết luận đầy đủ", Math.round((maxScore * 0.2) * 100.0) / 100.0));
+            }
+
+            essayList.add(new GeneratedEssayQuestion(
+                    postProcessScientific(title),
+                    lvl,
+                    maxScore,
+                    postProcessScientific(sampleAnswer),
+                    rubrics
+            ));
+        }
+        return essayList;
+    }
+
+    private static double parseMaxScore(JsonNode question, int level) {
+        String[] scoreFields = {"maxScore", "score", "diem", "points", "totalScore"};
+        for (String field : scoreFields) {
+            JsonNode val = question.get(field);
+            if (val != null && val.isNumber()) {
+                double d = val.asDouble();
+                if (d > 0 && d <= 10.0) return Math.round(d * 100.0) / 100.0;
+            }
+        }
+        return level == 3 ? 2.0 : (level == 2 ? 1.5 : 1.0);
+    }
+
+    private static String buildEssayPrompt(String subjectName, Integer grade, String lessonTitle, String content,
+                                           int count, int easy, int medium, int hard) {
+        return """
+                Bạn là Chuyên gia Khảo thí và Đo lường Giáo dục hàng đầu tại Việt Nam, am hiểu sâu sắc Chương trình GDPT mới 2018.
+                Nhiệm vụ của bạn: Hãy phân tích kỹ nội dung kiến thức cốt lõi dưới đây thuộc Môn học: %s (Khối lớp: %s, Bài học: %s),
+                sau đó SÁNG TẠO ra đúng %d câu hỏi TỰ LUẬN chất lượng cao kèm theo BAREM CHẤM ĐIỂM CHI TIẾT (Checklist/Rubrics) cho từng câu.
+
+                QUY TẮC SƯ PHẠM VÀ TƯ DUY SÁNG TẠO (BẮT BUỘC TUÂN THỦ 100%%):
+                1. TUYỆT ĐỐI CHỈ HỎI VỀ KIẾN THỨC CỐT LÕI CỦA HỌC SINH:
+                   - KHÔNG hỏi về nghiệp vụ sư phạm của giáo viên (mục tiêu bài dạy, tiến trình hoạt động, đồ dùng thiết bị, hoạt động khởi động...).
+                   - Chỉ hỏi kiến thức môn học: hiện tượng, định lý, công thức, giải thích cơ chế, tính toán, phân tích, chứng minh, giải quyết tình huống thực tiễn.
+                2. PHÂN BỔ MỨC ĐỘ NHẬN THỨC THEO 3 CẤP:
+                   - Tổng số câu: %d câu.
+                   - Mức 1 (Nhận biết - %d câu): Trình bày định nghĩa, nêu hiện tượng, viết phương trình hoặc công thức cơ bản. (Gợi ý điểm: 1.0 điểm).
+                   - Mức 2 (Thông hiểu - %d câu): Giải thích cơ chế, so sánh, chứng minh tính chất, bài toán áp dụng công thức 1-2 bước suy luận. (Gợi ý điểm: 1.5 điểm).
+                   - Mức 3 (Vận dụng - %d câu): Bài toán thực tiễn, phân tích dữ liệu, tình huống mới đòi hỏi tổng hợp kiến thức nhiều bước. (Gợi ý điểm: 2.0 điểm).
+                3. BAREM CHẤM ĐIỂM (RUBRICS) CHI TIẾT THEO TỪNG BƯỚC:
+                   - Mỗi câu hỏi BẮT BUỘC phải có mảng `rubrics` gồm từ 2 đến 4 bước tiêu chí chấm điểm cụ thể (dạng Checklist/Todo cho giáo viên tích chọn).
+                   - Mỗi bước có `step` (thứ tự 1, 2, 3...), `description` (tiêu chí cần đạt rõ ràng), và `points` (số điểm của bước đó, ví dụ: 0.25, 0.5, 0.75, 1.0).
+                   - TỔNG `points` của các bước trong `rubrics` phải BẰNG CHÍNH XÁC `maxScore` của câu hỏi.
+
+                ĐỊNH DẠNG ĐẦU RA (JSON ARRAY BẮT BUỘC):
+                Chỉ trả về DUY NHẤT một JSON array thuần túy, không có giải thích hay markdown bên ngoài:
+                [
+                  {
+                    "title": "Nội dung câu hỏi tự luận...",
+                    "level": 1,
+                    "maxScore": 1.0,
+                    "sampleAnswer": "Hướng dẫn giải chi tiết / Lời giải mẫu...",
+                    "rubrics": [
+                      { "step": 1, "description": "Nêu đúng định nghĩa hoặc viết đúng công thức...", "points": 0.5 },
+                      { "step": 2, "description": "Thay số và tính đúng kết quả có kèm đơn vị...", "points": 0.5 }
+                    ]
+                  }
+                ]
+
+                ĐẶC BIỆT ĐỐI VỚI CÁC MÔN KHOA HỌC TỰ NHIÊN (TOÁN, LÝ, HÓA, SINH):
+                - BẮT BUỘC viết công thức toán, biểu thức số học, phương trình, hóa học theo chuẩn LaTeX trong cặp dấu $...$ (Ví dụ: $x^2 + 2x = 0$, $v = \\frac{s}{t}$, $H_2SO_4$, $Ca(OH)_2$).
+                - Áp dụng cho CẢ title, sampleAnswer VÀ từng description trong rubrics.
+
+                NỘI DUNG TÀI LIỆU HỌC TẬP / GIÁO ÁN:
+                <noi-dung>
+                %s
+                </noi-dung>
+                """.formatted(
+                safe(subjectName),
+                grade == null || grade <= 0 ? "Chung" : "Lớp " + grade,
+                safe(lessonTitle),
+                count,
+                count, easy, medium, hard,
+                content != null && content.length() > 8000 ? content.substring(0, 8000) : safe(content));
     }
 
     private static String buildPrompt(QuestionGenerationRequest request) {
@@ -262,6 +481,12 @@ public class GeminiQuestionGenerator implements QuestionGenerator {
                        "answer": 1,
                        "level": 1
                      }
+
+                6. ĐỐI VỚI CÁC MÔN KHOA HỌC TỰ NHIÊN (TOÁN HỌC, VẬT LÝ, HÓA HỌC, SINH HỌC):
+                   - BẮT BUỘC viết tất cả công thức toán, biểu thức số học, phương trình, biến số, lũy thừa, chỉ số dưới theo chuẩn LaTeX và bọc trong cặp dấu $...$ (Ví dụ: $x^2 - 4x + 3 = 0$, $v_0 = 10\\text{ m/s}$, $\\sqrt{x + 1}$, $\\frac{a}{b}$).
+                   - Hóa học: Công thức chất, phương trình phản ứng hóa học phải viết chuẩn LaTeX / KaTeX (sử dụng chỉ số dưới, ví dụ: $H_2SO_4$, $Ca(OH)_2$, $Fe_2O_3$, $BaSO_4$, $\\text{CO}_2$).
+                   - Sinh học: Ký hiệu kiểu gen, phép lai, quy luật di truyền viết rõ ràng ($AaBb \\times Aabb$, thế hệ $F_1$, $F_2$, NST $2n = 46$).
+                   - Quy tắc này áp dụng cho CẢ TIÊU ĐỀ CÂU HỎI (title) VÀ CẢ 4 PHƯƠNG ÁN (optionA, optionB, optionC, optionD).
 
                 THÔNG TIN BÀI HỌC CẦN NGHIÊN CỨU:
                 - Môn: %s
@@ -340,6 +565,12 @@ public class GeminiQuestionGenerator implements QuestionGenerator {
                     "level": 1
                   }
                 ]
+
+                ĐẶC BIỆT ĐỐI VỚI CÁC MÔN KHOA HỌC TỰ NHIÊN (TOÁN HỌC, VẬT LÝ, HÓA HỌC, SINH HỌC):
+                - BẮT BUỘC viết tất cả công thức toán, biểu thức số học, phương trình, biến số, lũy thừa, chỉ số dưới theo chuẩn LaTeX và bọc trong cặp dấu $...$ (Ví dụ: $x^2 - 4x + 3 = 0$, $v_0 = 10\\text{ m/s}$, $\\sqrt{x + 1}$, $\\frac{a}{b}$).
+                - Hóa học: Công thức chất, phương trình phản ứng hóa học phải viết chuẩn LaTeX / KaTeX (sử dụng chỉ số dưới, ví dụ: $H_2SO_4$, $Ca(OH)_2$, $Fe_2O_3$, $BaSO_4$, $\\text{CO}_2$).
+                - Sinh học: Ký hiệu kiểu gen, phép lai, quy luật di truyền viết rõ ràng ($AaBb \\times Aabb$, thế hệ $F_1$, $F_2$, NST $2n = 46$).
+                - Quy tắc này áp dụng cho CẢ TIÊU ĐỀ CÂU HỎI (title) VÀ CẢ 4 PHƯƠNG ÁN (optionA, optionB, optionC, optionD).
 
                 NỘI DUNG TÀI LIỆU KẾ HOẠCH BÀI DẠY CỦA GIÁO VIÊN:
                 <tai-lieu-khbd>
@@ -452,5 +683,71 @@ public class GeminiQuestionGenerator implements QuestionGenerator {
             normalized = normalized.substring(0, normalized.length() - 1);
         }
         return normalized;
+    }
+
+    /**
+     * Tự động chuẩn hóa các công thức KHTN (Toán, Hóa, Lý, Sinh) sang chuẩn KaTeX ($...$).
+     * Nếu công thức hóa học kinh điển hoặc lũy thừa/chỉ số chưa được bọc dấu $, hàm sẽ tự động chuẩn hóa.
+     */
+    public static String postProcessScientific(String text) {
+        if (text == null || text.isBlank()) {
+            return text;
+        }
+
+        String result = text;
+
+        // 1. Chuẩn hóa lũy thừa số mũ Unicode phổ biến: x², x³, m², m³, cm², dm²
+        result = result.replaceAll("([a-zA-Z0-9])²", "\\$$1^2\\$");
+        result = result.replaceAll("([a-zA-Z0-9])³", "\\$$1^3\\$");
+
+        // 2. Tự động bọc lũy thừa dạng x^2, x^3 nếu chưa nằm trong $...$
+        result = result.replaceAll("(?<![\\w$])([a-zA-Z])\\^([0-9]+)(?![\\w$])", "\\$$1^{$2}\\$");
+
+        // 3. Tự động bọc các biến có chỉ số dưới như x_1, x_2, v_0, t_1 nếu chưa bọc $
+        result = result.replaceAll("(?<![\\w$])([a-zA-Z])_([0-9]+)(?![\\w$])", "\\$$1_{$2}\\$");
+
+        // 4. Danh sách các hợp chất hóa học phổ thông nếu chưa bọc $
+        String chemRegex = "\\b(H2SO4|HNO3|HCl|H3PO4|H2S|H2CO3|H2SO3|"
+                + "NaOH|KOH|Ba\\(OH\\)2|Ca\\(OH\\)2|Al\\(OH\\)3|Fe\\(OH\\)2|Fe\\(OH\\)3|Cu\\(OH\\)2|Mg\\(OH\\)2|Zn\\(OH\\)2|"
+                + "NaCl|KCl|CaCl2|BaCl2|MgCl2|AlCl3|FeCl2|FeCl3|CuCl2|ZnCl2|AgCl|"
+                + "Na2SO4|K2SO4|MgSO4|FeSO4|Fe2\\(SO4\\)3|CuSO4|ZnSO4|BaSO4|CaSO4|Al2\\(SO4\\)3|"
+                + "Na2CO3|CaCO3|BaCO3|MgCO3|NaHCO3|Ca\\(HCO3\\)2|Ba\\(HCO3\\)2|"
+                + "KNO3|NaNO3|AgNO3|Cu\\(NO3\\)2|Pb\\(NO3\\)2|Fe\\(NO3\\)2|Fe\\(NO3\\)3|Al\\(NO3\\)3|"
+                + "Fe2O3|Fe3O4|FeO|Al2O3|CuO|ZnO|MgO|CaO|BaO|Na2O|K2O|Ag2O|"
+                + "CO2|SO2|SO3|NO2|NO|N2O|N2O5|P2O5|SiO2|"
+                + "H2O|H2O2|H2|O2|N2|Cl2|Br2|I2|"
+                + "CH4|C2H2|C2H4|C2H6|C3H8|C4H10|C6H6|C2H5OH|CH3COOH|C6H12O6|C12H22O11)\\b";
+
+        java.util.regex.Pattern pattern = java.util.regex.Pattern.compile(chemRegex);
+        java.util.regex.Matcher matcher = pattern.matcher(result);
+        StringBuffer sb = new StringBuffer();
+        while (matcher.find()) {
+            int start = matcher.start();
+            if (isInsideMathDelimiter(result, start)) {
+                matcher.appendReplacement(sb, java.util.regex.Matcher.quoteReplacement(matcher.group()));
+            } else {
+                String formula = matcher.group();
+                String formattedFormula = formatChemicalFormulaToLatex(formula);
+                matcher.appendReplacement(sb, java.util.regex.Matcher.quoteReplacement("$" + formattedFormula + "$"));
+            }
+        }
+        matcher.appendTail(sb);
+        result = sb.toString();
+
+        return result;
+    }
+
+    private static boolean isInsideMathDelimiter(String text, int pos) {
+        int count = 0;
+        for (int i = 0; i < pos; i++) {
+            if (text.charAt(i) == '$') {
+                count++;
+            }
+        }
+        return (count % 2) == 1;
+    }
+
+    private static String formatChemicalFormulaToLatex(String formula) {
+        return formula.replaceAll("([A-Za-z\\)])(\\d+)", "$1_$2");
     }
 }

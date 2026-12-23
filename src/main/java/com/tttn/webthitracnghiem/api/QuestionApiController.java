@@ -17,7 +17,9 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @RestController
@@ -43,6 +45,8 @@ public class QuestionApiController {
     private com.tttn.webthitracnghiem.repository.SubjectRepository subjectRepository;
     @Autowired
     private com.tttn.webthitracnghiem.repository.ClassesRepository classesRepository;
+    @Autowired
+    private com.tttn.webthitracnghiem.repository.QuestionRepository questionRepository;
 
     @GetMapping
     public ResponseEntity<List<Question>> getAll(){
@@ -79,6 +83,18 @@ public class QuestionApiController {
         }
         if (question.getIsPublic() == null) {
             question.setIsPublic(true);
+        }
+
+        if (Question.TYPE_ESSAY.equalsIgnoreCase(question.getQuestionType())) {
+            question.setQuestionType(Question.TYPE_ESSAY);
+            if (question.getMaxScore() == null || question.getMaxScore() <= 0) {
+                question.setMaxScore(question.getLevel() == 3 ? 2.0 : (question.getLevel() == 2 ? 1.5 : 1.0));
+            }
+            if (question.getAns() == 0) {
+                question.setAns(1);
+            }
+        } else {
+            question.setQuestionType(Question.TYPE_MULTIPLE_CHOICE);
         }
 
         // Option 3: Lấy theo giáo án của mình (KHBD)
@@ -152,6 +168,31 @@ public class QuestionApiController {
     }
 
     /** Approved questions an exam over these curriculum lessons can use (see ExamScopeService). */
+    @GetMapping("/by-subject")
+    public ResponseEntity<?> bySubject(@RequestParam("subjectId") int subjectId,
+                                       @RequestParam(value = "classId", required = false) Integer classId) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        User user = auth == null ? null : userService.findById(auth.getName());
+        Integer schoolId = curriculumService.schoolIdOf(user);
+        boolean admin = auth != null && auth.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_ADMIN"));
+
+        List<Question> questions;
+        if (classId != null) {
+            questions = questionRepository.findBySubAndClass(subjectId, classId);
+        } else {
+            questions = questionRepository.findBySubject(subjectId);
+        }
+
+        List<PoolItem> items = new java.util.ArrayList<>();
+        for (Question q : questions) {
+            if (q.getStatus() != null && q.getStatus() != 1) continue;
+            if (admin || q.getSchool() == null || (schoolId != null && schoolId.equals(q.getSchool().getId())) || Boolean.TRUE.equals(q.getIsPublic()) || q.getIsPublic() == null) {
+                items.add(new PoolItem(q));
+            }
+        }
+        return ResponseEntity.ok(items);
+    }
+
     @GetMapping("/pool")
     public ResponseEntity<?> pool(@RequestParam("lessonIds") List<Integer> lessonIds) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
@@ -189,6 +230,9 @@ public class QuestionApiController {
         public final Integer chapterId;
         public final String chapterName;
         public final boolean shared;
+        public final String questionType;
+        public final Double maxScore;
+        public final String rubricJson;
 
         PoolItem(Question question) {
             this.quesId = question.getQuesId();
@@ -199,23 +243,18 @@ public class QuestionApiController {
             this.optionD = question.getOptionD();
             this.ans = question.getAns();
             this.level = question.getLevel();
-            // lesson may be null for questions created with Option 1 (subject-only)
-            if (question.getLesson() != null) {
-                this.lessonId = question.getLesson().getId();
-                this.lessonName = question.getLesson().getNameLesson();
-                this.chapterId = question.getLesson().getChapter() != null ? question.getLesson().getChapter().getId() : null;
-                this.chapterName = question.getLesson().getChapter() != null ? question.getLesson().getChapter().getChapterName() : null;
-                this.shared = question.getLesson().getChapter() != null
-                        && question.getLesson().getChapter().getSchool() != null
-                        && question.getSchool() != null
-                        && !question.getSchool().getId().equals(question.getLesson().getChapter().getSchool().getId());
-            } else {
-                this.lessonId = null;
-                this.lessonName = null;
-                this.chapterId = null;
-                this.chapterName = null;
-                this.shared = false;
-            }
+            this.lessonId = question.getEffectiveLessonId();
+            this.lessonName = question.getEffectiveLessonName();
+            this.chapterId = question.getEffectiveChapterId();
+            this.chapterName = question.getEffectiveChapterName();
+            this.shared = question.getLesson() != null
+                    && question.getLesson().getChapter() != null
+                    && question.getLesson().getChapter().getSchool() != null
+                    && question.getSchool() != null
+                    && !question.getSchool().getId().equals(question.getLesson().getChapter().getSchool().getId());
+            this.questionType = question.getQuestionType();
+            this.maxScore = question.getMaxScore();
+            this.rubricJson = question.getRubricJson();
         }
     }
     @GetMapping("/{id}")
@@ -254,8 +293,125 @@ public class QuestionApiController {
         if (question == null) {
             return ResponseEntity.notFound().build();
         }
+        List<com.tttn.webthitracnghiem.model.Exam> blockingExams = questionService.findActiveExamsWithResults(id);
+        if (!blockingExams.isEmpty()) {
+            return ResponseEntity.badRequest().body("Không thể xóa câu hỏi này vì đã được sử dụng trong đề thi đã có học sinh làm bài có điểm!");
+        }
         // Xóa mềm: đánh dấu status = 0, bảo toàn dữ liệu các đề thi đã gắn câu hỏi này
         questionService.delete(question);
         return ResponseEntity.ok(id);
+    }
+
+    private boolean canReview(Authentication auth, Question question) {
+        if (auth == null || question == null) return false;
+        if (auth.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_ADMIN"))) {
+            return true;
+        }
+        User user = userService.findById(auth.getName());
+        if (user == null || user.getSchool() == null) return false;
+        return question.getSchool() != null && user.getSchool().getId().equals(question.getSchool().getId());
+    }
+
+    private List<Question> pendingQuestions(Authentication auth) {
+        if (auth != null && auth.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_ADMIN"))) {
+            return questionRepository.findByReviewStatusOrderByQuesIdDesc(Question.REVIEW_PENDING);
+        }
+        User user = auth == null ? null : userService.findById(auth.getName());
+        if (user == null || user.getSchool() == null) {
+            return Collections.emptyList();
+        }
+        return questionRepository.findByReviewStatusAndSchool_IdOrderByQuesIdDesc(Question.REVIEW_PENDING, user.getSchool().getId());
+    }
+
+    @PostMapping("/{id}/approve-ajax")
+    public ResponseEntity<?> approveAjax(@PathVariable("id") Integer id) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        Question question = questionService.findById(id);
+        if (question == null) {
+            return ResponseEntity.status(404).body(Map.of("success", false, "message", "Không tìm thấy câu hỏi."));
+        }
+        if (!canReview(auth, question)) {
+            return ResponseEntity.status(403).body(Map.of("success", false, "message", "Bạn không có quyền duyệt câu hỏi này."));
+        }
+        question.setReviewStatus(Question.REVIEW_APPROVED);
+        questionService.save(question);
+        return ResponseEntity.ok(Map.of("success", true, "quesId", id, "message", "Đã duyệt câu hỏi thành công."));
+    }
+
+    @PostMapping("/{id}/reject-ajax")
+    public ResponseEntity<?> rejectAjax(@PathVariable("id") Integer id) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        Question question = questionService.findById(id);
+        if (question == null) {
+            return ResponseEntity.status(404).body(Map.of("success", false, "message", "Không tìm thấy câu hỏi."));
+        }
+        if (!canReview(auth, question)) {
+            return ResponseEntity.status(403).body(Map.of("success", false, "message", "Bạn không có quyền từ chối câu hỏi này."));
+        }
+        question.setStatus(0);
+        question.setReviewStatus("REJECTED");
+        questionService.save(question);
+        return ResponseEntity.ok(Map.of("success", true, "quesId", id, "message", "Đã từ chối/ẩn câu hỏi."));
+    }
+
+    @PostMapping("/bulk-approve")
+    public ResponseEntity<?> bulkApprove(@RequestBody Map<String, List<Integer>> payload) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        List<Integer> ids = payload != null ? payload.get("questionIds") : null;
+        if (ids == null || ids.isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", "Vui lòng chọn ít nhất 1 câu hỏi để duyệt."));
+        }
+        int approvedCount = 0;
+        for (Integer id : ids) {
+            Question question = questionService.findById(id);
+            if (question != null && canReview(auth, question)) {
+                question.setReviewStatus(Question.REVIEW_APPROVED);
+                questionService.save(question);
+                approvedCount++;
+            }
+        }
+        return ResponseEntity.ok(Map.of("success", true, "count", approvedCount, "message", "Đã duyệt thành công " + approvedCount + " câu hỏi."));
+    }
+
+    @PostMapping("/bulk-reject")
+    public ResponseEntity<?> bulkReject(@RequestBody Map<String, List<Integer>> payload) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        List<Integer> ids = payload != null ? payload.get("questionIds") : null;
+        if (ids == null || ids.isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", "Vui lòng chọn ít nhất 1 câu hỏi để từ chối."));
+        }
+        int rejectedCount = 0;
+        for (Integer id : ids) {
+            Question question = questionService.findById(id);
+            if (question != null && canReview(auth, question)) {
+                question.setStatus(0);
+                question.setReviewStatus("REJECTED");
+                questionService.save(question);
+                rejectedCount++;
+            }
+        }
+        return ResponseEntity.ok(Map.of("success", true, "count", rejectedCount, "message", "Đã từ chối/ẩn " + rejectedCount + " câu hỏi."));
+    }
+
+    @PostMapping("/approve-all-by-subject")
+    public ResponseEntity<?> approveAllBySubject(@RequestBody Map<String, String> payload) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        String subjectName = payload != null ? payload.get("subjectName") : null;
+        if (subjectName == null || subjectName.trim().isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", "Môn học không hợp lệ."));
+        }
+        List<Question> pending = pendingQuestions(auth);
+        int approvedCount = 0;
+        for (Question q : pending) {
+            boolean match = "ALL".equalsIgnoreCase(subjectName)
+                    || subjectName.trim().equalsIgnoreCase(q.getEffectiveSubjectName().trim());
+            if (match && canReview(auth, q)) {
+                q.setReviewStatus(Question.REVIEW_APPROVED);
+                questionService.save(q);
+                approvedCount++;
+            }
+        }
+        String label = "ALL".equalsIgnoreCase(subjectName) ? "tất cả các môn" : ("môn " + subjectName);
+        return ResponseEntity.ok(Map.of("success", true, "count", approvedCount, "message", "Đã duyệt toàn bộ " + approvedCount + " câu hỏi của " + label + "."));
     }
 }

@@ -11,3 +11,4 @@ mvnw.cmd
 package-lock.json
 railway-deploy-notes.txt
 .env
+private-data/

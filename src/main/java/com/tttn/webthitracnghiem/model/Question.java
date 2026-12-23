@@ -8,6 +8,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import org.springframework.stereotype.Component;
 
 import javax.persistence.*;
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 
@@ -20,9 +21,13 @@ public class Question {
     private int quesId;
     @Column(columnDefinition = "text")
     private String title;
+    @Column(name = "optiona", columnDefinition = "text")
     private String optionA;
+    @Column(name = "optionb", columnDefinition = "text")
     private String optionB;
+    @Column(name = "optionc", columnDefinition = "text")
     private String optionC;
+    @Column(name = "optiond", columnDefinition = "text")
     private String optionD;
     private int ans;
     private int chose;
@@ -67,6 +72,26 @@ public class Question {
     public static final String SOURCE_AI = "AI";
     public static final String REVIEW_APPROVED = "APPROVED";
     public static final String REVIEW_PENDING = "PENDING";
+
+    public static final String TYPE_MULTIPLE_CHOICE = "MULTIPLE_CHOICE";
+    public static final String TYPE_ESSAY = "ESSAY";
+
+    @Column(name = "question_type", length = 20)
+    private String questionType = TYPE_MULTIPLE_CHOICE;
+
+    @Column(name = "rubric_json", columnDefinition = "text")
+    private String rubricJson;
+
+    /**
+     * FIX #5 — Lưu ý nghiệp vụ:
+     * - Với câu Tự luận (ESSAY): maxScore = điểm tối đa câu đó (được dùng để tính điểm).
+     *   Tổng maxScore của tất cả câu tự luận trong đề = phần dành cho tự luận (tối đa 10đ).
+     * - Với câu Trắc nghiệm (MCQ): maxScore KHÔNG được dùng trong tính điểm.
+     *   Điểm MCQ được tính theo tỉ lệ: (đúng/tổng_MCQ) × (10 - totalEssayMaxScore).
+     *   Field này tồn tại trong DB nhưng không ảnh hưởng điểm MCQ.
+     */
+    @Column(name = "max_score")
+    private Double maxScore = 1.0;
 
     @Column(name = "source", length = 20)
     private String source;
@@ -328,6 +353,16 @@ public class Question {
         return null;
     }
 
+    public String getEffectiveChapterName() {
+        if (this.lessonPlanLesson != null && this.lessonPlanLesson.getChapter() != null) {
+            return this.lessonPlanLesson.getChapter().getName();
+        }
+        if (this.lesson != null && this.lesson.getChapter() != null) {
+            return this.lesson.getChapter().getChapterName();
+        }
+        return "";
+    }
+
     public Integer getEffectiveLessonId() {
         if (this.lessonPlanLesson != null) {
             return this.lessonPlanLesson.getId();
@@ -346,5 +381,57 @@ public class Question {
             return this.lesson.getNameLesson();
         }
         return "";
+    }
+
+    public String getQuestionType() {
+        return questionType != null ? questionType : TYPE_MULTIPLE_CHOICE;
+    }
+
+    public void setQuestionType(String questionType) {
+        this.questionType = questionType;
+    }
+
+    public boolean isEssay() {
+        return TYPE_ESSAY.equalsIgnoreCase(questionType);
+    }
+
+    public boolean isMultipleChoice() {
+        return questionType == null || TYPE_MULTIPLE_CHOICE.equalsIgnoreCase(questionType);
+    }
+
+    public String getRubricJson() {
+        return rubricJson;
+    }
+
+    public void setRubricJson(String rubricJson) {
+        this.rubricJson = rubricJson;
+    }
+
+    public Double getMaxScore() {
+        return maxScore != null ? maxScore : 1.0;
+    }
+
+    public void setMaxScore(Double maxScore) {
+        this.maxScore = maxScore;
+    }
+
+    public String getSampleAnswer() {
+        return this.optionA;
+    }
+
+    public void setSampleAnswer(String sampleAnswer) {
+        this.optionA = sampleAnswer;
+    }
+
+    public List<QuestionRubricItem> getRubricsList() {
+        if (rubricJson == null || rubricJson.trim().isEmpty()) {
+            return Collections.emptyList();
+        }
+        try {
+            com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+            return mapper.readValue(rubricJson, new com.fasterxml.jackson.core.type.TypeReference<List<QuestionRubricItem>>() {});
+        } catch (Exception e) {
+            return Collections.emptyList();
+        }
     }
 }

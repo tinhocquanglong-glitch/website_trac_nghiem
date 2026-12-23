@@ -280,6 +280,53 @@
             margin-bottom: 20px;
             box-shadow: 0 4px 14px rgba(245, 158, 11, 0.08);
         }
+        .notify-tab-bar {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .notify-tab-btn {
+            flex: 1;
+            border: 1px solid #fde68a;
+            background: #ffffff;
+            color: #64748b;
+            font-size: 0.8rem;
+            font-weight: 700;
+            padding: 7px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+        }
+        .notify-tab-btn:hover {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        .notify-tab-btn.active {
+            background: #f59e0b;
+            border-color: #d97706;
+            color: #ffffff;
+            box-shadow: 0 2px 6px rgba(245, 158, 11, 0.25);
+        }
+        .notify-tab-btn.active .notify-tab-count {
+            background: rgba(255, 255, 255, 0.25);
+            color: #ffffff;
+        }
+        .notify-tab-count {
+            font-size: 0.72rem;
+            padding: 1px 7px;
+            border-radius: 999px;
+            background: #f1f5f9;
+            color: #475569;
+        }
+        .notify-ticker-container {
+            max-height: 320px;
+            overflow-y: hidden;
+            position: relative;
+        }
 
         /* ─── News Section ─── */
         .news-card-single {
@@ -333,38 +380,6 @@
             color: var(--primary);
         }
 
-        /* ─── Modern Footer ─── */
-        footer.modern-footer {
-            background: #0f172a;
-            color: #94a3b8;
-            padding: 50px 0 25px;
-            margin-top: 60px;
-            border-top: 1px solid #1e293b;
-        }
-        footer.modern-footer h6 {
-            color: #f8fafc;
-            font-weight: 700;
-            margin-bottom: 18px;
-            font-size: 0.95rem;
-        }
-        footer.modern-footer p {
-            font-size: 0.88rem;
-            line-height: 1.6;
-        }
-        footer.modern-footer a {
-            color: #94a3b8;
-            transition: color 0.2s;
-        }
-        footer.modern-footer a:hover {
-            color: #38bdf8;
-        }
-        .copyright-bar {
-            border-top: 1px solid rgba(255, 255, 255, 0.08);
-            padding-top: 20px;
-            margin-top: 35px;
-            font-size: 0.82rem;
-            text-align: center;
-        }
     </style>
 </head>
 <body>
@@ -436,9 +451,14 @@
                     <ul class="dropdown-menu shadow border-0 mt-2 p-2 rounded-3" aria-labelledby="dropdownStudent" style="min-width: 220px;">
                         <li><a class="dropdown-item py-2 px-3 rounded-2" href="/student/exams"><i class="fa-solid fa-clipboard-check text-info me-2"></i>Bài thi được giao</a></li>
                         <li><a class="dropdown-item py-2 px-3 rounded-2" href="/practice"><i class="fa-solid fa-flask text-success me-2"></i>Thi thử &amp; Luyện đề</a></li>
-                        <li><a class="dropdown-item py-2 px-3 rounded-2" href="/student/statistics"><i class="fa-solid fa-chart-line text-warning me-2"></i>Thống kê điểm số</a></li>
+                        <li><a class="dropdown-item py-2 px-3 rounded-2" href="/student/statistics"><i class="fa-solid fa-graduation-cap text-primary me-2"></i>Bảng điểm của tôi</a></li>
+                        <li><a class="dropdown-item py-2 px-3 rounded-2" href="/scoreboard"><i class="fa-solid fa-trophy text-warning me-2"></i>Bảng vàng vinh danh</a></li>
                     </ul>
                 </div>
+
+                <a href="/scoreboard" class="nav-link-pill">
+                    <i class="fa-solid fa-trophy text-warning"></i><span>Bảng vàng</span>
+                </a>
 
                 <a href="/tin-tuc" class="nav-link-pill">
                     <i class="fa-solid fa-newspaper"></i><span>Tin tức</span>
@@ -567,7 +587,7 @@
                     <div sec:authorize="hasRole('ROLE_USER')" class="d-flex flex-column gap-2">
                         <a href="/student/exams" class="btn btn-light text-start py-2 px-3 rounded-3 text-info"><i class="fa-solid fa-clipboard-check me-2"></i>Bài thi được giao</a>
                         <a href="/practice" class="btn btn-light text-start py-2 px-3 rounded-3 text-success"><i class="fa-solid fa-flask me-2"></i>Thi thử</a>
-                        <a href="/student/statistics" class="btn btn-light text-start py-2 px-3 rounded-3 text-warning"><i class="fa-solid fa-chart-line me-2"></i>Thống kê điểm</a>
+                        <a href="/student/statistics" class="btn btn-light text-start py-2 px-3 rounded-3 text-primary"><i class="fa-solid fa-graduation-cap me-2"></i>Bảng điểm của tôi</a>
                     </div>
 
                     <div sec:authorize="hasAnyRole('ROLE_TEACHER', 'ROLE_SCHOOL_ADMIN', 'ROLE_ADMIN')" class="d-flex flex-column gap-2">
@@ -764,7 +784,7 @@
                     Khảo Thí Chuẩn Hóa – <span class="gradient-text-accent">Quản Trị Toàn Diện</span>
                 </h1>
                 <p class="hero-desc-text">
-                    Hệ thống tích hợp ngân hàng câu hỏi phân cấp, tổ chức thi trắc nghiệm thông minh, quản lý học sinh theo lớp chủ nhiệm, sổ theo dõi nề nếp và kế hoạch bài dạy chuẩn Bộ Giáo dục.
+                    Hệ thống ngân hàng đề thi hỗ trợ tích hợp AI phân cấp thông minh. Hỗ trợ học liệu số giáo trình bài giảng điện tử phong phú, quản lý học sinh theo lớp chủ nhiệm và bộ môn, sổ theo dõi nề nếp và kế hoạch bài dạy theo khung chương trình đào tạo chuẩn hoá Bộ Giáo dục.
                 </p>
                 <div class="d-flex align-items-center gap-3 flex-wrap">
                     <a th:href="@{/#subject-section}" class="hero-btn-explore">
@@ -874,25 +894,242 @@
                 </p>
             </div>
 
+            <section class="student-notify-box" th:if="${studentScope == true and sharedDocumentNotices != null and !sharedDocumentNotices.isEmpty()}">
+                <h6 class="font-weight-bold mb-2"><i class="fa fa-bell me-2"></i>Tài liệu mới</h6>
+                <ul class="list-unstyled mb-2">
+                    <li th:each="notice : ${sharedDocumentNotices}" class="border-bottom py-2">
+                        <a class="fw-bold" th:href="@{/tai-lieu/chia-se/{id}(id=${notice.id()})}" th:text="${notice.title()}">Xem tài liệu</a>
+                        <div class="small text-muted" th:text="${notice.subject()} + ' · ' + ${notice.teacher()}"></div>
+                    </li>
+                </ul>
+                <a class="small" th:href="@{/tai-lieu/chia-se/thong-bao}">Xem tất cả thông báo tài liệu</a>
+            </section>
+
             <!-- THÔNG BÁO BÀI KIỂM TRA MỚI (CHO HỌC SINH) -->
             <div class="student-notify-box" th:if="${studentScope == true and studentNotifications != null and !studentNotifications.isEmpty()}">
                 <div class="d-flex align-items-center justify-content-between mb-2">
                     <h6 class="text-warning font-weight-bold mb-0">
                         <i class="fa fa-bell me-2"></i>Thông Báo Bài Kiểm Tra Mới
                     </h6>
-                    <span class="badge bg-warning text-dark" th:text="${studentNotifications.size()} + ' bài'">0 bài</span>
+                    <div class="d-flex align-items-center gap-2">
+                        <span id="notifyAutoScrollBadge" class="badge bg-light text-muted border d-none" style="font-size: 0.68rem;" title="Rê chuột vào để dừng và cuộn thủ công">
+                            <i class="fa fa-arrows-v me-1"></i>Tự động cuộn
+                        </span>
+                        <span class="badge bg-warning text-dark" th:text="${studentNotifications.size()} + ' bài'">0 bài</span>
+                    </div>
                 </div>
-                <div class="list-group list-group-flush rounded-3 bg-white p-2">
-                    <a th:each="notification : ${studentNotifications}"
-                       th:href="@{/quiz1/{id}(id=${notification.exam.id})}"
-                       class="list-group-item list-group-item-action d-flex align-items-center justify-content-between p-2 border-0 rounded-2 mb-1 hover-light">
-                        <div>
-                            <div class="font-weight-bold text-dark small" th:text="${notification.message}">Có bài kiểm tra mới</div>
-                            <small class="text-muted" th:text="${notification.createdAt}">Thời gian</small>
+
+                <!-- 2 Tab chuyển qua lại: Làm bài & Đã hoàn thành -->
+                <div class="notify-tab-bar" role="tablist">
+                    <button type="button" id="btnNotifyTabTodo" class="notify-tab-btn active" onclick="switchNotifyTab('todo')">
+                        <i class="fa fa-pencil-square-o"></i>
+                        <span>Làm bài</span>
+                        <span class="notify-tab-count" th:text="${studentTodoNotifications != null ? studentTodoNotifications.size() : 0}">0</span>
+                    </button>
+                    <button type="button" id="btnNotifyTabDone" class="notify-tab-btn" onclick="switchNotifyTab('done')">
+                        <i class="fa fa-check-circle"></i>
+                        <span>Đã hoàn thành</span>
+                        <span class="notify-tab-count" th:text="${studentDoneNotifications != null ? studentDoneNotifications.size() : 0}">0</span>
+                    </button>
+                </div>
+
+                <!-- Nội dung 2 Tab (dùng chung template & cơ chế ticker auto-scroll) -->
+                <div class="rounded-3 bg-white p-2">
+                    <div th:each="tabType : ${ {'todo', 'done'} }"
+                         th:with="isTodo=${tabType == 'todo'}, tabList=${tabType == 'todo' ? studentTodoNotifications : studentDoneNotifications}"
+                         th:id="${isTodo ? 'notifyPaneTodo' : 'notifyPaneDone'}"
+                         th:style="${isTodo ? 'display: block;' : 'display: none;'}">
+
+                        <div th:if="${tabList == null or tabList.isEmpty()}" class="text-center py-4 text-muted small">
+                            <i class="fa fa-check-circle text-success mb-1 d-block" style="font-size: 1.4rem;" th:if="${isTodo}"></i>
+                            <i class="fa fa-inbox text-secondary mb-1 d-block" style="font-size: 1.4rem;" th:if="${!isTodo}"></i>
+                            <span th:text="${isTodo ? 'Bạn đã hoàn thành tất cả bài kiểm tra được giao!' : 'Chưa có bài kiểm tra nào đã hoàn thành hết lượt.'}">Trống</span>
                         </div>
-                        <span class="btn btn-xs btn-primary py-1 px-3 rounded-pill" style="font-size: 0.75rem;">Làm bài</span>
-                    </a>
+
+                        <div th:if="${tabList != null and !tabList.isEmpty()}"
+                             th:id="${isTodo ? 'notifyScrollTodo' : 'notifyScrollDone'}"
+                             class="notify-ticker-container">
+                            <div th:id="${isTodo ? 'notifyTrackTodo' : 'notifyTrackDone'}" class="list-group list-group-flush">
+                                <div th:each="notification : ${tabList}"
+                                     th:with="stats=${studentExamAttempts != null and notification.exam != null ? studentExamAttempts.get(notification.exam.id) : null}"
+                                     class="list-group-item d-flex align-items-center justify-content-between p-2 border-0 rounded-2 mb-1 hover-light"
+                                     style="border-bottom: 1px solid #f1f5f9 !important;">
+                                    <div class="flex-grow-1" style="min-width: 0;">
+                                        <div class="d-flex flex-wrap align-items-center gap-1 mb-1">
+                                            <span class="badge bg-primary text-white" style="font-size: 0.72rem;"
+                                                  th:if="${notification.exam != null and notification.exam.resolvedSubjectName != null}">
+                                                <i class="fa fa-book me-1"></i><span th:text="${notification.exam.resolvedSubjectName}">Môn học</span>
+                                            </span>
+                                            <span class="badge bg-info text-dark" style="font-size: 0.72rem;"
+                                                  th:if="${notification.exam != null and notification.exam.targetType == 'GRADE' and notification.exam.targetGrade != null}"
+                                                  th:text="|Khối ${notification.exam.targetGrade}|">Khối</span>
+                                            <span class="badge bg-info text-dark" style="font-size: 0.72rem;"
+                                                  th:if="${notification.exam != null and notification.exam.targetType == 'CLASS' and notification.exam.targetClass != null}"
+                                                  th:text="|Lớp ${notification.exam.targetClass.className}|">Lớp</span>
+                                            <span class="badge bg-warning text-dark" style="font-size: 0.72rem;"
+                                                  th:if="${notification.exam != null and notification.exam.scoreTypeLabel != ''}"
+                                                  th:text="${notification.exam.gradeMonth != null ? notification.exam.scoreTypeLabel + ' - Tháng ' + notification.exam.gradeMonth : notification.exam.scoreTypeLabel}">Loại điểm</span>
+                                        </div>
+                                        <div class="font-weight-bold text-dark small" th:text="${notification.message}">Có bài kiểm tra mới</div>
+
+                                        <!-- Thông tin số lần làm bài & điểm từng lần -->
+                                        <div class="d-flex flex-wrap align-items-center gap-1 mt-1" th:if="${stats != null}" style="font-size: 0.74rem;">
+                                            <span class="badge bg-light text-dark border" th:if="${stats.unlimited == true}">
+                                                <i class="fa fa-repeat me-1 text-primary"></i>
+                                                <span th:text="|Đã làm: ${stats.attemptCount} lần (Không giới hạn)|">Đã làm</span>
+                                            </span>
+                                            <span class="badge bg-light text-dark border" th:if="${stats.unlimited != true}">
+                                                <i class="fa fa-repeat me-1 text-primary"></i>
+                                                <span th:text="|Đã làm: ${stats.attemptCount}/${stats.maxAttempts} lần|">Đã làm</span>
+                                            </span>
+                                            <span class="badge bg-success text-white" th:if="${stats.unlimited != true and stats.remaining > 0}"
+                                                  th:text="|Còn ${stats.remaining} lượt|">Còn lượt</span>
+                                            <span class="badge bg-secondary text-white" th:if="${stats.exhausted == true}">
+                                                Đã hết lượt
+                                            </span>
+                                        </div>
+                                        <div class="d-flex flex-wrap align-items-center gap-1 mt-1"
+                                             th:if="${stats != null and stats.attemptDetails != null and !stats.attemptDetails.isEmpty()}">
+                                            <a th:each="det : ${stats.attemptDetails}"
+                                               th:href="@{/student/results/{id}(id=${det.id})}"
+                                               class="badge rounded-pill bg-success bg-opacity-10 text-success border border-success text-decoration-none"
+                                               style="font-size: 0.71rem;"
+                                               title="Bấm để xem lại bài làm lần này">
+                                                <i class="fa fa-eye me-1"></i><span th:text="${det.label}">Lần 1: 9 đ</span>
+                                            </a>
+                                        </div>
+
+                                        <small class="text-muted d-block mt-1">
+                                            <i class="fa fa-clock-o me-1"></i>
+                                            <span th:text="${notification.createdAt != null ? #dates.format(notification.createdAt, 'dd/MM/yyyy HH:mm') : ''}">Thời gian</span>
+                                        </small>
+                                    </div>
+                                    <div class="ms-2 flex-shrink-0">
+                                        <a th:if="${stats == null or stats.exhausted != true}"
+                                           th:href="@{/quiz1/{id}(id=${notification.exam.id})}"
+                                           class="btn btn-xs py-1 px-3 rounded-pill"
+                                           th:classappend="${stats != null and stats.attemptCount > 0} ? 'btn-outline-primary' : 'btn-primary'"
+                                           style="font-size: 0.75rem;"
+                                           th:text="${stats != null and stats.attemptCount > 0} ? 'Làm lại' : 'Làm bài'">Làm bài</a>
+                                        <a th:if="${stats != null and stats.exhausted == true and stats.latestResultId != null}"
+                                           th:href="@{/student/results/{id}(id=${stats.latestResultId})}"
+                                           class="btn btn-xs btn-outline-success py-1 px-3 rounded-pill font-weight-bold"
+                                           style="font-size: 0.72rem;"
+                                           title="Xem lại bài làm">
+                                            <i class="fa fa-eye me-1"></i>Xem bài làm
+                                        </a>
+                                        <span th:if="${stats != null and stats.exhausted == true and stats.latestResultId == null}"
+                                              class="badge bg-secondary py-2 px-3 rounded-pill" style="font-size: 0.72rem;">Đã hoàn thành</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
+
+                <script>
+                    (function() {
+                        var tickers = {};
+
+                        function setupTicker(containerId, trackId) {
+                            var container = document.getElementById(containerId);
+                            var track = document.getElementById(trackId);
+                            if (!container || !track) return null;
+
+                            if (tickers[containerId]) {
+                                return tickers[containerId];
+                            }
+
+                            var state = {
+                                container: container,
+                                track: track,
+                                isHovered: false,
+                                isOverflowing: false,
+                                timer: null
+                            };
+
+                            container.addEventListener('mouseenter', function() {
+                                state.isHovered = true;
+                                if (state.isOverflowing) {
+                                    container.style.overflowY = 'auto';
+                                }
+                            });
+                            container.addEventListener('mouseleave', function() {
+                                state.isHovered = false;
+                                container.style.overflowY = 'hidden';
+                            });
+
+                            tickers[containerId] = state;
+                            return state;
+                        }
+
+                        function refreshTicker(containerId, trackId) {
+                            var badge = document.getElementById('notifyAutoScrollBadge');
+                            var state = setupTicker(containerId, trackId);
+                            if (!state) {
+                                if (badge) badge.classList.add('d-none');
+                                return;
+                            }
+
+                            var container = state.container;
+                            var track = state.track;
+                            var originalHeight = track.offsetHeight;
+                            state.isOverflowing = originalHeight > container.clientHeight && container.clientHeight > 0;
+
+                            if (badge) {
+                                badge.classList.toggle('d-none', !state.isOverflowing);
+                            }
+
+                            if (state.isOverflowing) {
+                                if (!container.dataset.cloned) {
+                                    container.dataset.cloned = 'true';
+                                    var clone = track.cloneNode(true);
+                                    clone.removeAttribute('id');
+                                    container.appendChild(clone);
+                                }
+                                if (!state.timer) {
+                                    state.timer = setInterval(function() {
+                                        if (state.isHovered || container.offsetParent === null) return;
+                                        var resetAt = track.offsetHeight;
+                                        if (resetAt <= 0) return;
+                                        container.scrollTop += 1;
+                                        if (container.scrollTop >= resetAt) {
+                                            container.scrollTop = 0;
+                                        }
+                                    }, 35);
+                                }
+                            }
+                        }
+
+                        window.switchNotifyTab = function(tab) {
+                            var isTodo = (tab === 'todo');
+                            var btnTodo = document.getElementById('btnNotifyTabTodo');
+                            var btnDone = document.getElementById('btnNotifyTabDone');
+                            var paneTodo = document.getElementById('notifyPaneTodo');
+                            var paneDone = document.getElementById('notifyPaneDone');
+                            if (btnTodo) btnTodo.classList.toggle('active', isTodo);
+                            if (btnDone) btnDone.classList.toggle('active', !isTodo);
+                            if (paneTodo) paneTodo.style.display = isTodo ? 'block' : 'none';
+                            if (paneDone) paneDone.style.display = isTodo ? 'none' : 'block';
+
+                            if (isTodo) {
+                                refreshTicker('notifyScrollTodo', 'notifyTrackTodo');
+                            } else {
+                                refreshTicker('notifyScrollDone', 'notifyTrackDone');
+                            }
+                        };
+
+                        function initActiveTicker() {
+                            refreshTicker('notifyScrollTodo', 'notifyTrackTodo');
+                        }
+
+                        if (document.readyState === 'complete') {
+                            setTimeout(initActiveTicker, 250);
+                        } else {
+                            window.addEventListener('load', function() { setTimeout(initActiveTicker, 250); });
+                        }
+                    })();
+                </script>
             </div>
 
             <!-- TIÊU ĐỀ DANH MỤC MÔN HỌC -->
@@ -967,7 +1204,7 @@
 </div>
 
 <!-- ════════════════════ BẢN TIN TRONG TUẦN ════════════════════ -->
-<section id="aa-latest-blog" class="py-5" style="background: #ffffff; border-top: 1px solid #e2e8f0; margin-top: 40px;" th:fragment="news">
+<section id="aa-latest-blog" class="py-5" style="background: #ffffff; border-top: 1px solid #e2e8f0; margin-top: 40px; margin-bottom: 0; float: none; display: block;" th:fragment="news">
     <div class="container-fluid px-lg-5">
         <div class="d-flex align-items-center justify-content-between mb-4">
             <div>
@@ -1010,50 +1247,649 @@
 
 <!-- ════════════════════ FOOTER ════════════════════ -->
 <footer class="modern-footer" th:fragment="footer">
-    <div class="container-fluid px-lg-5">
-        <div class="row g-4">
-            <div class="col-lg-4 col-md-6">
-                <h6><i class="fas fa-shapes text-primary me-2"></i>HỌC LIỆU SỐ &bull; NGÂN HÀNG ĐỀ THI</h6>
-                <p>
-                    Hệ thống khảo thí trắc nghiệm trực tuyến &amp; quản trị học đường chuẩn hóa. Phân quyền chuyên nghiệp cho cơ quan quản lý, ban giám hiệu, giáo viên và học sinh.
-                </p>
-                <div class="d-flex gap-2 mt-3">
-                    <a href="#" class="btn btn-sm btn-dark border rounded-circle" style="width: 34px; height: 34px; display: flex; align-items: center; justify-content: center;"><i class="fab fa-facebook-f"></i></a>
-                    <a href="#" class="btn btn-sm btn-dark border rounded-circle" style="width: 34px; height: 34px; display: flex; align-items: center; justify-content: center;"><i class="fab fa-youtube"></i></a>
-                    <a href="#" class="btn btn-sm btn-dark border rounded-circle" style="width: 34px; height: 34px; display: flex; align-items: center; justify-content: center;"><i class="fab fa-github"></i></a>
+    <style>
+        footer.modern-footer {
+            clear: both;
+            display: block;
+            width: 100%;
+            position: relative;
+            background: linear-gradient(155deg, #061329 0%, #0a2346 52%, #0e3260 100%);
+            color: #cbd5e1;
+            padding: 46px 0 24px;
+            margin-top: 48px;
+            overflow: hidden;
+            font-family: 'Plus Jakarta Sans', 'Poppins', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            border-top: 3px solid transparent;
+            border-image: linear-gradient(90deg, #38bdf8 0%, #34d399 50%, #818cf8 100%) 1;
+            text-align: left;
+            line-height: 1.5;
+            box-sizing: border-box;
+        }
+        footer.modern-footer *,
+        footer.modern-footer *::before,
+        footer.modern-footer *::after {
+            box-sizing: border-box;
+        }
+        #aa-latest-blog ~ footer.modern-footer,
+        body.about-us-page footer.modern-footer {
+            margin-top: 0;
+        }
+        footer.modern-footer .mf-bg-grid {
+            position: absolute;
+            inset: 0;
+            background-image: radial-gradient(rgba(148, 163, 184, 0.14) 1px, transparent 1px);
+            background-size: 26px 26px;
+            opacity: 0.35;
+            pointer-events: none;
+        }
+        footer.modern-footer::before {
+            content: '';
+            position: absolute;
+            top: -150px;
+            right: -90px;
+            width: 400px;
+            height: 400px;
+            background: radial-gradient(circle, rgba(56, 189, 248, 0.2) 0%, transparent 68%);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+        footer.modern-footer::after {
+            content: '';
+            position: absolute;
+            bottom: -150px;
+            left: -80px;
+            width: 360px;
+            height: 360px;
+            background: radial-gradient(circle, rgba(52, 211, 153, 0.14) 0%, transparent 68%);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+        footer.modern-footer .mf-svg {
+            display: inline-block;
+            vertical-align: middle;
+            flex-shrink: 0;
+        }
+        footer.modern-footer .mf-shell {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 1520px;
+            margin: 0 auto;
+            padding: 0 3rem;
+        }
+        /* Top Glass CTA Bar */
+        footer.modern-footer .mf-cta-bar {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(56, 189, 248, 0.1) 100%);
+            border: 1px solid rgba(125, 211, 252, 0.24);
+            border-radius: 18px;
+            padding: 22px 28px;
+            margin-bottom: 38px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 18px;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            box-shadow: 0 14px 32px rgba(2, 6, 23, 0.28);
+        }
+        footer.modern-footer .mf-cta-left {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex: 1 1 420px;
+            min-width: 0;
+        }
+        footer.modern-footer .mf-cta-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #38bdf8 0%, #2563eb 100%);
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            box-shadow: 0 8px 22px rgba(14, 165, 233, 0.42);
+        }
+        footer.modern-footer .mf-cta-title {
+            color: #ffffff;
+            font-size: 1.06rem;
+            font-weight: 700;
+            margin: 0 0 4px;
+            line-height: 1.35;
+        }
+        footer.modern-footer .mf-cta-sub {
+            color: #cbd5e1;
+            font-size: 0.87rem;
+            margin: 0;
+            line-height: 1.5;
+        }
+        footer.modern-footer .mf-cta-actions {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+        footer.modern-footer .mf-btn-primary {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-size: 0.87rem;
+            font-weight: 700;
+            color: #ffffff !important;
+            background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            box-shadow: 0 6px 18px rgba(2, 132, 199, 0.42);
+            text-decoration: none !important;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        footer.modern-footer .mf-btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 24px rgba(56, 189, 248, 0.52);
+            color: #ffffff !important;
+        }
+        footer.modern-footer .mf-btn-ghost {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 18px;
+            border-radius: 10px;
+            font-size: 0.87rem;
+            font-weight: 600;
+            color: #e2e8f0 !important;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            text-decoration: none !important;
+            transition: all 0.2s ease;
+        }
+        footer.modern-footer .mf-btn-ghost:hover {
+            background: rgba(255, 255, 255, 0.16);
+            border-color: rgba(125, 211, 252, 0.55);
+            color: #ffffff !important;
+            transform: translateY(-2px);
+        }
+        /* Self-contained Responsive Grid */
+        footer.modern-footer .mf-grid {
+            display: grid;
+            grid-template-columns: 1.45fr 0.8fr 0.95fr 1.15fr;
+            gap: 32px;
+            align-items: start;
+        }
+        footer.modern-footer .mf-brand-head {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+        footer.modern-footer .mf-brand-logo {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(125, 211, 252, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        footer.modern-footer .mf-brand-logo img {
+            width: 26px !important;
+            height: 26px !important;
+            max-width: 26px !important;
+            object-fit: contain;
+            display: block;
+        }
+        footer.modern-footer .mf-brand-tag {
+            display: inline-block;
+            color: #38bdf8;
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.7px;
+            margin-bottom: 2px;
+        }
+        footer.modern-footer .mf-brand-name {
+            color: #ffffff;
+            font-weight: 800;
+            font-size: 0.98rem;
+            line-height: 1.25;
+            margin: 0;
+        }
+        footer.modern-footer .mf-desc {
+            font-size: 0.87rem;
+            line-height: 1.65;
+            color: #94a3b8;
+            margin: 0 0 16px;
+        }
+        footer.modern-footer .mf-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 18px;
+        }
+        footer.modern-footer .mf-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.74rem;
+            font-weight: 600;
+            color: #bae6fd;
+            background: rgba(56, 189, 248, 0.12);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            padding: 4px 10px;
+            border-radius: 999px;
+        }
+        footer.modern-footer .mf-socials {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        footer.modern-footer .mf-social-btn {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            color: #cbd5e1 !important;
+            text-decoration: none !important;
+            transition: all 0.22s ease;
+        }
+        footer.modern-footer .mf-social-btn:hover {
+            background: #0284c7;
+            border-color: #38bdf8;
+            color: #ffffff !important;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(2, 132, 199, 0.38);
+        }
+        footer.modern-footer .mf-heading {
+            color: #f8fafc;
+            font-weight: 700;
+            font-size: 0.86rem;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            margin: 0 0 18px;
+            padding-bottom: 10px;
+            position: relative;
+        }
+        footer.modern-footer .mf-heading::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            bottom: 0;
+            width: 36px;
+            height: 2.5px;
+            border-radius: 2px;
+            background: linear-gradient(90deg, #38bdf8, #34d399);
+        }
+        footer.modern-footer ul.mf-link-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 11px;
+        }
+        footer.modern-footer a.mf-nav-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            font-size: 0.88rem;
+            color: #94a3b8 !important;
+            text-decoration: none !important;
+            transition: all 0.2s ease;
+        }
+        footer.modern-footer a.mf-nav-link svg {
+            color: #38bdf8;
+            transition: transform 0.2s ease, color 0.2s ease;
+        }
+        footer.modern-footer a.mf-nav-link:hover {
+            color: #ffffff !important;
+            padding-left: 5px;
+        }
+        footer.modern-footer a.mf-nav-link:hover svg {
+            transform: translateX(2px);
+            color: #34d399;
+        }
+        /* Frosted Contact Card */
+        footer.modern-footer .mf-contact-card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        }
+        footer.modern-footer .mf-status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            background: rgba(16, 185, 129, 0.15);
+            border: 1px solid rgba(52, 211, 153, 0.34);
+            color: #6ee7b7;
+            font-size: 0.73rem;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 999px;
+            margin-bottom: 14px;
+        }
+        footer.modern-footer .mf-status-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #34d399;
+            box-shadow: 0 0 8px #34d399;
+        }
+        footer.modern-footer .mf-contact-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 11px;
+            margin-bottom: 12px;
+            font-size: 0.86rem;
+            color: #cbd5e1;
+        }
+        footer.modern-footer .mf-contact-item:last-child {
+            margin-bottom: 0;
+        }
+        footer.modern-footer .mf-contact-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 9px;
+            background: rgba(56, 189, 248, 0.14);
+            border: 1px solid rgba(56, 189, 248, 0.22);
+            color: #38bdf8;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+        footer.modern-footer .mf-contact-label {
+            font-size: 0.72rem;
+            color: #94a3b8;
+            line-height: 1.2;
+            margin-bottom: 2px;
+        }
+        footer.modern-footer .mf-contact-item a {
+            color: #e2e8f0 !important;
+            text-decoration: none !important;
+            word-break: break-word;
+            transition: color 0.2s;
+        }
+        footer.modern-footer .mf-contact-item a:hover {
+            color: #38bdf8 !important;
+        }
+        /* Bottom Bar */
+        footer.modern-footer .mf-bottom-bar {
+            border-top: 1px solid rgba(148, 163, 184, 0.18);
+            margin-top: 34px;
+            padding-top: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 14px;
+            font-size: 0.83rem;
+            color: #94a3b8;
+        }
+        footer.modern-footer .mf-bottom-bar strong {
+            color: #f8fafc;
+        }
+        footer.modern-footer .mf-bottom-right {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+        footer.modern-footer .mf-edu-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: #bae6fd;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        footer.modern-footer .mf-top-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #e2e8f0;
+            font-size: 0.8rem;
+            font-weight: 600;
+            padding: 6px 14px;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        footer.modern-footer .mf-top-btn:hover {
+            background: rgba(56, 189, 248, 0.24);
+            border-color: #38bdf8;
+            color: #ffffff;
+            transform: translateY(-2px);
+        }
+        @media (max-width: 1120px) {
+            footer.modern-footer .mf-shell {
+                padding: 0 24px;
+            }
+            footer.modern-footer .mf-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 28px;
+            }
+        }
+        @media (max-width: 767px) {
+            footer.modern-footer {
+                padding: 34px 0 22px;
+            }
+            footer.modern-footer .mf-shell {
+                padding: 0 16px;
+            }
+            footer.modern-footer .mf-cta-bar {
+                padding: 18px;
+            }
+            footer.modern-footer .mf-grid {
+                grid-template-columns: 1fr;
+                gap: 24px;
+            }
+            footer.modern-footer .mf-bottom-bar {
+                flex-direction: column;
+                text-align: center;
+            }
+        }
+    </style>
+
+    <div class="mf-bg-grid" aria-hidden="true"></div>
+    <div class="mf-shell">
+        <!-- Top CTA Highlight Strip -->
+        <div class="mf-cta-bar">
+            <div class="mf-cta-left">
+                <div class="mf-cta-icon" aria-hidden="true">
+                    <svg class="mf-svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/><path d="M5 3v4"/><path d="M19 17v4"/><path d="M3 5h4"/><path d="M17 19h4"/></svg>
+                </div>
+                <div>
+                    <h5 class="mf-cta-title">Ngân Hàng Đề Thi Tích Hợp AI &amp; Quản Trị Học Đường 4.0</h5>
+                    <p class="mf-cta-sub">Tạo câu hỏi thông minh từ giáo án KHBD, luyện đề trực tuyến theo chủ đề và quản lý nề nếp học sinh chuẩn Bộ Giáo dục.</p>
                 </div>
             </div>
-
-            <div class="col-lg-2 col-md-6">
-                <h6>ĐIỀU HƯỚNG NHANH</h6>
-                <ul class="list-unstyled small d-flex flex-column gap-2">
-                    <li><a href="/">Trang chủ</a></li>
-                    <li><a href="/tin-tuc">Tin tức giáo dục</a></li>
-                    <li><a href="/tai-lieu">Thư viện tài liệu</a></li>
-                    <li><a href="/aboutus">Về chúng tôi</a></li>
-                </ul>
-            </div>
-
-            <div class="col-lg-3 col-md-6">
-                <h6>NGHIỆP VỤ HỌC ĐƯỜNG</h6>
-                <ul class="list-unstyled small d-flex flex-column gap-2">
-                    <li><a href="/practice">Luyện đề thi thử</a></li>
-                    <li><a href="/student-tracking">Sổ theo dõi nề nếp học sinh</a></li>
-                    <li><a href="/lesson-plans">Kế hoạch bài dạy (KHBD)</a></li>
-                    <li><a href="/curriculum">Chương trình đào tạo</a></li>
-                </ul>
-            </div>
-
-            <div class="col-lg-3 col-md-6">
-                <h6>LIÊN HỆ &amp; HỖ TRỢ</h6>
-                <p class="small mb-2"><i class="fas fa-location-dot text-primary me-2"></i>Đắk Lắk, Việt Nam</p>
-                <p class="small mb-2"><i class="fas fa-envelope text-primary me-2"></i>tinhocquanglong@gmail.com</p>
-                <p class="small mb-2"><i class="fas fa-phone text-primary me-2"></i>Hotline: 0847 302 345</p>
+            <div class="mf-cta-actions">
+                <a th:href="@{/practice}" class="mf-btn-primary">
+                    <svg class="mf-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                    <span>Luyện đề ngay</span>
+                </a>
+                <a th:href="@{/tai-lieu}" class="mf-btn-ghost">
+                    <svg class="mf-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></svg>
+                    <span>Kho học liệu số</span>
+                </a>
             </div>
         </div>
 
-        <div class="copyright-bar">
-            <span>&copy; 2026 Bản quyền thuộc về <strong>Dương Vũ Long</strong> — Hệ thống Học Liệu Số, Ngân Hàng Đề Thi &amp; Quản Trị Giáo Dục</span>
+        <!-- Main Grid -->
+        <div class="mf-grid">
+            <!-- Column 1: Brand Info -->
+            <div>
+                <div class="mf-brand-head">
+                    <div class="mf-brand-logo">
+                        <img th:src="@{/img/logo-icon.png}" alt="Logo Hệ Thống">
+                    </div>
+                    <div>
+                        <span class="mf-brand-tag">Nền tảng Giáo dục Số</span>
+                        <h6 class="mf-brand-name">Khảo Thí Chuẩn Hóa – Quản Trị Toàn Diện</h6>
+                    </div>
+                </div>
+                <p class="mf-desc">
+                    Hệ thống ngân hàng đề thi hỗ trợ tích hợp AI phân cấp thông minh. Hỗ trợ học liệu số giáo trình bài giảng điện tử phong phú, quản lý học sinh theo lớp chủ nhiệm và bộ môn, sổ theo dõi nề nếp và kế hoạch bài dạy theo khung chương trình chuẩn hóa.
+                </p>
+                <div class="mf-chips">
+                    <span class="mf-chip">
+                        <svg class="mf-svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a4 4 0 0 1 4 4v2a4 4 0 0 1-8 0V6a4 4 0 0 1 4-4Z"/><path d="M16 14v2a4 4 0 0 1-8 0v-2"/><path d="M3 10h2"/><path d="M19 10h2"/></svg>
+                        AI Sinh đề thông minh
+                    </span>
+                    <span class="mf-chip">
+                        <svg class="mf-svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+                        12 Khối lớp Cấp 1-2-3
+                    </span>
+                    <span class="mf-chip">
+                        <svg class="mf-svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                        Chuẩn BGD&amp;ĐT
+                    </span>
+                </div>
+                <div class="mf-socials">
+                    <a href="javascript:void(0)" title="Facebook" class="mf-social-btn" aria-label="Facebook">
+                        <svg class="mf-svg" width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14c-.326-.043-1.557-.14-2.857-.14C11.928 2 10 3.657 10 6.7v2.8H7v4h3V22h4v-8.5z"/></svg>
+                    </a>
+                    <a href="javascript:void(0)" title="YouTube" class="mf-social-btn" aria-label="YouTube">
+                        <svg class="mf-svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.3 31.3 0 0 0 0 12a31.3 31.3 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31.3 31.3 0 0 0 24 12a31.3 31.3 0 0 0-.5-5.8ZM9.6 15.6V8.4l6.3 3.6-6.3 3.6Z"/></svg>
+                    </a>
+                    <a href="mailto:tinhocquanglong@gmail.com" title="Gửi Email hỗ trợ" class="mf-social-btn" aria-label="Email">
+                        <svg class="mf-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                    </a>
+                    <a href="tel:0847302345" title="Gọi Hotline" class="mf-social-btn" aria-label="Hotline">
+                        <svg class="mf-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Column 2: Quick Links -->
+            <div>
+                <h6 class="mf-heading">Điều hướng nhanh</h6>
+                <ul class="mf-link-list">
+                    <li>
+                        <a th:href="@{/}" class="mf-nav-link">
+                            <svg class="mf-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                            <span>Trang chủ</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a th:href="@{/tin-tuc}" class="mf-nav-link">
+                            <svg class="mf-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                            <span>Tin tức giáo dục</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a th:href="@{/tai-lieu}" class="mf-nav-link">
+                            <svg class="mf-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                            <span>Thư viện tài liệu</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a th:href="@{/aboutus}" class="mf-nav-link">
+                            <svg class="mf-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                            <span>Về chúng tôi</span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Column 3: Academic Features -->
+            <div>
+                <h6 class="mf-heading">Nghiệp vụ học đường</h6>
+                <ul class="mf-link-list">
+                    <li>
+                        <a th:href="@{/practice}" class="mf-nav-link">
+                            <svg class="mf-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                            <span>Luyện đề thi thử</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a th:href="@{/student-tracking}" class="mf-nav-link">
+                            <svg class="mf-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                            <span>Sổ theo dõi nề nếp học sinh</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a th:href="@{/lesson-plans}" class="mf-nav-link">
+                            <svg class="mf-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                            <span>Kế hoạch bài dạy (KHBD)</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a th:href="@{/curriculum}" class="mf-nav-link">
+                            <svg class="mf-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                            <span>Chương trình đào tạo</span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Column 4: Contact Card -->
+            <div>
+                <div class="mf-contact-card">
+                    <h6 class="mf-heading" style="margin-bottom: 14px;">Liên hệ &amp; Hỗ trợ</h6>
+                    <div class="mf-status-badge">
+                        <span class="mf-status-dot"></span> Hệ thống trực tuyến 24/7
+                    </div>
+                    <div class="mf-contact-item">
+                        <div class="mf-contact-icon">
+                            <svg class="mf-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                        </div>
+                        <div>
+                            <div class="mf-contact-label">Địa chỉ</div>
+                            <div>Đắk Lắk, Việt Nam</div>
+                        </div>
+                    </div>
+                    <div class="mf-contact-item">
+                        <div class="mf-contact-icon">
+                            <svg class="mf-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                        </div>
+                        <div>
+                            <div class="mf-contact-label">Email hỗ trợ</div>
+                            <a href="mailto:tinhocquanglong@gmail.com">tinhocquanglong@gmail.com</a>
+                        </div>
+                    </div>
+                    <div class="mf-contact-item">
+                        <div class="mf-contact-icon">
+                            <svg class="mf-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                        </div>
+                        <div>
+                            <div class="mf-contact-label">Hotline kỹ thuật</div>
+                            <a href="tel:0847302345">0847 302 345</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom Bar -->
+        <div class="mf-bottom-bar">
+            <div>
+                &copy; 2026 Bản quyền thuộc về <strong>Dương Vũ Long</strong> — Hệ thống Học Liệu Số, Ngân Hàng Đề Thi &amp; Quản Trị Giáo Dục
+            </div>
+            <div class="mf-bottom-right">
+                <span class="mf-edu-pill">
+                    <svg class="mf-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+                    Chuẩn hóa Bộ GD&amp;ĐT
+                </span>
+                <button type="button" class="mf-top-btn" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">
+                    <svg class="mf-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
+                    Lên đầu trang
+                </button>
+            </div>
         </div>
     </div>
 </footer>

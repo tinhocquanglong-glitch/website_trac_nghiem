@@ -54,6 +54,8 @@ public class ExamController {
     private ILessonMaterialService lessonMaterialService;
     @Autowired
     private com.tttn.webthitracnghiem.service.CurriculumService curriculumService;
+    @Autowired
+    private com.tttn.webthitracnghiem.repository.StudentTrackingClassRepository studentTrackingClassRepository;
 
     @ModelAttribute("subjects")
     public Iterable<Subject> subjects() {
@@ -105,11 +107,13 @@ public class ExamController {
 
     @GetMapping("/exam/list")
     public String showList(@RequestParam("subjectId") Optional<Integer> subjectId,
+                           @RequestParam("grade") Optional<Integer> grade,
+                           @RequestParam("classId") Optional<Integer> classId,
+                           @RequestParam("scoreType") Optional<String> scoreType,
                            @RequestParam("keyword") Optional<String> name,
                            @RequestParam("create") Optional<Boolean> create,
                            @RequestParam("update") Optional<Boolean> update,
                            Model model, @PageableDefault(value = 5) Pageable pageable) {
-        Page<Exam> exams;
         model.addAttribute("subjects", subjectService.findAll());
         if (create.isPresent()) {
             model.addAttribute("message", "Thêm đề thi thành công!");
@@ -121,48 +125,33 @@ public class ExamController {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         boolean teacherOnly = isTeacherOnly(auth);
         model.addAttribute("isTeacherOnly", teacherOnly);
-        model.addAttribute("currentUser", getCurrentUser(auth));
+        User currentUser = getCurrentUser(auth);
+        model.addAttribute("currentUser", currentUser);
 
-        if (teacherOnly) {
-            // Giáo viên chỉ thấy đề thi do mình tạo
-            String userId = auth.getName();
-            if (!name.isPresent()) {
-                if (subjectId.isPresent()) {
-                    exams = examService.findByTeacherAndSubject(userId, subjectId.get(), pageable);
-                    model.addAttribute("subjectId", subjectId.get());
-                } else {
-                    exams = examService.findByTeacher(userId, pageable);
-                }
-            } else {
-                if (subjectId.isPresent()) {
-                    exams = examService.findByTeacherAndSubjectAndNameContaining(userId, subjectId.get(), name.get(), pageable);
-                    model.addAttribute("subjectId", subjectId.get());
-                } else {
-                    exams = examService.findByTeacherAndNameContaining(userId, name.get(), pageable);
-                }
-                model.addAttribute("keyword", name.get());
-            }
+        String keyword = (name.isPresent() && !name.get().trim().isEmpty()) ? name.get().trim() : null;
+        Integer selectedSubjectId = subjectId.orElse(null);
+        Integer selectedGrade = grade.orElse(null);
+        Integer selectedClassId = classId.orElse(null);
+        String selectedScoreType = (scoreType.isPresent() && !scoreType.get().trim().isEmpty()) ? scoreType.get().trim() : null;
+
+        String teacherId = teacherOnly && auth != null ? auth.getName() : null;
+        Page<Exam> exams = examService.searchExams(
+                teacherId, keyword, selectedSubjectId, selectedGrade, selectedClassId, selectedScoreType, pageable);
+
+        List<StudentTrackingClass> trackingClasses;
+        if (currentUser != null && currentUser.getSchool() != null) {
+            trackingClasses = studentTrackingClassRepository.findBySchoolIdOrderBySchoolYearDescClassNameAsc(currentUser.getSchool().getId());
         } else {
-            // Admin thấy tất cả
-            if (!name.isPresent()) {
-                if (subjectId.isPresent()) {
-                    exams = examService.findAllBySubject(subjectId.get(), pageable);
-                    model.addAttribute("exams", exams);
-                    model.addAttribute("subjectId", subjectId.get());
-                    return "exam/listExam";
-                }
-                exams = examService.findAll(pageable);
-            } else {
-                if (subjectId.isPresent()) {
-                    exams = examService.findAllByNameExamContainingAndBySubject(subjectId.get(), name.get(), pageable);
-                    model.addAttribute("subjectId", subjectId.get());
-                    model.addAttribute("keyword", name.get());
-                } else {
-                    exams = examService.findAllByNameExamContaining(name.get(), pageable);
-                    model.addAttribute("keyword", name.get());
-                }
-            }
+            trackingClasses = studentTrackingClassRepository.findAll();
+            trackingClasses.sort(Comparator.comparing(StudentTrackingClass::getClassName, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)));
         }
+
+        model.addAttribute("keyword", keyword);
+        model.addAttribute("subjectId", selectedSubjectId);
+        model.addAttribute("grade", selectedGrade);
+        model.addAttribute("classId", selectedClassId);
+        model.addAttribute("scoreType", selectedScoreType);
+        model.addAttribute("trackingClasses", trackingClasses);
 
         boolean isAdmin = auth != null && auth.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_ADMIN"));
         boolean isSchoolAdmin = auth != null && auth.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_SCHOOL_ADMIN"));
@@ -216,21 +205,7 @@ public class ExamController {
         model.addAttribute("isAdminOrSchoolAdmin", isAdmin || isSchoolAdmin);
         model.addAttribute("currentUser", currentUser);
 
-        // Đề tạo từ giáo án không có legacy Lesson. Tách sang template tương ứng
-        // để không dereference exam.lesson và vẫn cho phép cập nhật đề.
-        if (exam.getLesson() == null) {
-            List<Question> selectedQuestions = questionService.findByExam(id);
-            model.addAttribute("exam", exam);
-            model.addAttribute("questions", getQuestionsForExam(exam, auth));
-            model.addAttribute("selectedQuestions", selectedQuestions);
-            model.addAttribute("selectedQuestionIds", selectedQuestions.stream()
-                    .map(Question::getQuesId)
-                    .collect(java.util.stream.Collectors.toSet()));
-            return "exam/editCustomExam";
-        }
-
         Iterable<Subject> subjects = subjectService.findAll();
-        // Only the curriculum the exam's lesson belongs to (its school's copy, or the shared one).
         Chapter examChapter = (exam.getLesson() != null) ? exam.getLesson().getChapter() : null;
         Integer curriculumSchoolId = (examChapter != null && examChapter.getSchool() != null) ? examChapter.getSchool().getId() : null;
         List<Chapter> chapters = (examChapter != null) ? curriculumService.readChapters(curriculumSchoolId, examChapter.getSubjectClasses()) : Collections.emptyList();
@@ -241,7 +216,7 @@ public class ExamController {
             Set<Lesson> lessons1 = new LinkedHashSet<>(lessons);
             examChapter.setLessons(lessons1);
         }
-                model.addAttribute("exam", exam);
+        model.addAttribute("exam", exam);
         model.addAttribute("subjects", subjects);
         Integer subjectId = (exam.getLesson() != null && exam.getLesson().getChapter() != null
                 && exam.getLesson().getChapter().getSubjectClasses() != null
@@ -254,14 +229,16 @@ public class ExamController {
             model.addAttribute("classes", classesService.findAll());
         }
         model.addAttribute("chapters", chapters);
-        model.addAttribute("lessons", lessonService.findByChapId(exam.getLesson().getChapter().getId()));
+        model.addAttribute("lessons", examChapter != null
+                ? lessonService.findByChapId(examChapter.getId())
+                : Collections.emptyList());
 
         List<Question> questions = getQuestionsForExam(exam, auth);
         model.addAttribute("questions", questions);
 
-        List<Question> selectedQuestions = exam.getQuestions() == null
-                ? Collections.emptyList()
-                : new ArrayList<>(exam.getQuestions());
+        List<Question> selectedQuestions = exam.getQuestions() != null && !exam.getQuestions().isEmpty()
+                ? new ArrayList<>(exam.getQuestions())
+                : questionService.findByExam(id);
         model.addAttribute("selectedQuestions", selectedQuestions);
         model.addAttribute("selectedQuestionIds", selectedQuestions.stream()
                 .map(Question::getQuesId)

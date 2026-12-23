@@ -181,6 +181,16 @@ public class User {
         return fullName;
     }
 
+    public String getFirstName() {
+        if (fullName == null || fullName.trim().isEmpty()) return "";
+        String trimmed = fullName.trim();
+        int lastSpace = trimmed.lastIndexOf(' ');
+        if (lastSpace >= 0 && lastSpace < trimmed.length() - 1) {
+            return trimmed.substring(lastSpace + 1);
+        }
+        return trimmed;
+    }
+
     public void setFullName(String fullName) {
         this.fullName = fullName;
     }

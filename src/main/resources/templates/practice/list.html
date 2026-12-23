@@ -3,79 +3,489 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Thi thử</title>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css">
+    <title>Thi thử không áp lực - Học Liệu Số</title>
+    <link rel="icon" href="/img/logo-icon.png" type="image/x-icon">
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Bootstrap 5.2.0 & FontAwesome 6.4.0 -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.0/dist/css/bootstrap.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Project Styles -->
+    <link rel="stylesheet" th:href="@{/css/navbar.css}">
+    <link rel="stylesheet" th:href="@{/css/default-page.css}">
+
     <style>
-        body { background: #f3f8fb; color: #173042; font-family: Inter, Arial, sans-serif; }
-        .practice-shell { max-width: 1180px; margin: 0 auto; padding: 42px 18px 64px; }
-        .practice-hero { background: linear-gradient(120deg,#0b789d,#27b7b1); color:#fff; padding:32px; border-radius:18px; box-shadow:0 14px 30px rgba(23,83,105,.18); }
-        .practice-hero h1 { font-size: clamp(1.8rem,4vw,3rem); font-weight:800; }
-        .filter-bar { background:#fff; margin-top:22px; padding:18px; border-radius:14px; box-shadow:0 6px 20px rgba(28,70,90,.08); }
-        .exam-card { background:#fff; height:100%; border:1px solid #dbe8ed; border-radius:14px; padding:20px; transition:transform .18s, box-shadow .18s; }
-        .exam-card:hover { transform:translateY(-3px); box-shadow:0 12px 24px rgba(28,70,90,.12); }
-        .exam-card h3 { font-size:1.08rem; font-weight:700; min-height:48px; }
-        .meta { color:#647d89; font-size:.88rem; }
-        .empty { background:#fff; border:1px dashed #9ebbc7; border-radius:14px; padding:44px; text-align:center; }
+        :root {
+            --primary: #0284c7;
+            --primary-dark: #0369a1;
+            --secondary: #0b789d;
+            --ink: #0f172a;
+            --muted: #64748b;
+            --border-color: #e2e8f0;
+            --card-bg: #ffffff;
+            --bg-page: #f8fafc;
+        }
+
+        body {
+            background-color: var(--bg-page);
+            color: var(--ink);
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .practice-shell {
+            max-width: 1240px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 32px 20px 70px;
+            flex-grow: 1;
+        }
+
+        /* ─── Hero Banner ─── */
+        .practice-hero {
+            background: linear-gradient(135deg, #091e3a 0%, #0c4a6e 50%, #0284c7 100%);
+            color: #ffffff;
+            padding: 40px 44px;
+            border-radius: 20px;
+            box-shadow: 0 12px 35px rgba(2, 132, 199, 0.16);
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 28px;
+        }
+
+        .practice-hero::after {
+            content: '';
+            position: absolute;
+            top: -60px;
+            right: -60px;
+            width: 320px;
+            height: 320px;
+            background: radial-gradient(circle, rgba(56, 189, 248, 0.25) 0%, transparent 70%);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        .hero-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.14);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            color: #7dd3fc;
+            padding: 5px 14px;
+            border-radius: 24px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            margin-bottom: 14px;
+        }
+
+        .practice-hero h1 {
+            font-size: clamp(1.8rem, 3.5vw, 2.4rem);
+            font-weight: 800;
+            margin-bottom: 12px;
+            letter-spacing: -0.5px;
+            color: #ffffff;
+        }
+
+        .hero-desc {
+            color: #e0f2fe;
+            font-size: 1rem;
+            max-width: 760px;
+            line-height: 1.6;
+            margin-bottom: 22px;
+            opacity: 0.95;
+        }
+
+        .hero-badges-row {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+            padding-top: 18px;
+            border-top: 1px solid rgba(255, 255, 255, 0.14);
+        }
+
+        .hero-info-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.85rem;
+            color: #f0fdf4;
+            font-weight: 500;
+        }
+
+        .hero-info-pill i {
+            color: #38bdf8;
+            font-size: 0.95rem;
+        }
+
+        /* ─── Filter Bar ─── */
+        .filter-bar-card {
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 18px;
+            padding: 24px 28px;
+            box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+            margin-bottom: 32px;
+        }
+
+        .filter-label {
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: #334155;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .form-select.custom-select-ui {
+            border-radius: 10px;
+            border: 1px solid #cbd5e1;
+            padding: 10px 14px;
+            font-size: 0.92rem;
+            font-weight: 500;
+            color: #1e293b;
+            background-color: #f8fafc;
+            transition: all 0.2s ease;
+        }
+
+        .form-select.custom-select-ui:focus {
+            border-color: #38bdf8;
+            background-color: #ffffff;
+            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+        }
+
+        .reset-filter-btn {
+            font-size: 0.84rem;
+            font-weight: 600;
+            color: #64748b;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            border-radius: 8px;
+            background: #f1f5f9;
+            transition: all 0.2s;
+        }
+
+        .reset-filter-btn:hover {
+            color: #0f172a;
+            background: #e2e8f0;
+        }
+
+        /* ─── Exam Cards ─── */
+        .exam-card {
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 18px;
+            padding: 24px;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            transition: all 0.25s ease;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+            position: relative;
+        }
+
+        .exam-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 14px 30px rgba(15, 23, 42, 0.09);
+            border-color: #93c5fd;
+        }
+
+        .exam-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .badge-score-type {
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 20px;
+            letter-spacing: 0.3px;
+        }
+
+        .badge-type-regular {
+            background: #e0f2fe;
+            color: #0369a1;
+            border: 1px solid #bae6fd;
+        }
+
+        .badge-type-midterm {
+            background: #fef3c7;
+            color: #b45309;
+            border: 1px solid #fde68a;
+        }
+
+        .badge-type-final {
+            background: #f3e8ff;
+            color: #7e22ce;
+            border: 1px solid #e9d5ff;
+        }
+
+        .badge-grade-level {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #64748b;
+            background: #f1f5f9;
+            padding: 4px 10px;
+            border-radius: 8px;
+        }
+
+        .exam-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #0f172a;
+            line-height: 1.45;
+            margin-bottom: 12px;
+            min-height: 48px;
+        }
+
+        .exam-meta-block {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            font-size: 0.88rem;
+            color: var(--muted);
+            margin-bottom: 20px;
+        }
+
+        .exam-meta-line {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .exam-meta-line i {
+            color: #94a3b8;
+            font-size: 0.9rem;
+            width: 16px;
+            text-align: center;
+        }
+
+        .btn-start-quiz {
+            background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+            border: none;
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 0.92rem;
+            padding: 10px 20px;
+            border-radius: 12px;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-top: auto;
+            text-decoration: none;
+        }
+
+        .btn-start-quiz:hover {
+            color: #ffffff;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 18px rgba(2, 132, 199, 0.35);
+        }
+
+        /* ─── Empty State ─── */
+        .empty-practice-box {
+            background: #ffffff;
+            border: 2px dashed #cbd5e1;
+            border-radius: 20px;
+            padding: 60px 24px;
+            text-align: center;
+            margin-top: 10px;
+        }
+
+        .empty-practice-box i {
+            font-size: 3.5rem;
+            color: #94a3b8;
+            margin-bottom: 18px;
+        }
+
+        .empty-practice-box h4 {
+            font-size: 1.28rem;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 8px;
+        }
+
+        .empty-practice-box p {
+            color: var(--muted);
+            font-size: 0.95rem;
+            max-width: 520px;
+            margin: 0 auto 20px;
+            line-height: 1.6;
+        }
     </style>
 </head>
 <body>
+
+<!-- Header / Navbar -->
+<div th:insert="~{default-page :: navbar}"></div>
+
+<!-- Main Body -->
 <main class="practice-shell">
+    <!-- Hero Banner -->
     <section class="practice-hero">
-        <div class="small text-uppercase font-weight-bold mb-2">Kho đề mở</div>
-        <h1><i class="fa-solid fa-flask mr-2"></i>Thi thử không áp lực</h1>
-        <p class="mb-0">Chọn khối, môn, chủ đề hoặc loại đề. Bạn có thể thử đề của mọi trường và kết quả không được ghi vào sổ điểm.</p>
+        <div class="hero-tag">
+            <i class="fa-solid fa-flask"></i> KHO ĐỀ MỞ &bull; LUYỆN THI TỰ DO
+        </div>
+        <h1>Thi thử không áp lực</h1>
+        <p class="hero-desc">
+            Chọn khối, môn học, chủ đề hoặc loại đề thi phù hợp để rèn luyện kỹ năng và củng cố kiến thức. Bạn có thể tự do thử sức với các đề thi mở của mọi trường, kết quả luyện tập hoàn toàn tự do và không ghi vào sổ điểm.
+        </p>
+        <div class="hero-badges-row">
+            <span class="hero-info-pill"><i class="fa-solid fa-circle-check"></i> Không tính điểm vào học bạ</span>
+            <span class="hero-info-pill"><i class="fa-solid fa-infinity"></i> Luyện tập không giới hạn số lần</span>
+            <span class="hero-info-pill"><i class="fa-solid fa-chart-pie"></i> Xem ngay đáp án &amp; giải thích chi tiết</span>
+        </div>
     </section>
 
-    <form class="filter-bar row align-items-end" method="get" action="/practice">
-        <div class="form-group col-md-3 mb-2"><label for="grade">Khối</label>
-            <select id="grade" name="grade" class="form-control" onchange="this.form.submit()">
-                <option value="">Tất cả khối</option>
-                <option th:each="g : ${grades}" th:value="${g}" th:selected="${grade == g}" th:text="|Khối ${g}|"></option>
-            </select>
-        </div>
-        <div class="form-group col-md-3 mb-2"><label for="subjectId">Môn học</label>
-            <select id="subjectId" name="subjectId" class="form-control" onchange="this.form.submit()">
-                <option value="">Tất cả môn</option>
-                <option th:each="subject : ${subjects}" th:value="${subject.id}" th:selected="${subjectId == subject.id}" th:text="${subject.name}"></option>
-            </select>
-        </div>
-        <div class="form-group col-md-3 mb-2"><label for="chapterId">Chủ đề</label>
-            <select id="chapterId" name="chapterId" class="form-control" onchange="this.form.submit()">
-                <option value="">Tất cả chủ đề</option>
-                <option th:each="chapter : ${chapters}" th:value="${chapter.id}" th:selected="${chapterId == chapter.id}" th:text="${(chapter.serial != null ? chapter.serial + '. ' : '') + chapter.chapterName}"></option>
-            </select>
-        </div>
-        <div class="form-group col-md-3 mb-2"><label for="scoreType">Kiểu đề</label>
-            <select id="scoreType" name="scoreType" class="form-control" onchange="this.form.submit()">
-                <option value="">Tất cả</option>
-                <option value="MIDTERM" th:selected="${scoreType == 'MIDTERM'}">Giữa kỳ (thi thử)</option>
-                <option value="FINAL" th:selected="${scoreType == 'FINAL'}">Cuối kỳ (thi thử)</option>
-                <option value="REGULAR_1" th:selected="${scoreType == 'REGULAR_1'}">Đánh giá thường xuyên</option>
-                <option value="REGULAR_2" th:selected="${scoreType == 'REGULAR_2'}">ĐGTX 2</option>
-            </select>
-        </div>
-    </form>
+    <!-- Bộ lọc tìm kiếm đề thi -->
+    <div class="filter-bar-card">
+        <form method="get" action="/practice">
+            <div class="row g-3">
+                <div class="col-lg-3 col-md-6">
+                    <label for="grade" class="filter-label">
+                        <i class="fa-solid fa-layer-group text-primary"></i> Khối lớp
+                    </label>
+                    <select id="grade" name="grade" class="form-select custom-select-ui" onchange="this.form.submit()">
+                        <option value="">Tất cả khối</option>
+                        <option th:each="g : ${grades}" th:value="${g}" th:selected="${grade == g}" th:text="|Khối ${g}|"></option>
+                    </select>
+                </div>
+                <div class="col-lg-3 col-md-6">
+                    <label for="subjectId" class="filter-label">
+                        <i class="fa-solid fa-book-open text-success"></i> Môn học
+                    </label>
+                    <select id="subjectId" name="subjectId" class="form-select custom-select-ui" onchange="this.form.submit()">
+                        <option value="">Tất cả môn học</option>
+                        <option th:each="subject : ${subjects}" th:value="${subject.id}" th:selected="${subjectId == subject.id}" th:text="${subject.name}"></option>
+                    </select>
+                </div>
+                <div class="col-lg-3 col-md-6">
+                    <label for="chapterId" class="filter-label">
+                        <i class="fa-solid fa-list-check text-warning"></i> Chủ đề bài học
+                    </label>
+                    <select id="chapterId" name="chapterId" class="form-select custom-select-ui" onchange="this.form.submit()">
+                        <option value="">Tất cả chủ đề</option>
+                        <option th:each="chapter : ${chapters}" th:value="${chapter.id}" th:selected="${chapterId == chapter.id}" th:text="${(chapter.serial != null ? chapter.serial + '. ' : '') + chapter.chapterName}"></option>
+                    </select>
+                </div>
+                <div class="col-lg-3 col-md-6">
+                    <label for="scoreType" class="filter-label">
+                        <i class="fa-solid fa-filter text-info"></i> Kiểu đề
+                    </label>
+                    <select id="scoreType" name="scoreType" class="form-select custom-select-ui" onchange="this.form.submit()">
+                        <option value="">Tất cả kiểu đề</option>
+                        <option value="MIDTERM" th:selected="${scoreType == 'MIDTERM'}">Giữa kỳ</option>
+                        <option value="FINAL" th:selected="${scoreType == 'FINAL'}">Cuối kỳ</option>
+                        <option value="REGULAR_1" th:selected="${scoreType == 'REGULAR_1'}">ĐGTX 1</option>
+                        <option value="REGULAR_2" th:selected="${scoreType == 'REGULAR_2'}">ĐGTX 2</option>
+                    </select>
+                </div>
+            </div>
 
-    <section class="row mt-4" th:if="${!practiceExams.isEmpty()}">
-        <div class="col-md-6 col-lg-4 mb-4" th:each="exam : ${practiceExams}">
-            <article class="exam-card d-flex flex-column">
-                <div class="d-flex justify-content-between mb-3"><span class="badge badge-info">THI THỬ</span><span class="meta" th:text="${exam.targetGrade != null ? 'Khối ' + exam.targetGrade : (exam.gradeLevel != null ? 'Khối ' + exam.gradeLevel : (exam.lesson != null && exam.lesson.chapter != null && exam.lesson.chapter.subjectClasses != null && exam.lesson.chapter.subjectClasses.classes != null && exam.lesson.chapter.subjectClasses.classes.grade != null ? 'Khối ' + exam.lesson.chapter.subjectClasses.classes.grade : (exam.lessonPlanLesson != null && exam.lessonPlanLesson.chapter != null && exam.lessonPlanLesson.chapter.lessonPlan != null && exam.lessonPlanLesson.chapter.lessonPlan.grade != null && exam.lessonPlanLesson.chapter.lessonPlan.grade.grade != null ? 'Khối ' + exam.lessonPlanLesson.chapter.lessonPlan.grade.grade : 'Mọi khối')))}"></span></div>
-                <h3 th:text="${exam.nameExam}"></h3>
-                <p class="meta mb-1" th:if="${exam.lessonPlanLesson != null}"
-                   th:text="${exam.lessonPlanLesson.chapter.lessonPlan.subject.name + ' · ' + exam.lessonPlanLesson.chapter.name}"></p>
-                <p class="meta mb-1" th:if="${exam.lesson != null}" th:text="${exam.lesson.chapter.subjectClasses.subject.name + ' · ' + exam.lesson.chapter.chapterName}"></p>
-                <p class="meta mb-1" th:if="${exam.lessonPlanLesson == null && exam.lesson == null && exam.subject != null}" th:text="${exam.subject.name}"></p>
-                <p class="meta mb-3" th:text="${exam.scoreType == 'REGULAR_1' ? 'ĐGTX 1' : (exam.scoreType == 'REGULAR_2' ? 'ĐGTX 2' : (exam.scoreType == 'MIDTERM' ? 'Giữa kỳ' : (exam.scoreType == 'FINAL' ? 'Cuối kỳ' : 'Tự luyện')))}"></p>
-                <a class="btn btn-primary mt-auto" th:href="@{/quiz1/{id}(id=${exam.id})}"><i class="fa-solid fa-play mr-1"></i>Bắt đầu làm bài</a>
+            <!-- Nút xóa bộ lọc khi đang có điều kiện lọc -->
+            <div class="d-flex justify-content-between align-items-center mt-3 pt-3 border-top"
+                 th:if="${grade != null or subjectId != null or chapterId != null or (scoreType != null and !scoreType.isEmpty())}">
+                <span class="small text-muted">
+                    <i class="fa-solid fa-filter text-primary me-1"></i>Đang áp dụng bộ lọc
+                </span>
+                <a href="/practice" class="reset-filter-btn">
+                    <i class="fa-solid fa-rotate-left"></i> Xóa tất cả bộ lọc
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Danh sách Đề thi thử -->
+    <section class="row g-4" th:if="${practiceExams != null and !practiceExams.isEmpty()}">
+        <div class="col-md-6 col-lg-4" th:each="exam : ${practiceExams}">
+            <article class="exam-card">
+                <div class="exam-card-header">
+                    <!-- Badge Loại đề -->
+                    <span class="badge-score-type"
+                          th:classappend="${exam.scoreType == 'REGULAR_1' or exam.scoreType == 'REGULAR_2' ? 'badge-type-regular' : (exam.scoreType == 'MIDTERM' ? 'badge-type-midterm' : (exam.scoreType == 'FINAL' ? 'badge-type-final' : 'badge-type-regular'))}"
+                          th:text="${exam.scoreType == 'REGULAR_1' ? 'ĐGTX 1' : (exam.scoreType == 'REGULAR_2' ? 'ĐGTX 2' : (exam.scoreType == 'MIDTERM' ? 'Giữa kỳ' : (exam.scoreType == 'FINAL' ? 'Cuối kỳ' : 'Thi thử')))}">
+                    </span>
+
+                    <!-- Badge Khối -->
+                    <span class="badge-grade-level"
+                          th:text="${exam.targetGrade != null ? 'Khối ' + exam.targetGrade : (exam.gradeLevel != null ? 'Khối ' + exam.gradeLevel : (exam.lesson != null && exam.lesson.chapter != null && exam.lesson.chapter.subjectClasses != null && exam.lesson.chapter.subjectClasses.classes != null && exam.lesson.chapter.subjectClasses.classes.grade != null ? 'Khối ' + exam.lesson.chapter.subjectClasses.classes.grade : (exam.lessonPlanLesson != null && exam.lessonPlanLesson.chapter != null && exam.lessonPlanLesson.chapter.lessonPlan != null && exam.lessonPlanLesson.chapter.lessonPlan.grade != null && exam.lessonPlanLesson.chapter.lessonPlan.grade.grade != null ? 'Khối ' + exam.lessonPlanLesson.chapter.lessonPlan.grade.grade : 'Mọi khối')))}">
+                    </span>
+                </div>
+
+                <!-- Tên đề thi -->
+                <h3 class="exam-title" th:text="${exam.nameExam}"></h3>
+
+                <!-- Thông tin Môn & Bài học -->
+                <div class="exam-meta-block">
+                    <div class="exam-meta-line" th:if="${exam.lessonPlanLesson != null}">
+                        <i class="fa-solid fa-book-bookmark text-primary"></i>
+                        <span th:text="${exam.lessonPlanLesson.chapter.lessonPlan.subject.name + ' · ' + exam.lessonPlanLesson.chapter.name}"></span>
+                    </div>
+                    <div class="exam-meta-line" th:if="${exam.lesson != null}">
+                        <i class="fa-solid fa-book-bookmark text-primary"></i>
+                        <span th:text="${exam.lesson.chapter.subjectClasses.subject.name + ' · ' + exam.lesson.chapter.chapterName}"></span>
+                    </div>
+                    <div class="exam-meta-line" th:if="${exam.lessonPlanLesson == null && exam.lesson == null && exam.subject != null}">
+                        <i class="fa-solid fa-book-bookmark text-primary"></i>
+                        <span th:text="${exam.subject.name}"></span>
+                    </div>
+                    <div class="exam-meta-line">
+                        <i class="fa-solid fa-clock text-muted"></i>
+                        <span>Thời gian: <strong th:text="${exam.time != null ? exam.time + ' phút' : 'Tự do'}"></strong></span>
+                    </div>
+                </div>
+
+                <!-- Nút Bắt đầu làm bài -->
+                <a class="btn-start-quiz" th:href="@{/quiz1/{id}(id=${exam.id})}">
+                    <i class="fa-solid fa-play"></i> Bắt đầu thi thử
+                </a>
             </article>
         </div>
     </section>
-    <section class="empty mt-4" th:if="${practiceExams.isEmpty()}">
-        <i class="fa-regular fa-folder-open fa-2x text-info mb-3"></i>
-        <h3>Chưa có đề phù hợp</h3>
-        <p class="text-muted mb-0">Hãy thử bỏ bớt bộ lọc hoặc quay lại sau khi giáo viên đăng đề thi thử.</p>
+
+    <!-- Trạng thái trống (Không tìm thấy đề thi) -->
+    <section class="empty-practice-box" th:if="${practiceExams == null or practiceExams.isEmpty()}">
+        <i class="fa-regular fa-folder-open d-block"></i>
+        <h4>Chưa có đề thi thử phù hợp</h4>
+        <p>
+            Hiện chưa có đề thi thử nào phù hợp với bộ lọc bạn đã chọn, hoặc giáo viên chưa công khai đề luyện tập cho nội dung này. Bạn hãy thử chọn khối hoặc môn học khác nhé!
+        </p>
+        <a href="/practice" class="btn btn-outline-primary rounded-pill px-4 py-2 font-weight-bold" style="font-size: 0.9rem;">
+            <i class="fa-solid fa-rotate-left me-1"></i> Xem tất cả đề thi thử
+        </a>
     </section>
 </main>
+
+<!-- Footer -->
+<div th:replace="~{default-page :: footer}"></div>
+
+<!-- Scripts -->
+<script th:src="@{https://code.jquery.com/jquery-3.5.1.min.js}"></script>
+<script th:src="@{https://cdn.jsdelivr.net/npm/bootstrap@5.2.0/dist/js/bootstrap.bundle.min.js}"></script>
 </body>
 </html>

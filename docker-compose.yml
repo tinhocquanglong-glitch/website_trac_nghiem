@@ -44,8 +44,31 @@ services:
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
       GEMINI_API_URL: ${GEMINI_API_URL:-https://generativelanguage.googleapis.com/v1beta}
       GEMINI_TIMEOUT_MS: ${GEMINI_TIMEOUT_MS:-30000}
+      APP_SHARED_DOCUMENTS_STORAGE: /app/private-data/documents
+      APP_SHARED_DOCUMENTS_SPOOL: /var/lib/document-conversion
+      APP_SHARED_DOCUMENTS_SPOOL_GROUP: 10001
+    volumes:
+      - shared_document_files:/app/private-data/documents
+      - document_conversion:/var/lib/document-conversion
     ports:
       - "8095:8095"
 
+  document-converter:
+    build: ./docker/document-converter
+    restart: unless-stopped
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 128
+    mem_limit: 768m
+    cpus: 1.0
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,mode=1777,size=256m
+    volumes:
+      - document_conversion:/spool
+
 volumes:
   mysql_data:
+  shared_document_files:
+  document_conversion:

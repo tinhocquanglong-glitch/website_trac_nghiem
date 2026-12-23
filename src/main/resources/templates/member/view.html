@@ -2,7 +2,7 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title>Website Trắc nghiệm</title>
+    <title>Hệ Thống Học Liệu Số, Ngân Hàng Đề Thi & Quản Trị Giáo Dục</title>
     <link rel="icon" href=
             "https://aztest.vn/uploads/news/2019/1_6.jpg"
           type="image/x-icon">
@@ -87,6 +87,8 @@
                     <label class="col-lg-3" style="white-space: nowrap">Ngày tham gia:</label>
                     <label class="col-lg-9" th:text="${#dates.format(users.createDate,'dd/MM/yyyy')}"></label>
                     <input type="hidden" th:field="*{createDate}" th:value="*{createDate}" id="createDate">
+                        <input type="hidden" id="schoolId" th:value="${users.school != null ? users.school.id : ''}">
+                        <input type="hidden" id="schoolLevel" th:value="${users.schoolLevel != null ? users.schoolLevel : ''}">
                 </div>
             </div>
         </form>
@@ -137,6 +139,14 @@
         userRequest.append("address", address);
         userRequest.append("phoneNumber", phone);
         userRequest.append("createDate", createDate);
+        var schoolId = $("#schoolId").val();
+        if (schoolId) {
+            userRequest.append("schoolId", schoolId);
+        }
+        var schoolLevel = $("#schoolLevel").val();
+        if (schoolLevel) {
+            userRequest.append("schoolLevel", schoolLevel);
+        }
 
         if (upload.files[0] !== undefined) {
             userRequest.append("img", upload.files[0]);

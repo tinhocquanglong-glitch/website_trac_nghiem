@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="'Chấm Bài Tự Luận - ' + ${exam.nameExam}">Chấm Bài Thi Tự Luận</title>
+    <!-- Bootstrap -->
+    <link th:href="@{/vendors/bootstrap/dist/css/bootstrap.min.css}" rel="stylesheet">
+    <link th:href="@{/vendors/font-awesome/css/font-awesome.min.css}" rel="stylesheet">
+    <link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.15.4/css/all.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link th:href="@{/build/css/custom.min.css}" rel="stylesheet">
+    <style>
+        body { background: #f8fafc; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        .hero-banner {
+            background: linear-gradient(135deg, #1e3a8a, #2563eb);
+            color: #fff;
+            padding: 24px 30px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 15px rgba(37, 99, 235, 0.15);
+        }
+        .kpi-card {
+            background: #fff;
+            border-radius: 10px;
+            padding: 20px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        .kpi-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+        }
+        .submission-card {
+            background: #fff;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        }
+        .badge-pending {
+            background: #fef3c7;
+            color: #b45309;
+            border: 1px solid #fde68a;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 12px;
+        }
+        .badge-graded {
+            background: #dcfce7;
+            color: #15803d;
+            border: 1px solid #bbf7d0;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 12px;
+        }
+        .btn-grade {
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            color: #fff !important;
+            font-weight: 700;
+            border-radius: 8px;
+            padding: 6px 14px;
+            box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+            transition: all 0.2s;
+        }
+        .btn-grade:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 10px rgba(37, 99, 235, 0.35);
+        }
+    </style>
+</head>
+<body class="nav-md">
+<div class="container body">
+    <div class="main_container">
+        <div th:insert="~{index.html :: navbarAdmin}"></div>
+        <div th:insert="~{index.html :: topnavAdmin}"></div>
+
+        <div class="right_col" role="main">
+            <div class="container" style="max-width: 1140px; padding-bottom: 60px;">
+                <!-- Hero Header -->
+                <div class="hero-banner d-flex justify-content-between align-items-center flex-wrap gap-3">
+                    <div>
+                        <div class="small text-white-50 text-uppercase font-weight-bold mb-1">
+                            <i class="fas fa-feather-alt mr-1"></i> Không gian Chấm thi Tự luận
+                        </div>
+                        <h2 class="h3 font-weight-bold mb-1" th:text="${exam.nameExam}">Tên đề thi</h2>
+                        <p class="mb-0 text-white-50">
+                            Chấm bài thi tự luận của học sinh bằng Barem Checklist Todo một chạm & xem ảnh bài làm trực quan
+                        </p>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <a th:href="@{/teacher/exams/{id}/statistics(id=${exam.id})}" class="btn btn-outline-light font-weight-bold mr-2">
+                            <i class="fas fa-chart-line mr-1"></i> Thống kê
+                        </a>
+                        <a th:href="@{/teacher/grading}" class="btn btn-light text-dark font-weight-bold">
+                            <i class="fas fa-arrow-left mr-1"></i> Trung tâm Chấm bài
+                        </a>
+                    </div>
+                </div>
+
+                <!-- KPI Cards -->
+                <div class="row mb-4">
+                    <div class="col-md-4 mb-3">
+                        <div class="kpi-card">
+                            <div class="kpi-icon" style="background: #eff6ff; color: #2563eb;">
+                                <i class="fas fa-users"></i>
+                            </div>
+                            <div>
+                                <div class="text-muted small font-weight-bold">TỔNG BÀI NỘP</div>
+                                <h3 class="font-weight-bold mb-0 text-dark" th:text="${totalCount}">0</h3>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="kpi-card">
+                            <div class="kpi-icon" style="background: #fef3c7; color: #d97706;">
+                                <i class="fas fa-hourglass-half"></i>
+                            </div>
+                            <div>
+                                <div class="text-muted small font-weight-bold">CHỜ CHẤM TỰ LUẬN</div>
+                                <h3 class="font-weight-bold mb-0 text-warning" th:text="${pendingCount}">0</h3>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="kpi-card">
+                            <div class="kpi-icon" style="background: #ecfdf5; color: #059669;">
+                                <i class="fas fa-check-circle"></i>
+                            </div>
+                            <div>
+                                <div class="text-muted small font-weight-bold">ĐÃ HOÀN TẤT CHẤM</div>
+                                <h3 class="font-weight-bold mb-0 text-success" th:text="${gradedCount}">0</h3>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bảng danh sách bài nộp -->
+                <div class="submission-card">
+                    <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom flex-wrap gap-2">
+                        <div>
+                            <h5 class="font-weight-bold mb-1 text-dark">
+                                <i class="fas fa-list-check text-primary mr-2"></i>Danh sách học sinh đã nộp bài
+                            </h5>
+                            <div class="small text-muted">Lọc theo Lớp và Trạng thái để chấm bài tập trung, khoa học</div>
+                        </div>
+                        <div style="min-width: 250px;">
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text bg-white"><i class="fas fa-search text-muted"></i></span>
+                                <input type="text" id="studentSearchInput" class="form-control" placeholder="Tìm tên hoặc mã học sinh..." onkeyup="filterSubmissionsTable()">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Lọc theo Lớp (Class Tabs) -->
+                    <div class="mb-3 d-flex align-items-center flex-wrap gap-2" th:if="${classList != null and !classList.isEmpty()}">
+                        <span class="small font-weight-bold text-muted mr-1"><i class="fas fa-filter mr-1"></i>Lớp học:</span>
+                        <button type="button" class="btn btn-sm btn-primary class-filter-btn" data-class="all" onclick="filterByClass('all', this)">
+                            Tất cả lớp (<span th:text="${totalCount}">0</span>)
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary class-filter-btn" th:each="cls : ${classList}"
+                                th:data-class="${cls}" onclick="filterByClass(this.getAttribute('data-class'), this)">
+                            <span th:text="'Lớp ' + ${cls}">Lớp 4C</span>
+                        </button>
+                    </div>
+
+                    <!-- Lọc theo Trạng thái (Status Filter Buttons) -->
+                    <div class="mb-3 d-flex align-items-center flex-wrap gap-2">
+                        <span class="small font-weight-bold text-muted mr-1"><i class="fas fa-tasks mr-1"></i>Trạng thái:</span>
+                        <button type="button" class="btn btn-sm btn-primary status-filter-btn" data-status="all" onclick="filterByStatus('all', this)">
+                            Tất cả (<span th:text="${totalCount}">0</span>)
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-warning text-dark status-filter-btn" data-status="pending" onclick="filterByStatus('pending', this)">
+                            <i class="fas fa-hourglass-half mr-1"></i>Chờ chấm (<span th:text="${pendingCount}">0</span>)
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-success status-filter-btn" data-status="graded" onclick="filterByStatus('graded', this)">
+                            <i class="fas fa-check-circle mr-1"></i>Đã chấm (<span th:text="${gradedCount}">0</span>)
+                        </button>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0" id="submissionsTable">
+                            <thead class="table-light small">
+                                <tr>
+                                    <th style="width: 50px;">STT</th>
+                                    <th>Học sinh</th>
+                                    <th>Lớp</th>
+                                    <th>Thời gian nộp</th>
+                                    <th class="text-center">Điểm Trắc nghiệm</th>
+                                    <th class="text-center">Điểm Tự luận</th>
+                                    <th class="text-center">Điểm Tổng kết</th>
+                                    <th class="text-center">Trạng thái</th>
+                                    <th class="text-center" style="width: 140px;">Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:if="${results == null or results.isEmpty()}">
+                                    <td colspan="9" class="text-center py-4 text-muted">
+                                        <i class="fas fa-inbox fa-2x mb-2 d-block text-secondary"></i>
+                                        Chưa có học sinh nào nộp bài cho đề thi này.
+                                    </td>
+                                </tr>
+                                <tr th:each="r, idx : ${results}"
+                                    class="submission-row"
+                                    th:data-class="${resultClassNameMap != null ? resultClassNameMap.get(r.id) : ''}"
+                                    th:data-status="${r.pendingEssay ? 'pending' : 'graded'}"
+                                    th:data-student-name="${r.users != null ? r.users.fullName.toLowerCase() : ''}"
+                                    th:data-student-id="${r.users != null ? r.users.id.toLowerCase() : ''}">
+                                    <td class="text-muted font-weight-bold small row-index" th:text="${idx.count}">1</td>
+                                    <td>
+                                        <div class="font-weight-bold text-dark" th:text="${r.users != null ? r.users.fullName : 'Học sinh'}">Họ tên</div>
+                                        <div class="small text-muted" th:text="${r.users != null ? r.users.id : ''}">mã số</div>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-light text-dark border font-weight-bold"
+                                              th:text="${resultClassNameMap != null ? resultClassNameMap.get(r.id) : '-'}">4C</span>
+                                    </td>
+                                    <td class="small text-muted" th:text="${r.endTime != null ? #dates.format(r.endTime, 'HH:mm dd/MM/yyyy') : '-'}">-</td>
+                                    <td class="text-center font-weight-bold text-info" th:text="${r.mcqMark != null ? #numbers.formatDecimal(r.mcqMark, 1, 1) : '-'}">-</td>
+                                    <td class="text-center font-weight-bold">
+                                        <span th:if="${r.pendingEssay}" class="text-warning small font-weight-bold">
+                                            <i class="fas fa-clock mr-1"></i>Chờ chấm
+                                        </span>
+                                        <span th:unless="${r.pendingEssay}" class="text-success" th:text="${r.essayMark != null ? #numbers.formatDecimal(r.essayMark, 1, 1) : '0.0'}">0.0</span>
+                                    </td>
+                                    <td class="text-center font-weight-bold">
+                                        <span th:if="${r.pendingEssay}" class="text-muted" th:text="${r.mark != null ? #numbers.formatDecimal(r.mark, 1, 1) + ' (tạm)' : '-'}">-</span>
+                                        <span th:unless="${r.pendingEssay}" class="text-success font-weight-bold fs-6" th:text="${r.mark != null ? #numbers.formatDecimal(r.mark, 1, 1) : '-'}">-</span>
+                                    </td>
+                                    <td class="text-center">
+                                        <span class="badge-pending" th:if="${r.pendingEssay}">
+                                            <i class="fas fa-hourglass-start mr-1"></i>Chờ chấm tự luận
+                                        </span>
+                                        <span class="badge-graded" th:unless="${r.pendingEssay}">
+                                            <i class="fas fa-check mr-1"></i>Đã chấm
+                                        </span>
+                                    </td>
+                                    <td class="text-center">
+                                        <a th:href="@{/teacher/grading/{id}(id=${r.id})}" class="btn btn-sm btn-grade">
+                                            <i class="fas fa-pen-nib mr-1"></i>
+                                            <span th:text="${r.pendingEssay ? 'Chấm bài' : 'Chấm lại'}">Chấm bài</span>
+                                        </a>
+                                    </td>
+                                </tr>
+                                <tr id="noResultsRow" style="display: none;">
+                                    <td colspan="9" class="text-center py-4 text-muted">
+                                        <i class="fas fa-search fa-2x mb-2 d-block text-secondary"></i>
+                                        Không tìm thấy bài nộp nào phù hợp với lớp/trạng thái đã chọn.
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+        <div th:insert="~{index.html :: footerAdmin}"></div>
+    </div>
+</div>
+<script th:src="@{/vendors/jquery/dist/jquery.min.js}"></script>
+<script th:src="@{/vendors/bootstrap/dist/js/bootstrap.bundle.min.js}"></script>
+<script th:src="@{/build/js/custom.min.js}"></script>
+<script>
+let currentClass = 'all';
+let currentStatus = 'all';
+
+function filterByClass(cls, btn) {
+    currentClass = cls;
+    $('.class-filter-btn').removeClass('btn-primary').addClass('btn-outline-secondary');
+    $(btn).removeClass('btn-outline-secondary').addClass('btn-primary');
+    applyFilters();
+}
+
+function filterByStatus(st, btn) {
+    currentStatus = st;
+    $('.status-filter-btn').removeClass('btn-primary btn-warning btn-success text-white')
+        .each(function() {
+            const s = $(this).attr('data-status');
+            if (s === 'pending') $(this).addClass('btn-outline-warning text-dark');
+            else if (s === 'graded') $(this).addClass('btn-outline-success');
+            else $(this).addClass('btn-outline-secondary');
+        });
+
+    if (st === 'pending') {
+        $(btn).removeClass('btn-outline-warning text-dark').addClass('btn-warning text-dark font-weight-bold');
+    } else if (st === 'graded') {
+        $(btn).removeClass('btn-outline-success').addClass('btn-success text-white font-weight-bold');
+    } else {
+        $(btn).removeClass('btn-outline-secondary').addClass('btn-primary text-white font-weight-bold');
+    }
+    applyFilters();
+}
+
+function filterSubmissionsTable() {
+    applyFilters();
+}
+
+function applyFilters() {
+    const searchVal = $('#studentSearchInput').val().trim().toLowerCase();
+    let visibleCount = 0;
+
+    $('.submission-row').each(function() {
+        const rowClass = $(this).attr('data-class');
+        const rowStatus = $(this).attr('data-status');
+        const studentName = $(this).attr('data-student-name') || '';
+        const studentId = $(this).attr('data-student-id') || '';
+
+        let matchClass = (currentClass === 'all' || rowClass === currentClass);
+        let matchStatus = (currentStatus === 'all' || rowStatus === currentStatus);
+        let matchSearch = (!searchVal || studentName.includes(searchVal) || studentId.includes(searchVal));
+
+        if (matchClass && matchStatus && matchSearch) {
+            $(this).show();
+            visibleCount++;
+        } else {
+            $(this).hide();
+        }
+    });
+
+    if (visibleCount === 0) {
+        $('#noResultsRow').show();
+    } else {
+        $('#noResultsRow').hide();
+    }
+}
+</script>
+</body>
+</html>

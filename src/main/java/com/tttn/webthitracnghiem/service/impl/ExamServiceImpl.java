@@ -119,4 +119,9 @@ public class ExamServiceImpl implements IExamService {
         return examRepository.findByUsersIdAndSubjectAndNameExamContaining(userId, subjectId, name, pageable);
     }
 
+    @Override
+    public Page<Exam> searchExams(String teacherId, String keyword, Integer subjectId, Integer grade, Integer classId, String scoreType, Pageable pageable) {
+        return examRepository.searchExams(teacherId, keyword, subjectId, grade, classId, scoreType, pageable);
+    }
+
 }

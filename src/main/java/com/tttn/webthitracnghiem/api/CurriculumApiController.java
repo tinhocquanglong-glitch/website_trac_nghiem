@@ -1,11 +1,15 @@
 package com.tttn.webthitracnghiem.api;
 
+import org.springframework.beans.factory.annotation.Autowired;
+
 import com.tttn.webthitracnghiem.model.Chapter;
 import com.tttn.webthitracnghiem.model.Classes;
 import com.tttn.webthitracnghiem.model.Lesson;
 import com.tttn.webthitracnghiem.model.SubjectClasses;
 import com.tttn.webthitracnghiem.model.User;
 import com.tttn.webthitracnghiem.repository.ClassesRepository;
+import com.tttn.webthitracnghiem.repository.SubjectClassRepository;
+import com.tttn.webthitracnghiem.repository.ChapterRepository;
 import com.tttn.webthitracnghiem.service.CurriculumService;
 import com.tttn.webthitracnghiem.service.IUserService;
 import org.springframework.http.ResponseEntity;
@@ -30,12 +34,18 @@ public class CurriculumApiController {
     private final CurriculumService curriculumService;
     private final ClassesRepository classesRepository;
     private final IUserService userService;
+    private final SubjectClassRepository subjectClassRepository;
+    private final ChapterRepository chapterRepository;
 
+    @Autowired
     public CurriculumApiController(CurriculumService curriculumService, ClassesRepository classesRepository,
-                                   IUserService userService) {
+                                   IUserService userService, SubjectClassRepository subjectClassRepository,
+                                   ChapterRepository chapterRepository) {
         this.curriculumService = curriculumService;
         this.classesRepository = classesRepository;
         this.userService = userService;
+        this.subjectClassRepository = subjectClassRepository;
+        this.chapterRepository = chapterRepository;
     }
 
     /** Accepts the grade either as the grade-catalog id ({@code gradeId}) or as the grade number 1-12 ({@code grade}). */
@@ -43,8 +53,38 @@ public class CurriculumApiController {
     public ResponseEntity<?> tree(@RequestParam int subjectId,
                                   @RequestParam(required = false) Integer gradeId,
                                   @RequestParam(required = false) Integer grade) {
+        User user = currentUser();
+        Integer schoolId = curriculumService.schoolIdOf(user);
+
+        // Khi chưa chọn khối (chỉ mới chọn môn), trả về toàn bộ chủ đề & bài học của môn học đó
+        if (gradeId == null && grade == null) {
+            List<TopicItem> allTopics = new ArrayList<>();
+            if (subjectClassRepository != null) {
+                List<SubjectClasses> scList = subjectClassRepository.findBySubject(subjectId);
+                java.util.Set<Integer> seenChapterIds = new java.util.LinkedHashSet<>();
+                for (SubjectClasses sc : scList) {
+                    List<Chapter> chapters = curriculumService.schoolChapters(schoolId, sc);
+                    if ((chapters == null || chapters.isEmpty()) && chapterRepository != null) {
+                        chapters = chapterRepository.findBySubjectClasses_Id(sc.getId());
+                    }
+                    if (chapters != null) {
+                        for (Chapter chapter : chapters) {
+                            if (seenChapterIds.add(chapter.getId())) {
+                                List<LessonItem> lessons = new ArrayList<>();
+                                for (Lesson lesson : curriculumService.lessonsOf(chapter)) {
+                                    lessons.add(new LessonItem(lesson.getId(), lesson.getNameLesson()));
+                                }
+                                allTopics.add(new TopicItem(chapter.getId(), chapter.getChapterName(), lessons));
+                            }
+                        }
+                    }
+                }
+            }
+            return ResponseEntity.ok(new Tree(null, schoolId, false, allTopics));
+        }
+
         Optional<Classes> gradeEntry = gradeId != null ? classesRepository.findById(gradeId)
-                : grade != null ? classesRepository.findFirstByGradeOrderByIdAsc(grade) : Optional.empty();
+                : classesRepository.findFirstByGradeOrderByIdAsc(grade);
         if (gradeEntry.isEmpty()) {
             return ResponseEntity.badRequest().body("Vui lòng chọn khối.");
         }
@@ -52,9 +92,10 @@ public class CurriculumApiController {
         if (subjectClass.isEmpty()) {
             return ResponseEntity.ok(new Tree(null, null, false, List.of()));
         }
-        User user = currentUser();
-        Integer schoolId = curriculumService.schoolIdOf(user);
         List<Chapter> chapters = curriculumService.schoolChapters(schoolId, subjectClass.get());
+        if ((chapters == null || chapters.isEmpty()) && chapterRepository != null) {
+            chapters = chapterRepository.findBySubjectClasses_Id(subjectClass.get().getId());
+        }
         List<TopicItem> topics = new ArrayList<>();
         for (Chapter chapter : chapters) {
             List<LessonItem> lessons = new ArrayList<>();

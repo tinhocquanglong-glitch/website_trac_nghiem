@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta content="width=device-width, initial-scale=1, shrink-to-fit=no" name="viewport">
-    <title>Website Trắc nghiệm</title>
+    <title>Hệ Thống Học Liệu Số, Ngân Hàng Đề Thi & Quản Trị Giáo Dục</title>
     <link rel = "icon" href =
             "https://aztest.vn/uploads/news/2019/1_6.jpg"
           type = "image/x-icon">
@@ -13,6 +13,11 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css" rel="stylesheet">
     <link th:rel="stylesheet" th:href="@{../../assets/styles/custom.css} "/>
     <link rel="stylesheet" th:href="@{../../style/quiz.css}">
+    <!-- KaTeX for Scientific Formulas -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/mhchem.min.js"></script>
     <style>
     </style>
 </head>
@@ -41,22 +46,22 @@
                 <p class="title" th:utext="${'Câu '+i.count+': '+ ques.title}"></p>
                 <div class="option">
                     <input type="radio" th:onchange="|choose(question${i.count}.id)|" th:name="|questions[${i.index}].chose|" th:value="1" />
-                    <p th:text="${ques.optionA}" style="margin-top: 13px"></p>
+                    <p th:utext="${ques.optionA}" style="margin-top: 13px"></p>
                 </div>
 
                 <div class="option">
                     <input type="radio" th:onchange="|choose(question${i.count}.id)|" th:name="|questions[${i.index}].chose|" th:value="2" />
-                    <p th:text="${ques.optionB}" style="margin-top: 13px"></p>
+                    <p th:utext="${ques.optionB}" style="margin-top: 13px"></p>
                 </div>
 
                 <div class="option">
                     <input type="radio" th:onchange="|choose(question${i.count}.id)|" th:name="|questions[${i.index}].chose|" th:value="3" />
-                    <p th:text="${ques.optionC}" style="margin-top: 13px"></p>
+                    <p th:utext="${ques.optionC}" style="margin-top: 13px"></p>
                 </div>
 
                 <div class="option">
                     <input type="radio" th:onchange="|choose(question${i.count}.id)|" th:name="|questions[${i.index}].chose|" th:value="4" />
-                    <p th:text="${ques.optionD}" style="margin-top: 13px"></p>
+                    <p th:utext="${ques.optionD}" style="margin-top: 13px"></p>
                 </div>
 
                 <input type="hidden" th:name="|questions[${i.index}].quesId|" th:value="${ques.quesId}" />
@@ -117,7 +122,7 @@
     function Popup() {
         var data = $("#content").html();
         var myWindow = window.open('', 'content');
-        myWindow.document.write('<html><head><title>Website thi trắc nghiệm</title>');
+        myWindow.document.write('<html><head><title>Ngân hàng đề thi trực tuyến</title>');
         myWindow.document.write('<link rel="stylesheet" href="/css/quiz.css" type="text/css" />');
         myWindow.document.write('</head>');
         myWindow.document.write('<body>');
@@ -131,6 +136,24 @@
             myWindow.close();
         };
     }
+
+    document.addEventListener("DOMContentLoaded", function() {
+        function renderQuizMath() {
+            if (typeof renderMathInElement === 'function') {
+                renderMathInElement(document.body, {
+                    delimiters: [
+                        {left: '$$', right: '$$', display: true},
+                        {left: '$', right: '$', display: false},
+                        {left: '\\(', right: '\\)', display: false},
+                        {left: '\\[', right: '\\]', display: true}
+                    ],
+                    throwOnError: false
+                });
+            }
+        }
+        renderQuizMath();
+        setTimeout(renderQuizMath, 300);
+    });
 </script>
 </body>
 </html>
