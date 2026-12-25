@@ -5,6 +5,7 @@ import com.tttn.webthitracnghiem.model.SaveAiQuestionsRequest;
 import com.tttn.webthitracnghiem.model.Subject;
 import com.tttn.webthitracnghiem.service.AiQuestionExcelExporter;
 import com.tttn.webthitracnghiem.service.ISubjectService;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -57,6 +58,11 @@ class QuestionControllerAiExportTest {
                         "gv_toan", "Demo@123456", List.of(new SimpleGrantedAuthority("ROLE_TEACHER"))
                 )
         );
+    }
+
+    @AfterEach
+    void clearAuthentication() {
+        SecurityContextHolder.clearContext();
     }
 
     @Test
