@@ -13,6 +13,9 @@ import com.tttn.webthitracnghiem.service.ISubjectService;
 import com.tttn.webthitracnghiem.service.IUserService;
 import com.tttn.webthitracnghiem.service.IChapterService;
 import com.tttn.webthitracnghiem.service.ILessonPlanService;
+import com.tttn.webthitracnghiem.service.QuestionFigures;
+import com.tttn.webthitracnghiem.service.ai.QuestionDiagramRequest;
+import com.fasterxml.jackson.databind.JsonNode;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -594,7 +597,9 @@ public class QuestionController {
             @RequestParam("subjectId") Integer subjectId,
             @RequestParam(value = "classId", required = false) Integer classId,
             @RequestParam(value = "count", defaultValue = "5") int count,
-            @RequestParam(value = "questionType", defaultValue = "MULTIPLE_CHOICE") String questionType) {
+            @RequestParam(value = "questionType", defaultValue = "MULTIPLE_CHOICE") String questionType,
+            @RequestParam(required = false) QuestionDiagramRequest.Mode diagramMode,
+            @RequestParam(defaultValue = "0") int diagramCount) {
         try {
             if (file == null || file.isEmpty()) {
                 return org.springframework.http.ResponseEntity.badRequest().body(Map.of("success", false, "message", "Vui lòng chọn file Kế hoạch bài dạy (.docx, .doc, .pdf, .txt)."));
@@ -622,11 +627,12 @@ public class QuestionController {
             }
 
             boolean isEssay = Question.TYPE_ESSAY.equalsIgnoreCase(questionType);
+            var diagrams = QuestionDiagramRequest.of(diagramMode, diagramCount, Math.min(count, isEssay ? 20 : 30));
 
             if (isEssay) {
                 // Gọi AI sinh câu hỏi tự luận kèm Barem chấm điểm checklist (Rubrics)
                 List<com.tttn.webthitracnghiem.service.ai.GeneratedEssayQuestion> generatedEssayQuestions =
-                        questionGenerationService.generateEssayQuestionsFromUploadedFile(subject.getName(), grade, extractedText, count);
+                        questionGenerationService.generateEssayQuestionsFromUploadedFile(subject.getName(), grade, extractedText, count, diagrams);
 
                 if (generatedEssayQuestions == null || generatedEssayQuestions.isEmpty()) {
                     return org.springframework.http.ResponseEntity.ok(Map.of(
@@ -639,11 +645,12 @@ public class QuestionController {
                         "questionType", Question.TYPE_ESSAY,
                         "count", generatedEssayQuestions.size(),
                         "questions", generatedEssayQuestions,
+                        "figures", figurePreviews(generatedEssayQuestions.stream().map(q -> q.geometry()).toList(), diagrams),
                         "subjectName", subject.getName()));
             } else {
                 // Gọi AI phân tích và sinh câu hỏi trắc nghiệm (lọc bỏ phần nghiệp vụ sư phạm)
                 List<com.tttn.webthitracnghiem.service.ai.GeneratedQuestion> generatedQuestions =
-                        questionGenerationService.generateQuestionsFromUploadedFile(subject.getName(), grade, extractedText, count);
+                        questionGenerationService.generateQuestionsFromUploadedFile(subject.getName(), grade, extractedText, count, diagrams);
 
                 if (generatedQuestions == null || generatedQuestions.isEmpty()) {
                     return org.springframework.http.ResponseEntity.ok(Map.of(
@@ -656,12 +663,43 @@ public class QuestionController {
                         "questionType", Question.TYPE_MULTIPLE_CHOICE,
                         "count", generatedQuestions.size(),
                         "questions", generatedQuestions,
+                        "figures", figurePreviews(generatedQuestions.stream().map(q -> q.geometry()).toList(), diagrams),
                         "subjectName", subject.getName()));
             }
         } catch (IllegalArgumentException ex) {
             return org.springframework.http.ResponseEntity.badRequest().body(Map.of("success", false, "message", ex.getMessage()));
         } catch (Exception ex) {
             return org.springframework.http.ResponseEntity.status(500).body(Map.of("success", false, "message", "Lỗi hệ thống khi sinh câu hỏi: " + ex.getMessage()));
+        }
+    }
+
+    private List<FigurePreview> figurePreviews(List<JsonNode> geometries, QuestionDiagramRequest request) {
+        if (request == null) return List.of();
+        List<FigurePreview> previews = new ArrayList<>();
+        for (int i = 0; i < geometries.size() && i < request.count(); i++) {
+            JsonNode geometry = geometries.get(i);
+            try {
+                if (!request.matches(geometry)) {
+                    throw new IllegalArgumentException("Câu này chưa có dữ kiện cho đúng loại hình đã chọn.");
+                }
+                previews.add(new FigurePreview(QuestionFigures.geometry(geometry, 0).dataUrl(), null));
+            } catch (IllegalArgumentException problem) {
+                previews.add(new FigurePreview(null, problem.getMessage()));
+            }
+        }
+        return previews;
+    }
+
+    public record FigurePreview(String image, String error) { }
+    public record FigureDraft(JsonNode geometry, int view) { }
+
+    @PostMapping("/question/ai-generate-from-file/figure")
+    @ResponseBody
+    public ResponseEntity<?> previewQuestionFigure(@RequestBody FigureDraft draft) {
+        try {
+            return ResponseEntity.ok(new FigurePreview(QuestionFigures.geometry(draft.geometry(), draft.view()).dataUrl(), null));
+        } catch (IllegalArgumentException problem) {
+            return ResponseEntity.badRequest().body(new FigurePreview(null, problem.getMessage()));
         }
     }
 
@@ -679,6 +717,12 @@ public class QuestionController {
             if (request.getQuestions() == null || request.getQuestions().isEmpty()) {
                 return org.springframework.http.ResponseEntity.badRequest().body(Map.of("success", false, "message", "Không có câu hỏi nào để lưu."));
             }
+            if (request.getQuestions().size() > 30 || request.getQuestions().stream().anyMatch(Objects::isNull)) {
+                throw new IllegalArgumentException("Danh sách câu hỏi không hợp lệ.");
+            }
+            long imageSize = request.getQuestions().stream().map(item -> item.getImage())
+                    .filter(Objects::nonNull).mapToLong(String::length).sum();
+            if (imageSize > 8400000) throw new IllegalArgumentException("Tổng dung lượng ảnh quá lớn. Hãy chia thành nhiều lần lưu.");
 
             com.tttn.webthitracnghiem.model.Subject subject = subjectService.findById(request.getSubjectId());
             if (subject == null) {
@@ -692,12 +736,27 @@ public class QuestionController {
 
             com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
 
-            int savedCount = 0;
+            List<Question> pendingSave = new ArrayList<>();
             for (com.tttn.webthitracnghiem.model.SaveAiQuestionsRequest.QuestionItem item : request.getQuestions()) {
-                if (item.getTitle() == null || item.getTitle().isBlank()) continue;
+                int number = pendingSave.size() + 1;
+                if (item.getTitle() == null || item.getTitle().isBlank()) {
+                    throw new IllegalArgumentException("Câu " + number + " chưa có nội dung.");
+                }
 
                 Question q = new Question();
-                q.setTitle(item.getTitle().trim());
+                q.setTitle(org.springframework.web.util.HtmlUtils.htmlEscape(item.getTitle().trim()));
+                try {
+                    JsonNode geometry = item.getGeometry();
+                    boolean hasGeometry = geometry != null && !geometry.isNull();
+                    if (hasGeometry && item.getImage() != null) {
+                        throw new IllegalArgumentException("Chỉ dùng một hình trong một câu hỏi.");
+                    }
+                    if (item.getImage() != null) q.setFigure(QuestionFigures.attachment(item.getImage()));
+                    else if (hasGeometry) q.setFigure(QuestionFigures.geometry(geometry, item.getView()));
+                    else if (item.isFigureRequired()) throw new IllegalArgumentException("Cần hình hợp lệ trước khi lưu.");
+                } catch (IllegalArgumentException problem) {
+                    throw new IllegalArgumentException("Câu " + number + ": " + problem.getMessage());
+                }
                 q.setLevel(item.getLevel() >= 1 && item.getLevel() <= 3 ? item.getLevel() : 1);
 
                 boolean isEssay = Question.TYPE_ESSAY.equalsIgnoreCase(item.getQuestionType())
@@ -734,15 +793,18 @@ public class QuestionController {
                 q.setIsPublic(true);
                 q.setStatus(1);
 
-                questionRepository.save(q);
-                savedCount++;
+                pendingSave.add(q);
             }
 
+            questionRepository.saveAll(pendingSave);
+            int savedCount = pendingSave.size();
             return org.springframework.http.ResponseEntity.ok(Map.of(
                     "success", true,
                     "count", savedCount,
                     "redirectUrl", "/question/list",
                     "message", "Đã lưu thành công " + savedCount + " câu hỏi vào ngân hàng!"));
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", ex.getMessage()));
         } catch (Exception ex) {
             logger.error("Lỗi khi lưu câu hỏi AI vào ngân hàng: ", ex);
             return org.springframework.http.ResponseEntity.status(500).body(Map.of("success", false, "message", "Lỗi khi lưu câu hỏi: " + ex.getMessage()));

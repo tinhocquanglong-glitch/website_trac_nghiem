@@ -173,6 +173,7 @@
 
                         <!-- Nội dung câu hỏi (hỗ trợ HTML và công thức) -->
                         <div class="question-prompt" th:utext="${ques.title}"></div>
+                        <th:block th:replace="~{question/figure :: show(${ques})}"></th:block>
 
                         <!-- PHẦN A: NẾU LÀ CÂU HỎI TRẮC NGHIỆM -->
                         <th:block th:unless="${ques.essay}">

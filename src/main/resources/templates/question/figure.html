@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+<figure th:fragment="show(question)" th:if="${question != null and question.hasFigure()}"
+        class="question-figure" style="margin: .65rem 0 1rem; break-inside: avoid;">
+    <img th:src="${question.figureDataUrl}" alt="Hình minh họa câu hỏi"
+         style="display: block; max-width: min(100%, 440px); max-height: 340px; height: auto; object-fit: contain;">
+</figure>
+</body>
+</html>

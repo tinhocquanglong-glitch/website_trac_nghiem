@@ -58,6 +58,11 @@ public class QuestionGenerationService {
      */
     public List<GeneratedQuestion> generateQuestionsFromUploadedFile(
             String subjectName, Integer grade, String fileContent, int count) {
+        return generateQuestionsFromUploadedFile(subjectName, grade, fileContent, count, null);
+    }
+
+    public List<GeneratedQuestion> generateQuestionsFromUploadedFile(
+            String subjectName, Integer grade, String fileContent, int count, QuestionDiagramRequest diagrams) {
         QuestionGenerator generator = generator();
         if (generator == null) {
             throw new IllegalStateException("Chức năng sinh câu hỏi bằng AI chưa được cấu hình (thiếu GEMINI_API_KEY).");
@@ -70,6 +75,9 @@ public class QuestionGenerationService {
         int hard = Math.max(1, Math.round(wanted * 0.2f));
         int medium = Math.max(0, wanted - easy - hard);
 
+        if (diagrams != null) {
+            return generator.generateFromUploadedLessonPlan(subjectName, grade, fileContent, wanted, easy, medium, hard, diagrams);
+        }
         return generator.generateFromUploadedLessonPlan(
                 subjectName != null ? subjectName : "",
                 grade != null ? grade : 0,
@@ -82,6 +90,11 @@ public class QuestionGenerationService {
      */
     public List<GeneratedEssayQuestion> generateEssayQuestionsFromUploadedFile(
             String subjectName, Integer grade, String fileContent, int count) {
+        return generateEssayQuestionsFromUploadedFile(subjectName, grade, fileContent, count, null);
+    }
+
+    public List<GeneratedEssayQuestion> generateEssayQuestionsFromUploadedFile(
+            String subjectName, Integer grade, String fileContent, int count, QuestionDiagramRequest diagrams) {
         QuestionGenerator generator = generator();
         if (generator == null) {
             throw new IllegalStateException("Chức năng sinh câu hỏi bằng AI chưa được cấu hình (thiếu GEMINI_API_KEY).");
@@ -94,6 +107,10 @@ public class QuestionGenerationService {
         int hard = Math.max(1, Math.round(wanted * 0.2f));
         int medium = Math.max(0, wanted - easy - hard);
 
+        if (diagrams != null) {
+            return generator.generateEssayQuestions(subjectName, grade, "Tài liệu bài học / KHBD", fileContent,
+                    wanted, easy, medium, hard, diagrams);
+        }
         return generator.generateEssayQuestions(
                 subjectName != null ? subjectName : "",
                 grade != null ? grade : 0,

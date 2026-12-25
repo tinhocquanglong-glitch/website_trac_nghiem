@@ -44,6 +44,7 @@
             <div class="form-exam ques-box bg-dark text-light" th:each="ques, i: ${qForm.questions}" th:id="'question'+${i.count}">
                 <span style="position: absolute;right: 15px;top: 10px;font-size: 15px;" type="button" onclick="Popup()"><i class="fa-solid fa-print"></i></span>
                 <p class="title" th:utext="${'Câu '+i.count+': '+ ques.title}"></p>
+                <th:block th:replace="~{question/figure :: show(${ques})}"></th:block>
                 <div class="option">
                     <input type="radio" th:onchange="|choose(question${i.count}.id)|" th:name="|questions[${i.index}].chose|" th:value="1" />
                     <p th:utext="${ques.optionA}" style="margin-top: 13px"></p>

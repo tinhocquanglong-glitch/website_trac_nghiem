@@ -888,6 +888,7 @@
                                     <!-- Cột 2: Nội dung câu hỏi & Các phương án A, B, C, D -->
                                     <td class="align-middle">
                                         <div class="question-title-text font-weight-bold mb-2" th:utext="${question.title}"></div>
+                                        <th:block th:replace="~{question/figure :: show(${question})}"></th:block>
 
                                         <!-- Nếu có các phương án lựa chọn A, B, C, D -->
                                         <div th:if="${!question.isEssay() and question.optionA != null and !#strings.isEmpty(question.optionA)}" class="question-options-grid">

@@ -27,6 +27,12 @@ public interface QuestionGenerator {
         return List.of();
     }
 
+    default List<GeneratedEssayQuestion> generateEssayQuestions(
+            String subjectName, Integer grade, String lessonTitle, String content,
+            int count, int easy, int medium, int hard, QuestionDiagramRequest diagrams) {
+        return generateEssayQuestions(subjectName, grade, lessonTitle, content, count, easy, medium, hard);
+    }
+
     /**
      * Generates multiple-choice questions directly from raw lesson-plan document content,
      * applying strict pedagogical filtering to ignore teacher management/administrative sections
@@ -43,5 +49,11 @@ public interface QuestionGenerator {
                 content != null && content.length() > 8000 ? content.substring(0, 8000) : (content != null ? content : ""),
                 c, easy, medium, hard
         ));
+    }
+
+    default List<GeneratedQuestion> generateFromUploadedLessonPlan(
+            String subjectName, Integer grade, String content, int count, int easy, int medium, int hard,
+            QuestionDiagramRequest diagrams) {
+        return generateFromUploadedLessonPlan(subjectName, grade, content, count, easy, medium, hard);
     }
 }

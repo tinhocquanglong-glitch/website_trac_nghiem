@@ -1,5 +1,6 @@
 package com.tttn.webthitracnghiem.model;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import java.util.List;
 
 public class SaveAiQuestionsRequest {
@@ -48,6 +49,19 @@ public class SaveAiQuestionsRequest {
         private String optionD;
         private int ans;
         private int level;
+        private JsonNode geometry;
+        private int view;
+        private String image;
+        private boolean figureRequired;
+
+        public JsonNode getGeometry() { return geometry; }
+        public void setGeometry(JsonNode geometry) { this.geometry = geometry; }
+        public int getView() { return view; }
+        public void setView(int view) { this.view = view; }
+        public String getImage() { return image; }
+        public void setImage(String image) { this.image = image; }
+        public boolean isFigureRequired() { return figureRequired; }
+        public void setFigureRequired(boolean figureRequired) { this.figureRequired = figureRequired; }
 
         public String getTitle() {
             return title;

@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <title>Sinh Câu Hỏi Từ File KHBD Bằng AI - Hệ Thống Học Liệu Số, Ngân Hàng Đề Thi & Quản Trị Giáo Dục</title>
+    <meta name="question-csrf-header" th:if="${_csrf != null}" th:content="${_csrf.headerName}">
+    <meta name="question-csrf-token" th:if="${_csrf != null}" th:content="${_csrf.token}">
     <!-- Bootstrap -->
     <link th:href="@{/vendors/bootstrap/dist/css/bootstrap.min.css}" rel="stylesheet">
     <!-- Font Awesome -->
@@ -200,6 +202,19 @@
                             </div>
                         </div>
 
+                        <div class="row align-items-end">
+                            <label class="col-md-5 mb-3">Hình tự dựng cho câu Toán
+                                <select id="questionDiagramMode" class="form-control">
+                                    <option value="">Không tự dựng hình</option>
+                                    <option value="PLANE">Hình phẳng</option>
+                                    <option value="SOLID">Hình 3D tĩnh</option>
+                                </select>
+                            </label>
+                            <label class="col-md-3 mb-3" id="questionDiagramCountLabel" hidden>Số câu tự dựng hình
+                                <input id="questionDiagramCount" type="number" class="form-control" min="1" max="5" value="1">
+                            </label>
+                        </div>
+                        <p class="small text-muted">Có thể đính kèm ảnh vào từng câu ở bước xem trước.</p>
                         <!-- Dropzone Upload Area -->
                         <div class="dropzone-area mt-2" id="dropzoneArea" onclick="handleDropzoneClick(event)">
                             <input type="file" id="fileInput" name="file" accept=".docx,.doc,.pdf,.txt" style="display: none;" onchange="handleFileSelect(this)">
@@ -296,6 +311,7 @@
 <script th:src="@{/vendors/jquery/dist/jquery.min.js}"></script>
 <script th:src="@{/vendors/bootstrap/dist/js/bootstrap.bundle.min.js}"></script>
 <script th:src="@{/build/js/custom.min.js}"></script>
+<script th:src="@{/js/question-figures.js}"></script>
 
 <script>
     document.addEventListener("DOMContentLoaded", function() {
@@ -315,6 +331,17 @@
     });
 
     let generatedList = [];
+    let generationForm = null;
+    const diagramMode = document.getElementById('questionDiagramMode');
+    const diagramCount = document.getElementById('questionDiagramCount');
+    const questionCount = document.getElementById('questionCount');
+    function updateDiagramCount() {
+        document.getElementById('questionDiagramCountLabel').hidden = !diagramMode.value;
+        diagramCount.max = questionCount.value;
+        if (Number(diagramCount.value) > Number(questionCount.value)) diagramCount.value = questionCount.value;
+    }
+    diagramMode.addEventListener('change', updateDiagramCount);
+    questionCount.addEventListener('change', updateDiagramCount);
 
     // Drag and drop handlers
     const dropzone = document.getElementById('dropzoneArea');
@@ -426,6 +453,15 @@
         const questionType = document.getElementById('questionTypeSelect').value;
         formData.append('count', document.getElementById('questionCount').value);
         formData.append('questionType', questionType);
+        if (diagramMode.value) {
+            if (!diagramCount.checkValidity() || !diagramCount.value) {
+                alert('Số câu có hình phải nằm trong tổng số câu cần tạo.');
+                diagramCount.focus();
+                return;
+            }
+            formData.append('diagramMode', diagramMode.value);
+            formData.append('diagramCount', diagramCount.value);
+        }
 
         // Show loading
         document.getElementById('configCard').style.opacity = '0.5';
@@ -438,6 +474,7 @@
 
         fetch('/question/ai-generate-from-file/preview', {
             method: 'POST',
+            headers: QuestionFigureEditor.csrfHeaders(),
             body: formData
         })
         .then(res => res.json())
@@ -447,7 +484,10 @@
             document.getElementById('loadingBox').style.display = 'none';
 
             if (data.success) {
-                generatedList = data.questions || [];
+                generationForm = formData;
+                generatedList = (data.questions || []).map((question, index) => ({
+                    ...question, figurePreview: data.figures?.[index]
+                }));
                 window.currentQuestionType = data.questionType || questionType;
                 renderQuestions(generatedList, window.currentQuestionType);
                 document.getElementById('previewCard').style.display = 'block';
@@ -464,9 +504,24 @@
         });
     }
 
-    function renderQuestions(questions, qType) {
+    async function regenerateFigureQuestion(index) {
+        const form = new FormData();
+        for (const [key, value] of generationForm.entries()) form.append(key, value);
+        form.set('count', '1');
+        form.set('diagramCount', '1');
+        const response = await fetch('/question/ai-generate-from-file/preview', {
+            method: 'POST', headers: QuestionFigureEditor.csrfHeaders(), body: form
+        });
+        const result = await response.json();
+        if (!result.success || !result.questions?.length) throw new Error(result.message || 'Chưa tạo lại được câu hỏi.');
+        const question = { ...result.questions[0], figurePreview: result.figures?.[0] };
+        generatedList[index] = question;
+        renderQuestions([question], window.currentQuestionType, index);
+    }
+
+    function renderQuestions(questions, qType, replaceIndex = null) {
         const container = document.getElementById('questionsContainer');
-        container.innerHTML = '';
+        if (replaceIndex === null) container.innerHTML = '';
 
         if (!questions || questions.length === 0) {
             container.innerHTML = '<div class="alert alert-warning">Không có câu hỏi nào được sinh ra.</div>';
@@ -481,7 +536,8 @@
         if (btnExp) btnExp.style.display = isEssay ? 'none' : 'inline-block';
         if (btnExpBtm) btnExpBtm.style.display = isEssay ? 'none' : 'inline-block';
 
-        questions.forEach((q, idx) => {
+        questions.forEach((q, position) => {
+            const idx = replaceIndex ?? position;
             const card = document.createElement('div');
             card.className = 'question-card selected';
             card.id = 'q_card_' + idx;
@@ -681,7 +737,10 @@
                 `;
             }
 
-            container.appendChild(card);
+            const oldCard = document.getElementById(card.id);
+            if (oldCard) oldCard.replaceWith(card);
+            else container.appendChild(card);
+            QuestionFigureEditor.mount(card, q, q.figurePreview, () => regenerateFigureQuestion(idx));
             updateCardMathPreview(idx);
         });
     }
@@ -782,7 +841,7 @@
 
         if (!prevTitle) return;
 
-        prevTitle.innerHTML = titleEl ? (titleEl.value || '<span class="text-muted fst-italic">Chưa có nội dung đề bài</span>') : '';
+        prevTitle.textContent = titleEl?.value || 'Chưa có nội dung đề bài';
         if (prevOptA) prevOptA.innerHTML = '<strong>A.</strong> ' + (optAEl ? escapeHtml(optAEl.value) : '');
         if (prevOptB) prevOptB.innerHTML = '<strong>B.</strong> ' + (optBEl ? escapeHtml(optBEl.value) : '');
         if (prevOptC) prevOptC.innerHTML = '<strong>C.</strong> ' + (optCEl ? escapeHtml(optCEl.value) : '');
@@ -948,17 +1007,25 @@
     }
 
     function saveSelectedQuestions() {
-        const subjectId = document.getElementById('subjectSelect').value;
-        const classId = document.getElementById('classSelect').value || null;
+        const subjectId = generationForm?.get('subjectId');
+        const classId = generationForm?.get('classId');
         const isEssay = (window.currentQuestionType === 'ESSAY');
 
         const questionsToSave = [];
         const checkboxes = document.querySelectorAll('.q-checkbox');
+        let figureError = '';
 
         checkboxes.forEach((chk, idx) => {
             if (chk.checked) {
                 const title = document.getElementById('title_' + idx).value;
                 const level = parseInt(document.getElementById('level_' + idx).value, 10);
+                let figure;
+                try {
+                    figure = QuestionFigureEditor.payload(document.getElementById('q_card_' + idx));
+                } catch (failure) {
+                    if (!figureError) figureError = 'Câu ' + (idx + 1) + ': ' + failure.message;
+                    return;
+                }
 
                 if (isEssay) {
                     const maxScoreEl = document.getElementById('maxScore_' + idx);
@@ -985,6 +1052,7 @@
                     }
 
                     questionsToSave.push({
+                        ...figure,
                         title: title,
                         level: level,
                         maxScore: maxScore,
@@ -1008,6 +1076,7 @@
                     }
 
                     questionsToSave.push({
+                        ...figure,
                         title: title,
                         optionA: optA,
                         optionB: optB,
@@ -1021,6 +1090,10 @@
             }
         });
 
+        if (figureError) {
+            alert(figureError);
+            return;
+        }
         if (questionsToSave.length === 0) {
             alert('Vui lòng chọn ít nhất 1 câu hỏi để lưu!');
             return;
@@ -1043,6 +1116,7 @@
         fetch('/question/ai-generate-from-file/save', {
             method: 'POST',
             headers: {
+                ...QuestionFigureEditor.csrfHeaders(),
                 'Content-Type': 'application/json'
             },
             body: JSON.stringify(payload)

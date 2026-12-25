@@ -18,6 +18,7 @@ import com.tttn.webthitracnghiem.model.School;
 import org.springframework.security.web.context.SecurityContextPersistenceFilter;
 import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.util.matcher.AndRequestMatcher;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
 import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 import org.springframework.web.filter.OncePerRequestFilter;
 import javax.servlet.FilterChain;
@@ -54,7 +55,10 @@ public class WebSecurityConfig extends WebSecurityConfigurerAdapter {
     protected void configure(HttpSecurity http) throws Exception {
         http.headers().frameOptions().sameOrigin();
         http.csrf().requireCsrfProtectionMatcher(new AndRequestMatcher(CsrfFilter.DEFAULT_CSRF_MATCHER,
-                        new AntPathRequestMatcher("/tai-lieu/chia-se/**")))
+                        new OrRequestMatcher(new AntPathRequestMatcher("/tai-lieu/chia-se/**"),
+                                new AntPathRequestMatcher("/question/ai-generate-from-file/preview"),
+                                new AntPathRequestMatcher("/question/ai-generate-from-file/save"),
+                                new AntPathRequestMatcher("/question/ai-generate-from-file/figure"))))
                 .and()
                 .formLogin().loginPage("/login")
                 .failureHandler((request, response, exception) -> {

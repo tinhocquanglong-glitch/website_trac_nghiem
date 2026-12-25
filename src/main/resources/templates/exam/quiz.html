@@ -117,6 +117,7 @@
 
                         <!-- Nội dung câu hỏi (hỗ trợ HTML và hình ảnh) -->
                         <div class="question-prompt" th:utext="${ques.title}"></div>
+                        <th:block th:replace="~{question/figure :: show(${ques})}"></th:block>
 
                         <!-- Danh sách đáp án A, B, C, D -->
                         <div class="options-grid">

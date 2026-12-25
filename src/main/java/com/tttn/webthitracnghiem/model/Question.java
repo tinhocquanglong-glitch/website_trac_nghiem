@@ -21,6 +21,18 @@ public class Question {
     private int quesId;
     @Column(columnDefinition = "text")
     private String title;
+    @JsonIgnore
+    @OneToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
+    @JoinColumn(name = "figure_id", unique = true)
+    private QuestionFigure figure;
+
+    public boolean hasFigure() { return figure != null; }
+
+    @JsonIgnore
+    public String getFigureDataUrl() { return figure == null ? null : figure.dataUrl(); }
+
+    public void setFigure(QuestionFigure figure) { this.figure = figure; }
+
     @Column(name = "optiona", columnDefinition = "text")
     private String optionA;
     @Column(name = "optionb", columnDefinition = "text")

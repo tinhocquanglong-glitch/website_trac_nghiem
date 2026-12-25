@@ -241,7 +241,10 @@
                             </td>
                             <td style="text-transform: uppercase"
                                 th:text="${question.lessonPlanLesson != null ? (question.lessonPlanLesson.chapter.lessonPlan.subject.name + ' ' + question.lessonPlanLesson.chapter.lessonPlan.grade.displayName + ': ' + question.lessonPlanLesson.name) : (question.lesson != null ? question.lesson.chapter.subjectClasses.subject.name + ' ' + question.lesson.chapter.subjectClasses.classes.displayName + ': ' + question.lesson.nameLesson : (question.subject != null ? (question.subject.name + (question.classes != null ? ' ' + question.classes.displayName : '')) : ''))}"></td>
-                            <td th:utext="${question.title}"></td>
+                            <td>
+                                <div th:utext="${question.title}"></div>
+                                <th:block th:replace="~{question/figure :: show(${question})}"></th:block>
+                            </td>
                             <td th:text="${question.optionA}"></td>
                             <td th:text="${question.optionB}"></td>
                             <td th:text="${question.optionC}"></td>

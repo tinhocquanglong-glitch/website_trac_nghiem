@@ -255,6 +255,7 @@
             </div>
 
             <div class="fw-semibold mb-3" style="font-size: 1rem;" th:utext="${q.title}">Nội dung câu hỏi</div>
+            <th:block th:replace="~{question/figure :: show(${q})}"></th:block>
 
             <div>
                 <div class="option-row"
@@ -313,6 +314,7 @@
             </div>
 
             <div class="fw-semibold mb-3" style="font-size: 1rem;" th:if="${ans.question != null}" th:utext="${ans.question.title}">Đề bài tự luận</div>
+            <th:block th:replace="~{question/figure :: show(${ans.question})}"></th:block>
 
             <div class="mb-3">
                 <div class="small fw-bold text-secondary mb-1"><i class="fa-solid fa-user-pen me-1"></i>Bài làm của bạn:</div>

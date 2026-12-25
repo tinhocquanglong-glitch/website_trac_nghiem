@@ -73,20 +73,38 @@ public class GeminiQuestionGenerator implements QuestionGenerator {
     @Override
     public List<GeneratedQuestion> generateFromUploadedLessonPlan(
             String subjectName, Integer grade, String content, int count, int easy, int medium, int hard) {
+        return generateFromUploadedLessonPlan(subjectName, grade, content, count, easy, medium, hard, null);
+    }
+
+    @Override
+    public List<GeneratedQuestion> generateFromUploadedLessonPlan(
+            String subjectName, Integer grade, String content, int count, int easy, int medium, int hard,
+            QuestionDiagramRequest diagrams) {
         String prompt = buildUploadedLessonPlanPrompt(subjectName, grade, content, count, easy, medium, hard);
-        return generateWithPrompt(prompt);
+        return generateWithPrompt(prompt + (diagrams == null ? "" : diagrams.prompt()), diagrams != null);
     }
 
     @Override
     public List<GeneratedEssayQuestion> generateEssayQuestions(
             String subjectName, Integer grade, String lessonTitle, String content,
             int count, int easy, int medium, int hard) {
+        return generateEssayQuestions(subjectName, grade, lessonTitle, content, count, easy, medium, hard, null);
+    }
+
+    @Override
+    public List<GeneratedEssayQuestion> generateEssayQuestions(
+            String subjectName, Integer grade, String lessonTitle, String content,
+            int count, int easy, int medium, int hard, QuestionDiagramRequest diagrams) {
         String prompt = buildEssayPrompt(subjectName, grade, lessonTitle, content, count, easy, medium, hard);
-        return generateEssayWithPrompt(prompt);
+        return generateEssayWithPrompt(prompt + (diagrams == null ? "" : diagrams.prompt()), diagrams != null);
     }
 
     private List<GeneratedQuestion> generateWithPrompt(String prompt) {
-        String responseBody = executeGeminiRequest(prompt);
+        return generateWithPrompt(prompt, false);
+    }
+
+    private List<GeneratedQuestion> generateWithPrompt(String prompt, boolean diagrams) {
+        String responseBody = executeGeminiRequest(prompt, diagrams);
         try {
             return parseResponse(responseBody);
         } catch (JsonProcessingException ex) {
@@ -95,8 +113,8 @@ public class GeminiQuestionGenerator implements QuestionGenerator {
         }
     }
 
-    private List<GeneratedEssayQuestion> generateEssayWithPrompt(String prompt) {
-        String responseBody = executeGeminiRequest(prompt);
+    private List<GeneratedEssayQuestion> generateEssayWithPrompt(String prompt, boolean diagrams) {
+        String responseBody = executeGeminiRequest(prompt, diagrams);
         try {
             return parseEssayResponse(responseBody);
         } catch (JsonProcessingException ex) {
@@ -105,7 +123,7 @@ public class GeminiQuestionGenerator implements QuestionGenerator {
         }
     }
 
-    private String executeGeminiRequest(String prompt) {
+    private String executeGeminiRequest(String prompt, boolean diagrams) {
         if (!isAvailable()) {
             throw new IllegalStateException("Gemini chưa được cấu hình API key.");
         }
@@ -115,7 +133,7 @@ public class GeminiQuestionGenerator implements QuestionGenerator {
                 "parts", List.of(Map.of("text", prompt)))));
         payload.put("generationConfig", Map.of(
                 "temperature", 0.7,
-                "maxOutputTokens", 4096,
+                "maxOutputTokens", diagrams ? 8192 : 4096,
                 "responseMimeType", "application/json"));
 
         HttpHeaders headers = new HttpHeaders();
@@ -245,7 +263,7 @@ public class GeminiQuestionGenerator implements QuestionGenerator {
                     postProcessScientific(optB),
                     postProcessScientific(optC),
                     postProcessScientific(optD),
-                    ans, lvl));
+                    ans, lvl, question.get("geometry")));
         }
         return questions;
     }
@@ -371,7 +389,8 @@ public class GeminiQuestionGenerator implements QuestionGenerator {
                     lvl,
                     maxScore,
                     postProcessScientific(sampleAnswer),
-                    rubrics
+                    rubrics,
+                    question.get("geometry")
             ));
         }
         return essayList;
