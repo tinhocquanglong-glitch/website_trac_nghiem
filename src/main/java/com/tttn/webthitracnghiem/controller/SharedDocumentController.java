@@ -4,6 +4,7 @@ import com.tttn.webthitracnghiem.model.SharedDocument;
 import com.tttn.webthitracnghiem.model.SharedDocument.Audience;
 import com.tttn.webthitracnghiem.model.User;
 import com.tttn.webthitracnghiem.repository.UserRepository;
+import com.tttn.webthitracnghiem.service.DocxTextEditor;
 import com.tttn.webthitracnghiem.service.DocumentSharingPolicy;
 import com.tttn.webthitracnghiem.service.LegacyDocumentLibrary;
 import com.tttn.webthitracnghiem.service.SharedDocumentService;
@@ -106,7 +107,7 @@ public class SharedDocumentController {
     public String editForm(Principal principal, @PathVariable Integer id, Model model) {
         User teacher = user(principal);
         SharedDocument doc = documents.authorDocument(teacher, id);
-        if (doc.getState() == SharedDocument.State.HIDDEN) return MANAGE + "?tab=da-an";
+        if (doc.getState() == SharedDocument.State.HIDDEN && doc.getPublishedAt() == null) return MANAGE + "?tab=da-an";
         return editor(teacher, doc, model);
     }
 
@@ -116,11 +117,12 @@ public class SharedDocumentController {
             @RequestParam(required = false) String title, @RequestParam(required = false) String content,
             @RequestParam(required = false) Integer subjectId, @RequestParam(required = false) Audience audience,
             @RequestParam(required = false) String schoolYear, @RequestParam(required = false) Integer grade,
-            @RequestParam(required = false) Set<Integer> classIds, @RequestParam(required = false) MultipartFile file) {
+            @RequestParam(required = false) Set<Integer> classIds, @RequestParam(required = false) MultipartFile file,
+            @RequestPart(required = false) DocxTextEditor.ChangeSet wordChanges) {
         try {
             var fields = new SharedDocumentService.DraftFields(title, content, subjectId, audience, schoolYear, grade,
                     classIds == null ? Set.of() : classIds);
-            SharedDocument doc = documents.saveDraft(user(principal), id, fields, file);
+            SharedDocument doc = documents.saveDraft(user(principal), id, fields, file, wordChanges);
             return ResponseEntity.ok(draftStatus(doc));
         } catch (IllegalArgumentException problem) {
             return problem(HttpStatus.BAD_REQUEST, problem.getMessage());
@@ -134,8 +136,21 @@ public class SharedDocumentController {
 
     @GetMapping("/{id}/trang-thai")
     @ResponseBody
-    public Map<String, Object> status(Principal principal, @PathVariable Integer id) {
-        return draftStatus(documents.authorDocument(user(principal), id));
+    public ResponseEntity<Map<String, Object>> status(Principal principal, @PathVariable Integer id) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(draftStatus(documents.authorDocument(user(principal), id)));
+    }
+
+    @GetMapping("/{id}/word")
+    @ResponseBody
+    public ResponseEntity<?> word(Principal principal, @PathVariable Integer id) {
+        try {
+            return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(documents.wordEditor(user(principal), id));
+        } catch (IllegalArgumentException problem) {
+            return problem(HttpStatus.BAD_REQUEST, problem.getMessage());
+        } catch (IOException problem) {
+            LOG.warn("Could not open shared document {} as Word", id, problem);
+            return problem(HttpStatus.BAD_REQUEST, "Chưa mở được tệp Word để chỉnh sửa. Bạn có thể chọn tệp thay thế.");
+        }
     }
 
     @GetMapping("/{id}/xem-truoc")
@@ -227,6 +242,21 @@ public class SharedDocumentController {
         }
     }
 
+    @GetMapping("/{id}/xac-nhan-xoa")
+    public String confirmDelete(Principal principal, @PathVariable Integer id, Model model) {
+        model.addAttribute("document", documents.authorDocument(user(principal), id));
+        return "shared-document/confirm-delete";
+    }
+
+    @PostMapping("/{id}/xoa")
+    public String delete(Principal principal, @PathVariable Integer id,
+                         @RequestParam(defaultValue = "false") boolean confirmed, RedirectAttributes redirect) {
+        if (!confirmed) return "redirect:/tai-lieu/chia-se/" + id + "/xac-nhan-xoa";
+        documents.delete(user(principal), id);
+        redirect.addFlashAttribute("message", "Đã xóa vĩnh viễn tài liệu.");
+        return MANAGE;
+    }
+
     @PostMapping("/bai-viet/{id}/trang-thai")
     public String legacyVisibility(Principal principal, @PathVariable int id, @RequestParam boolean visible,
                                    RedirectAttributes redirect) {
@@ -262,6 +292,9 @@ public class SharedDocumentController {
 
     private Map<String, Object> draftStatus(SharedDocument doc) {
         return Map.of("id", doc.getId(), "state", doc.getState().name(), "fileName", doc.getFileName(),
+                "fileVersion", doc.hasFile() ? doc.getFileKey() : "", "canEditWord", "docx".equals(doc.getExtension()),
+                "updatingAttachment", doc.getPendingFileKey() != null,
+                "attachmentFailure", doc.getAttachmentFailure() == null ? "" : doc.getAttachmentFailure(),
                 "processing", doc.isProcessing(), "failure", doc.getFailure() == null ? "" : doc.getFailure(),
                 "previewReady", doc.hasFile() && !doc.isProcessing() && storage.resource(doc, true).isReadable());
     }

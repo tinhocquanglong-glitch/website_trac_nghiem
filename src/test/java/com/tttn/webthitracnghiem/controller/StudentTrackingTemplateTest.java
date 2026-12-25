@@ -208,6 +208,8 @@ class StudentTrackingTemplateTest {
         row.setStudentId(10);
         row.setFullName("Nguyen Van A");
         row.setAttendanceStatus(AttendanceStatus.ABSENT);
+        row.setAttendanceDates("Vắng 09/12\nVắng 16/12");
+        row.setResultEvaluation("Khá");
         sheetForm.setRows(List.of(row));
         com.tttn.webthitracnghiem.model.Subject math = new com.tttn.webthitracnghiem.model.Subject();
         math.setId(5);
@@ -238,7 +240,13 @@ class StudentTrackingTemplateTest {
                 .contains("Sổ chủ nhiệm", "Môn Toán")
                 .contains("/student-tracking/classes/1?semester=1&amp;month=11&amp;subjectId=5")
                 .contains("name=\"rows[0].attendanceStatus\" aria-label")
+                .contains("<option value=\"Khá\" selected=\"selected\">Khá</option>")
+                .containsPattern("(?s)<textarea\\b[^>]*name=\"rows\\[0]\\.attendanceDates\"[^>]*>Vắng 09/12\\RVắng 16/12</textarea>")
                 .doesNotContain("aria-label=\"Họ và tên\"");
+
+        context.setVariable("canEditThisBook", false);
+        assertThat(templateEngine.process("student-tracking/sheet", context))
+                .contains("data-evaluation=\"Khá\">Khá</span>");
     }
 
     @Test

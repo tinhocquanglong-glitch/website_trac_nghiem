@@ -842,7 +842,7 @@ public class StudentTrackingService {
     }
 
     private String cleanAttendanceNote(String value) {
-        String raw = value == null ? "" : value.trim();
+        String raw = value == null ? "" : value.replace("\r\n", "\n").replace('\r', '\n').trim();
         if (raw.isEmpty()) {
             return null;
         }

@@ -13,8 +13,8 @@ import java.util.Optional;
 import java.util.Collection;
 
 public interface SharedDocumentRepository extends JpaRepository<SharedDocument, Integer>, JpaSpecificationExecutor<SharedDocument> {
-    @Query("select d.id from SharedDocument d where d.state in :states order by d.id")
-    List<Integer> findIdsByState(@Param("states") Collection<SharedDocument.State> states);
+    @Query("select d.id from SharedDocument d where d.state in :states or d.pendingFileKey is not null order by d.id")
+    List<Integer> findIdsRequiringConversion(@Param("states") Collection<SharedDocument.State> states);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select d from SharedDocument d where d.id = :id")

@@ -42,13 +42,15 @@
             <h2 th:text="${doc.displayTitle}">Tài liệu</h2>
             <div th:replace="~{shared-document/layout :: scope(${doc})}"></div>
             <p class="small text-muted mb-0" th:if="${doc.hasFile()}" th:text="${doc.fileName}">Tệp</p>
+            <p class="small text-muted mb-0" th:if="${doc.pendingFileKey != null}">Đang chuẩn bị bản xem cho tệp cập nhật.</p>
+            <p class="small text-danger mb-0" th:if="${doc.attachmentFailure != null}" th:text="${doc.attachmentFailure}"></p>
             <p th:if="${doc.failure != null and state != 'HIDDEN'}" class="small text-danger mb-0" th:text="${doc.failure}"></p>
             <div class="shared-actions">
                 <a th:if="${state == 'PUBLISHED'}" class="btn btn-sm btn-outline-primary"
                    th:href="@{/tai-lieu/chia-se/{id}(id=${doc.id})}">Xem tài liệu</a>
-                <a th:if="${state != 'HIDDEN'}" class="btn btn-sm btn-outline-secondary"
+                <a th:if="${state != 'HIDDEN' or doc.publishedAt != null}" class="btn btn-sm btn-outline-secondary"
                    th:href="@{/tai-lieu/chia-se/{id}/chinh-sua(id=${doc.id})}"
-                   th:text="${state == 'PUBLISHED' ? 'Chỉnh sửa' : 'Mở bản nháp'}">Chỉnh sửa</a>
+                   th:text="${doc.publishedAt != null ? 'Chỉnh sửa' : 'Mở bản nháp'}">Chỉnh sửa</a>
                 <form th:if="${state == 'FAILED' or state == 'DRAFT_FAILED'}"
                       th:action="@{/tai-lieu/chia-se/{id}/thu-lai(id=${doc.id})}" method="post">
                     <button class="btn btn-sm btn-outline-secondary">Thử lại</button>
@@ -59,6 +61,7 @@
                 <form th:if="${state == 'HIDDEN'}" th:action="@{/tai-lieu/chia-se/{id}/khoi-phuc(id=${doc.id})}" method="post">
                     <button class="btn btn-sm btn-outline-primary">Khôi phục</button>
                 </form>
+                <a class="btn btn-sm btn-outline-danger" th:href="@{/tai-lieu/chia-se/{id}/xac-nhan-xoa(id=${doc.id})}">Xóa vĩnh viễn</a>
             </div>
         </article>
         <article class="shared-panel shared-card" th:each="article : ${articles}">

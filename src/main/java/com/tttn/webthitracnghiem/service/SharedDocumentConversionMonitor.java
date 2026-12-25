@@ -23,5 +23,10 @@ public class SharedDocumentConversionMonitor {
                 LOG.error("Could not update conversion for shared document {}", id, failure);
             }
         }
+        try {
+            documents.purgeRetiredFiles();
+        } catch (RuntimeException failure) {
+            LOG.error("Could not purge retired document attachments", failure);
+        }
     }
 }

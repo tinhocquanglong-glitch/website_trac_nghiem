@@ -83,6 +83,20 @@ public class SharedDocument {
 
     private int conversionAttempt;
 
+    @Column(length = 36)
+    private String pendingFileKey;
+
+    @Column(length = 255)
+    private String pendingFileName;
+
+    @Column(length = 4)
+    private String pendingExtension;
+
+    private LocalDateTime pendingSince;
+
+    @Column(length = 255)
+    private String attachmentFailure;
+
     protected SharedDocument() { }
 
     public SharedDocument(String title, String description, User author, Subject subject, Audience audience,
@@ -170,6 +184,34 @@ public class SharedDocument {
         prepareDraft();
     }
 
+    public void stageAttachment(String key, String name, String extension) {
+        pendingFileKey = key;
+        pendingFileName = name;
+        pendingExtension = extension;
+        pendingSince = LocalDateTime.now();
+        attachmentFailure = null;
+    }
+
+    public void activateAttachment() {
+        fileKey = pendingFileKey;
+        fileName = pendingFileName;
+        extension = pendingExtension;
+        conversionAttempt = 0;
+        clearPendingAttachment();
+    }
+
+    public void failAttachment(String reason) {
+        attachmentFailure = reason;
+        clearPendingAttachment();
+    }
+
+    private void clearPendingAttachment() {
+        pendingFileKey = null;
+        pendingFileName = null;
+        pendingExtension = null;
+        pendingSince = null;
+    }
+
     public Integer getId() { return id; }
     public String getTitle() { return title; }
     public String getDisplayTitle() { return title.isBlank() ? "Tài liệu chưa đặt tên" : title; }
@@ -191,6 +233,12 @@ public class SharedDocument {
     public LocalDateTime getPublishedAt() { return publishedAt; }
     public LocalDateTime getProcessingSince() { return processingSince; }
     public String getJobKey() { return fileKey + "_" + conversionAttempt; }
+    public String getPendingFileKey() { return pendingFileKey; }
+    public String getPendingFileName() { return pendingFileName; }
+    public String getPendingExtension() { return pendingExtension; }
+    public LocalDateTime getPendingSince() { return pendingSince; }
+    public String getPendingJobKey() { return pendingFileKey + "_0"; }
+    public String getAttachmentFailure() { return attachmentFailure; }
     public boolean hasFile() { return extension != null && !extension.isEmpty(); }
     public boolean isProcessing() { return state == State.PROCESSING || state == State.DRAFT_PROCESSING; }
     public boolean isPdf() { return "pdf".equals(extension); }

@@ -15,6 +15,11 @@ if (form) {
     const frame = form.querySelector('#share-preview-frame');
     const openPreview = form.querySelector('#share-preview-open');
     const filename = form.querySelector('#share-filename');
+    const editWord = form.querySelector('#share-edit-word');
+    const wordEditor = form.querySelector('#share-word-editor');
+    const wordParagraphs = form.querySelector('#share-word-paragraphs');
+    const cancelWord = form.querySelector('#share-cancel-word');
+    const updateStatus = form.querySelector('#share-update-status');
     const previewTitle = form.querySelector('#share-preview-title');
     const previewContent = form.querySelector('#share-preview-content');
     const classField = form.querySelector('#share-classes');
@@ -25,16 +30,27 @@ if (form) {
     let latest = null;
     let busy = false;
     let timer = null;
-    let previewVersion = Date.now();
+    let requestVersion = 0;
+    let wordVersion = null;
+    let wordFields = [];
+    let loadingWord = false;
+
+    function wordEdits() {
+        return wordFields.filter(item => item.input.value !== item.original)
+            .map(item => ({ index: item.index, text: item.input.value }));
+    }
 
     function refreshButtons() {
         save.disabled = busy;
-        if (file) file.disabled = busy;
+        file.disabled = busy || Boolean(latest?.updatingAttachment);
+        editWord.hidden = !latest?.canEditWord || !wordEditor.hidden;
+        editWord.disabled = busy || loadingWord || Boolean(latest?.updatingAttachment) || Boolean(file.files.length);
+        cancelWord.disabled = busy;
         if (!publish) return;
         const validScope = audience.value === 'SCHOOL'
             || (audience.value === 'CLASSES' && classField.querySelector('input:enabled:checked'))
             || (audience.value === 'GRADE' && grade.value && !grade.disabled);
-        publish.disabled = busy || !validScope || (latest?.fileName && !latest.previewReady)
+        publish.disabled = busy || !validScope || wordEdits().length > 0 || (latest?.fileName && !latest.previewReady)
             || (!latest?.fileName && !file.files.length && !field('content').value.trim());
     }
 
@@ -102,8 +118,67 @@ if (form) {
         error.hidden = !message;
     }
 
+    function announceUpdate(message) {
+        updateStatus.textContent = message;
+        updateStatus.hidden = !message;
+    }
+
+    function closeWordEditor() {
+        wordVersion = null;
+        wordFields = [];
+        wordParagraphs.replaceChildren();
+        wordEditor.hidden = true;
+        editWord.setAttribute('aria-expanded', 'false');
+        refreshButtons();
+    }
+
+    async function openWordEditor() {
+        loadingWord = true;
+        showError('');
+        refreshButtons();
+        try {
+            const result = await request(base + '/' + id.value + '/word');
+            if (result.version !== latest?.fileVersion || latest.updatingAttachment || file.files.length) {
+                throw new Error('Tệp đang thay đổi. Hãy mở lại trình sửa Word.');
+            }
+            if (!result.paragraphs.length) {
+                throw new Error('Tệp này không có đoạn chữ có thể sửa tại đây. Bạn có thể chọn tệp thay thế.');
+            }
+            wordVersion = result.version;
+            wordFields = result.paragraphs.map(({ index, text }) => {
+                const label = document.createElement('label');
+                label.textContent = 'Đoạn ' + (index + 1);
+                const input = document.createElement('textarea');
+                input.className = 'form-control';
+                input.rows = text.length > 100 ? 3 : 2;
+                input.maxLength = 20000;
+                input.value = text;
+                input.addEventListener('input', () => {
+                    input.value = input.value.replace(/[\r\n\t]+/g, ' ');
+                    refreshButtons();
+                });
+                label.append(input);
+                wordParagraphs.append(label);
+                return { index, original: text, input };
+            });
+            editWord.setAttribute('aria-expanded', 'true');
+            wordEditor.hidden = false;
+            wordFields[0].input.focus();
+        } catch (failure) {
+            showError(failure.message);
+        } finally {
+            loadingWord = false;
+            refreshButtons();
+        }
+    }
+
     function showPreview(payload) {
+        const previous = latest;
         latest = payload;
+        if (wordVersion && wordVersion !== payload.fileVersion) {
+            showError('Tệp Word đã thay đổi. Hãy mở lại trình sửa.');
+            closeWordEditor();
+        }
         filename.textContent = payload.fileName;
         filename.hidden = !payload.fileName;
         status.hidden = payload.previewReady;
@@ -112,22 +187,26 @@ if (form) {
         frame.hidden = !payload.previewReady;
         openPreview.hidden = !payload.previewReady;
         if (payload.previewReady) {
-            const url = base + '/' + payload.id + '/xem-truoc?v=' + previewVersion;
+            const url = base + '/' + payload.id + '/xem-truoc?v=' + encodeURIComponent(payload.fileVersion);
             openPreview.href = url;
             if (frame.getAttribute('src') !== url) frame.src = url;
         }
+        if (payload.updatingAttachment) announceUpdate('Đang chuẩn bị bản xem cho tệp mới. Học sinh vẫn tải bản hiện tại.');
+        else if (payload.attachmentFailure) announceUpdate(payload.attachmentFailure);
+        else if (previous?.updatingAttachment) announceUpdate('Đã cập nhật tệp và bản xem.');
+        else if (previous?.processing && !payload.processing) announceUpdate(payload.previewReady ? 'Bản xem đã sẵn sàng.' : '');
         refreshButtons();
-        if (payload.processing) scheduleStatus();
+        if (payload.processing || payload.updatingAttachment) scheduleStatus();
     }
 
     function scheduleStatus() {
         clearTimeout(timer);
         timer = setTimeout(async () => {
             if (!id.value || busy) return;
-            const version = previewVersion;
+            const version = requestVersion;
             try {
                 const payload = await request(base + '/' + id.value + '/trang-thai');
-                if (!busy && version === previewVersion) showPreview(payload);
+                if (!busy && version === requestVersion) showPreview(payload);
             } catch (failure) {
                 showError(failure.message);
                 refreshButtons();
@@ -138,30 +217,38 @@ if (form) {
     async function submit(action) {
         if (busy) return;
         const data = new FormData(form);
-        const uploading = Boolean(file?.files.length);
+        const uploading = Boolean(file.files.length);
+        const edits = wordEdits();
+        if (uploading && edits.length) {
+            showError('Hãy lưu hoặc hủy phần sửa Word trước khi chọn tệp thay thế.');
+            return;
+        }
+        if (edits.length) {
+            data.set('wordChanges', new Blob([JSON.stringify({ version: wordVersion, edits })], { type: 'application/json' }));
+        }
+        const updatingFile = uploading || edits.length > 0;
         busy = true;
+        requestVersion++;
         clearTimeout(timer);
         showError('');
         refreshButtons();
-        if (uploading) {
-            frame.hidden = true;
-            openPreview.hidden = true;
-            status.hidden = false;
-            status.textContent = 'Đang tải tệp…';
-            previewVersion = Date.now();
-        }
+        if (updatingFile) announceUpdate('Đang lưu tệp…');
         try {
             const payload = await request(form.action, { method: 'POST', headers: csrf, body: data });
             id.value = payload.id;
-            if (file) file.value = '';
+            file.value = '';
+            if (updatingFile) closeWordEditor();
             history.replaceState(null, '', base + '/' + payload.id + '/chinh-sua');
             showPreview(payload);
+            if (updatingFile && !payload.updatingAttachment && !payload.processing) announceUpdate('Đã lưu tệp và bản xem.');
+            if (updatingFile && payload.processing) announceUpdate('Đã lưu tệp. Đang chuẩn bị bản xem…');
             if (action === 'publish') {
                 await request(base + '/' + payload.id + '/cong-bo', { method: 'POST', headers: csrf });
             }
-            if (action !== 'preview') window.location.assign(form.dataset.manageUrl);
+            if (action === 'publish' || (action !== 'preview' && !updatingFile)) window.location.assign(form.dataset.manageUrl);
         } catch (failure) {
             showError(failure.message);
+            announceUpdate('');
             if (latest) showPreview(latest);
             else status.textContent = 'Chọn lại tệp để xem trước.';
         } finally {
@@ -176,9 +263,21 @@ if (form) {
         year.addEventListener('change', () => showTargets(false));
         classField.addEventListener('change', refreshButtons);
         grade.addEventListener('change', refreshButtons);
-        file.addEventListener('change', () => { if (file.files.length) submit('preview'); });
         showTargets(true, year.dataset.saved, grade.dataset.saved);
     }
+    file.addEventListener('change', () => {
+        if (file.files.length && wordEdits().length) {
+            file.value = '';
+            showError('Hãy lưu hoặc hủy phần sửa Word trước khi chọn tệp thay thế.');
+        }
+        refreshButtons();
+        if (audience && file.files.length) submit('preview');
+    });
+    editWord.addEventListener('click', openWordEditor);
+    cancelWord.addEventListener('click', () => {
+        closeWordEditor();
+        editWord.focus();
+    });
     field('title').addEventListener('input', showText);
     field('content').addEventListener('input', showText);
     form.addEventListener('submit', event => {

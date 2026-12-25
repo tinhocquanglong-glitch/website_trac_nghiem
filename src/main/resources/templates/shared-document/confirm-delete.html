@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{shared-document/layout :: head('Xóa vĩnh viễn tài liệu')}"></head>
+<body class="shared-page">
+<header th:replace="~{shared-document/layout :: header}"></header>
+<main class="container shared-main">
+    <section class="shared-panel vstack gap-3" aria-labelledby="delete-heading">
+        <h1 id="delete-heading">Xóa vĩnh viễn tài liệu?</h1>
+        <p class="mb-0"><strong th:text="${document.displayTitle}">Tên tài liệu</strong></p>
+        <p class="mb-0">Tài liệu, tệp đính kèm và thông báo liên quan sẽ bị xóa. Học sinh sẽ mất quyền xem và tải trên thư viện. Bạn không thể khôi phục tài liệu đã xóa.</p>
+        <form class="shared-actions" th:action="@{/tai-lieu/chia-se/{id}/xoa(id=${document.id})}" method="post">
+            <a class="btn btn-outline-secondary" th:href="@{/tai-lieu/chia-se/cua-toi}">Hủy</a>
+            <button class="btn btn-danger" name="confirmed" value="true">Xóa vĩnh viễn</button>
+        </form>
+    </section>
+</main>
+</body>
+</html>

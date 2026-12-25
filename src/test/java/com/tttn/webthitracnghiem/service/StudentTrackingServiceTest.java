@@ -198,6 +198,10 @@ class StudentTrackingServiceTest {
                 .getAttendanceDates()).isEqualTo("Đã đi học bù vào thứ bảy");
         assertThat(saveAttendance(AttendanceStatus.NONE, "Ghi chú riêng của giáo viên")
                 .getAttendanceDates()).isEqualTo("Ghi chú riêng của giáo viên");
+        String firstLine = "a".repeat(250);
+        String secondLine = "b".repeat(249);
+        assertThat(saveAttendance(AttendanceStatus.ABSENT, firstLine + "\r\n" + secondLine)
+                .getAttendanceDates()).isEqualTo(firstLine + "\n" + secondLine);
     }
 
     @Test

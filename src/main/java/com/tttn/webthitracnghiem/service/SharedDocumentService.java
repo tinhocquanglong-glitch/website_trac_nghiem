@@ -3,10 +3,12 @@ package com.tttn.webthitracnghiem.service;
 import com.tttn.webthitracnghiem.model.SharedDocument;
 import com.tttn.webthitracnghiem.model.SharedDocument.Audience;
 import com.tttn.webthitracnghiem.model.SharedDocument.State;
+import com.tttn.webthitracnghiem.model.SharedDocumentFileCleanup;
 import com.tttn.webthitracnghiem.model.SharedDocumentNotification;
 import com.tttn.webthitracnghiem.model.StudentTrackingClass;
 import com.tttn.webthitracnghiem.model.User;
 import com.tttn.webthitracnghiem.repository.SharedDocumentNotificationRepository;
+import com.tttn.webthitracnghiem.repository.SharedDocumentFileCleanupRepository;
 import com.tttn.webthitracnghiem.repository.SharedDocumentRepository;
 import com.tttn.webthitracnghiem.repository.StudentTrackingClassRepository;
 import com.tttn.webthitracnghiem.service.SharedDocumentStorage.ConversionResult;
@@ -50,16 +52,19 @@ public class SharedDocumentService {
     private final StudentTrackingClassRepository classes;
     private final DocumentSharingPolicy policy;
     private final SharedDocumentStorage storage;
+    private final SharedDocumentFileCleanupRepository cleanup;
     private final EntityManager entityManager;
 
     public SharedDocumentService(SharedDocumentRepository documents, SharedDocumentNotificationRepository notifications,
                                  StudentTrackingClassRepository classes, DocumentSharingPolicy policy,
-                                 SharedDocumentStorage storage, EntityManager entityManager) {
+                                 SharedDocumentStorage storage, SharedDocumentFileCleanupRepository cleanup,
+                                 EntityManager entityManager) {
         this.documents = documents;
         this.notifications = notifications;
         this.classes = classes;
         this.policy = policy;
         this.storage = storage;
+        this.cleanup = cleanup;
         this.entityManager = entityManager;
     }
 
@@ -148,15 +153,26 @@ public class SharedDocumentService {
     }
 
     @Transactional(rollbackFor = IOException.class)
-    public SharedDocument saveDraft(User teacher, Integer id, DraftFields fields, MultipartFile file) throws IOException {
+    public SharedDocument saveDraft(User teacher, Integer id, DraftFields fields, MultipartFile file,
+                                    DocxTextEditor.ChangeSet wordChanges) throws IOException {
         requireTeacher(teacher);
         String draftTitle = clean(fields.title(), 180, "Tiêu đề");
         String content = clean(fields.content(), 20000, "Nội dung");
         SharedDocument doc = id == null ? null : owned(teacher, id);
-        if (doc != null && doc.getState() == State.HIDDEN) throw missing();
+        boolean upload = file != null && !file.isEmpty();
+        if (wordChanges != null && (doc == null || upload)) {
+            throw new IllegalArgumentException("Hãy chọn sửa nội dung Word hoặc thay tệp cho lần lưu này.");
+        }
+        if (doc != null && doc.getState() == State.HIDDEN && doc.getPublishedAt() == null) throw missing();
         if (doc != null && doc.getPublishedAt() != null) {
-            if (file != null && !file.isEmpty()) throw new IllegalArgumentException("Hãy tạo tài liệu mới để thay tệp đã đăng.");
             doc.editContent(title(draftTitle), content);
+            if (upload || wordChanges != null) {
+                if (doc.getPendingFileKey() != null) throw new IllegalArgumentException("Bản cập nhật trước đang được xử lý.");
+                policy.authorize(teacher, doc.getSubject().getId(), doc.getAudience(), doc.getSchoolYear(), doc.getGrade(), doc.getClassIds());
+                var stored = storeAttachment(doc, file, wordChanges);
+                doc.stageAttachment(stored.key(), stored.name(), stored.extension());
+                if ("pdf".equals(stored.extension())) activateAttachment(doc);
+            }
             ensureContent(doc);
             return doc;
         }
@@ -177,12 +193,26 @@ public class SharedDocumentService {
             doc.holdForReview();
         }
         doc.editContent(draftTitle, content);
-        if (file != null && !file.isEmpty()) {
-            var stored = storage.store(file);
-            discardOnRollback(stored);
-            replaceAttachment(doc, stored);
-        }
+        if (upload || wordChanges != null) replaceAttachment(doc, storeAttachment(doc, file, wordChanges));
         return documents.save(doc);
+    }
+
+    @Transactional
+    public WordEditor wordEditor(User teacher, Integer id) throws IOException {
+        SharedDocument doc = owned(teacher, id);
+        if (!"docx".equals(doc.getExtension())) throw missing();
+        return new WordEditor(doc.getFileKey(), storage.readWord(doc));
+    }
+
+    @Transactional
+    public void delete(User teacher, Integer id) {
+        SharedDocument doc = owned(teacher, id);
+        notifications.deleteForDocument(id);
+        retireAttachment(doc);
+        if (doc.getPendingFileKey() != null) {
+            retireAttachment(doc.getPendingFileKey(), doc.getPendingExtension(), doc.getPendingJobKey());
+        }
+        documents.delete(doc);
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -239,12 +269,30 @@ public class SharedDocumentService {
         doc.retry();
     }
 
-    public List<Integer> pending() { return documents.findIdsByState(Set.of(State.PROCESSING, State.DRAFT_PROCESSING)); }
+    public List<Integer> pending() { return documents.findIdsRequiringConversion(Set.of(State.PROCESSING, State.DRAFT_PROCESSING)); }
+
+    @Transactional
+    public void purgeRetiredFiles() {
+        for (var attachment : cleanup.findTop40ByNextAttemptAtLessThanEqualOrderByNextAttemptAt(LocalDateTime.now())) {
+            try {
+                storage.purgeAttachment(attachment.getFileKey(), attachment.getExtension(), attachment.getJobKey());
+                cleanup.delete(attachment);
+            } catch (IOException problem) {
+                LOG.warn("Could not remove retired document attachment {}. Will retry.", attachment.getFileKey(), problem);
+                attachment.retryLater();
+            }
+        }
+    }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public void process(Integer id) {
         SharedDocument doc = documents.lockById(id).orElse(null);
-        if (doc == null || !doc.isProcessing()) return;
+        if (doc == null) return;
+        if (doc.getPendingFileKey() != null) {
+            processAttachment(doc);
+            return;
+        }
+        if (!doc.isProcessing()) return;
         try {
             ConversionResult result = storage.poll(doc);
             switch (result) {
@@ -266,6 +314,22 @@ public class SharedDocumentService {
             doc.fail("Không đọc được tệp hoặc bản xem. Hãy thử lại hoặc đăng bản PDF.");
         }
         if (!doc.isProcessing()) cleanAfterCommit(doc);
+    }
+
+    private void processAttachment(SharedDocument doc) {
+        try {
+            var result = storage.poll(doc.getPendingFileKey(), doc.getPendingExtension(), doc.getPendingJobKey());
+            if (result == ConversionResult.READY) {
+                activateAttachment(doc);
+                cleanAfterCommit(doc);
+                return;
+            }
+            if (result == ConversionResult.WAITING && doc.getPendingSince().isAfter(LocalDateTime.now().minusMinutes(30))) return;
+        } catch (IOException | IllegalArgumentException problem) {
+            LOG.warn("Could not prepare replacement for document {}", doc.getId(), problem);
+        }
+        retireAttachment(doc.getPendingFileKey(), doc.getPendingExtension(), doc.getPendingJobKey());
+        doc.failAttachment("Không tạo được bản xem cho tệp mới. Tệp hiện tại vẫn giữ nguyên. Hãy thử lại hoặc chọn tệp khác.");
     }
 
     private void publish(SharedDocument doc, User teacher) {
@@ -339,16 +403,36 @@ public class SharedDocumentService {
     }
 
     private void replaceAttachment(SharedDocument doc, SharedDocumentStorage.StoredFile stored) {
-        if (doc.hasFile()) {
-            cleanAfterCommit(doc);
-            String previousKey = doc.getFileKey();
-            String previousExtension = doc.getExtension();
-            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-                @Override
-                public void afterCommit() { storage.discardAttachment(previousKey, previousExtension); }
-            });
-        }
+        retireAttachment(doc);
         doc.attach(stored.key(), stored.name(), stored.extension());
+    }
+
+    private SharedDocumentStorage.StoredFile storeAttachment(SharedDocument doc, MultipartFile file,
+                                                            DocxTextEditor.ChangeSet wordChanges) throws IOException {
+        SharedDocumentStorage.StoredFile stored;
+        if (wordChanges == null) {
+            stored = storage.store(file);
+        } else {
+            if (!"docx".equals(doc.getExtension()) || !doc.getFileKey().equals(wordChanges.version())) {
+                throw new IllegalArgumentException("Tệp Word đã thay đổi. Hãy tải lại trang trước khi sửa.");
+            }
+            stored = storage.editWord(doc, wordChanges.edits());
+        }
+        discardOnRollback(stored);
+        return stored;
+    }
+
+    private void activateAttachment(SharedDocument doc) {
+        retireAttachment(doc);
+        doc.activateAttachment();
+    }
+
+    private void retireAttachment(SharedDocument doc) {
+        if (doc.hasFile()) retireAttachment(doc.getFileKey(), doc.getExtension(), doc.isPdf() ? null : doc.getJobKey());
+    }
+
+    private void retireAttachment(String key, String extension, String jobKey) {
+        cleanup.save(new SharedDocumentFileCleanup(key, extension, jobKey));
     }
 
     private void ensureContent(SharedDocument doc) {
@@ -379,6 +463,7 @@ public class SharedDocumentService {
     public static ResponseStatusException missing() { return new ResponseStatusException(HttpStatus.NOT_FOUND); }
 
     public record SubjectFilter(Integer id, String name) { }
+    public record WordEditor(String version, List<DocxTextEditor.Edit> paragraphs) { }
     public record DocumentNotice(Integer id, String title, String subject, String teacher, LocalDateTime createdAt) { }
     public record DraftFields(String title, String content, Integer subject, Audience audience, String year,
                               Integer grade, Set<Integer> classes) { }

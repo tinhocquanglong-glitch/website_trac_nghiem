@@ -61,11 +61,22 @@
                 </label>
                 <p id="share-no-target" class="mb-0 text-muted" hidden></p>
             </div>
-            <label th:unless="${published}">Tệp đính kèm
+            <label><span th:text="${published ? 'Thay tệp' : 'Tệp đính kèm'}">Tệp đính kèm</span>
                 <input type="file" class="form-control" name="file" accept=".pdf,.doc,.docx,.ppt,.pptx">
                 <span class="form-text" th:text="'PDF, Word hoặc PowerPoint. Tối đa ' + ${maxMegabytes} + ' MB.'"></span>
             </label>
             <p class="text-muted mb-0" id="share-filename" hidden></p>
+            <div class="shared-actions">
+                <button id="share-edit-word" type="button" class="btn btn-outline-secondary" aria-expanded="false"
+                        aria-controls="share-word-editor" hidden>Sửa nội dung DOCX</button>
+            </div>
+            <section id="share-word-editor" hidden aria-labelledby="share-word-heading">
+                <h2 id="share-word-heading" class="h5">Nội dung tệp Word</h2>
+                <p class="form-text">Sửa chữ trong các đoạn và ô bảng hiện ở đây. Để đổi bố cục, hình ảnh hoặc phần khác của tài liệu, hãy dùng Thay tệp.</p>
+                <div id="share-word-paragraphs" class="vstack gap-2"></div>
+                <button id="share-cancel-word" type="button" class="btn btn-sm btn-outline-secondary mt-2">Hủy sửa Word</button>
+            </section>
+            <p class="small text-muted mb-0" id="share-update-status" role="status" hidden></p>
             <p id="share-error" class="alert alert-danger mb-0" role="alert" hidden></p>
             <noscript>Bật JavaScript để xem trước và lưu tài liệu.</noscript>
             <div class="shared-actions">

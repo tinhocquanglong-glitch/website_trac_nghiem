@@ -3,6 +3,7 @@ package com.tttn.webthitracnghiem.service;
 import com.tttn.webthitracnghiem.model.SharedDocument;
 import org.apache.pdfbox.io.MemoryUsageSetting;
 import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.poi.ooxml.POIXMLException;
 import org.apache.poi.poifs.filesystem.POIFSFileSystem;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,6 +19,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.util.Locale;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.zip.ZipFile;
@@ -70,6 +72,34 @@ public class SharedDocumentStorage {
 
     public long maxMegabytes() { return maxBytes / (1024L * 1024L); }
 
+    public List<DocxTextEditor.Edit> readWord(SharedDocument doc) throws IOException {
+        try (var input = Files.newInputStream(original(doc.getFileKey(), doc.getExtension()))) {
+            return DocxTextEditor.read(input);
+        } catch (POIXMLException problem) {
+            throw new IllegalArgumentException("Không thể mở tệp Word này để chỉnh sửa. Bạn có thể thay tệp.", problem);
+        }
+    }
+
+    public StoredFile editWord(SharedDocument doc, List<DocxTextEditor.Edit> edits) throws IOException {
+        String key = UUID.randomUUID().toString();
+        Path edited = original(key, "docx");
+        try {
+            try (var input = Files.newInputStream(original(doc.getFileKey(), "docx"));
+                 var output = Files.newOutputStream(edited)) {
+                DocxTextEditor.write(input, output, edits);
+            }
+            if (Files.size(edited) > maxBytes) throw new IllegalArgumentException("Tệp Word đã sửa vượt quá giới hạn dung lượng.");
+            validate(edited, "docx");
+            return new StoredFile(key, doc.getFileName(), "docx");
+        } catch (POIXMLException problem) {
+            delete(edited);
+            throw new IllegalArgumentException("Không thể lưu chỉnh sửa cho tệp Word này. Bạn có thể thay tệp.", problem);
+        } catch (RuntimeException | IOException problem) {
+            delete(edited);
+            throw problem;
+        }
+    }
+
     public String mediaType(String extension) {
         return "pdf".equals(extension) ? "application/pdf" : OFFICE_TYPES.get(extension);
     }
@@ -88,23 +118,27 @@ public class SharedDocumentStorage {
     }
 
     public ConversionResult poll(SharedDocument doc) throws IOException {
-        Path job = spool.resolve(doc.getJobKey());
+        return poll(doc.getFileKey(), doc.getExtension(), doc.getJobKey());
+    }
+
+    public ConversionResult poll(String fileKey, String extension, String jobKey) throws IOException {
+        Path job = spool.resolve(jobKey);
         Path output = job.resolve("preview.pdf");
         if (Files.isRegularFile(output)) {
             validate(output, "pdf");
-            Files.copy(output, preview(doc.getFileKey()), StandardCopyOption.REPLACE_EXISTING);
+            Files.copy(output, preview(fileKey), StandardCopyOption.REPLACE_EXISTING);
             return ConversionResult.READY;
         }
         if (Files.isRegularFile(job.resolve("failed"))) {
             return ConversionResult.FAILED;
         }
-        Path request = job.resolve("input." + doc.getExtension());
+        Path request = job.resolve("input." + extension);
         if (Files.notExists(request)) {
             Files.createDirectories(job);
             shareWithConverter(job, "rwxrwx---");
             Path staged = Files.createTempFile(job, "input-", ".tmp");
             try {
-                Files.copy(original(doc.getFileKey(), doc.getExtension()), staged, StandardCopyOption.REPLACE_EXISTING);
+                Files.copy(original(fileKey, extension), staged, StandardCopyOption.REPLACE_EXISTING);
                 shareWithConverter(staged, "rw-r-----");
                 Files.move(staged, request, StandardCopyOption.ATOMIC_MOVE);
             } finally {
@@ -112,6 +146,20 @@ public class SharedDocumentStorage {
             }
         }
         return ConversionResult.WAITING;
+    }
+
+    public void purgeAttachment(String fileKey, String extension, String jobKey) throws IOException {
+        if (jobKey != null) {
+            Path job = spool.resolve(jobKey);
+            if (Files.isDirectory(job)) {
+                try (var entries = Files.newDirectoryStream(job)) {
+                    for (Path entry : entries) Files.deleteIfExists(entry);
+                }
+                Files.deleteIfExists(job);
+            }
+        }
+        Files.deleteIfExists(original(fileKey, extension));
+        if (!"pdf".equals(extension)) Files.deleteIfExists(preview(fileKey));
     }
 
     public void cleanJob(String key, String extension) {

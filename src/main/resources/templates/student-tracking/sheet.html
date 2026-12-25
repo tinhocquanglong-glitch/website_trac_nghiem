@@ -391,7 +391,8 @@
                                         <option value="Chưa đạt" th:selected="${row.resultEvaluation == 'Chưa đạt'}">Chưa đạt</option>
                                     </select>
                                     <th:block th:unless="${canEdit}">
-                                        <span class="badge" th:classappend="${row.resultEvaluation == 'Tốt' ? 'badge-success' : (row.resultEvaluation == 'Khá' ? 'badge-primary' : (row.resultEvaluation == 'Đạt' ? 'badge-info' : (row.resultEvaluation == 'Chưa đạt' ? 'badge-danger' : 'badge-light text-muted')))}" th:text="${row.resultEvaluation != null and !row.resultEvaluation.isEmpty() ? row.resultEvaluation : '—'}">—</span>
+                                        <span class="badge badge-light" th:data-evaluation="${row.resultEvaluation}"
+                                              th:text="${row.resultEvaluation != null and !row.resultEvaluation.isEmpty() ? row.resultEvaluation : '—'}">—</span>
                                     </th:block>
                                 </td>
                                 <td class="cell-status">
@@ -405,8 +406,9 @@
                                     </th:block>
                                 </td>
                                 <td class="cell-days">
-                                    <input th:if="${canEdit}" th:name="|rows[${stat.index}].attendanceDates|" th:value="${row.attendanceDates}"
-                                           maxlength="500" placeholder="Ghi chú" aria-label="Ghi chú số ngày">
+                                    <textarea th:if="${canEdit}" th:name="|rows[${stat.index}].attendanceDates|" th:text="${row.attendanceDates}"
+                                              rows="2" maxlength="500" placeholder="Ghi chú" aria-label="Ghi chú số ngày"
+                                              title="Nhấn Enter hoặc Shift+Enter để xuống dòng"></textarea>
                                     <th:block th:unless="${canEdit}">
                                         <input type="hidden" th:name="|rows[${stat.index}].attendanceDates|" th:value="${row.attendanceDates}">
                                         <span class="text-muted" th:text="${row.attendanceDates}"></span>
