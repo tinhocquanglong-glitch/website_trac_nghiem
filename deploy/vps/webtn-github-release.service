@@ -5,6 +5,7 @@ After=network-online.target
 
 [Service]
 Type=oneshot
+EnvironmentFile=/etc/webtn-github-release.conf
 ExecStart=/usr/local/sbin/webtn-github-release-pull
 TimeoutStartSec=15min
 UMask=0077

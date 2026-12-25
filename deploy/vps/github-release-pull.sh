@@ -2,8 +2,11 @@
 set -Eeuo pipefail
 umask 077
 
-repository=https://github.com/tinhocquanglong-glitch/website_trac_nghiem
+slug=tinhocquanglong-glitch/website_trac_nghiem
+repository=https://github.com/$slug
 branch=refs/heads/codex/vps-release-2026-12-24
+allowed_actor=${WEBTN_RELEASE_ACTOR:?Set the authorized GitHub account for production pushes}
+gh=/usr/local/lib/webtn-github-release/gh
 app_root=/var/www/webthitracnghiem
 state_dir=/var/lib/webtn-github-release
 app=webthitracnghiem.service
@@ -67,12 +70,32 @@ fetch=(curl --silent --show-error --location --proto '=https' --proto-redir '=ht
 code=$("${fetch[@]}" --max-time 30 --max-filesize 65536 --output "$stage/app.jar.sha256" --write-out '%{http_code}' "$url/app.jar.sha256")
 if [[ "$code" == 404 ]]; then exit 0; fi
 [[ "$code" == 200 ]]
+api="https://api.github.com/repos/$slug/actions/workflows/vps-release.yml/runs?event=push&head_sha=$commit&per_page=10"
+"${fetch[@]}" --fail --max-time 30 --max-filesize 524288 -o "$stage/runs.json" "$api"
+if ! python3 - "$stage/runs.json" "${branch#refs/heads/}" "$commit" "$allowed_actor" <<'PY'
+import json
+import sys
+
+path, branch, commit, actor = sys.argv[1:]
+with open(path, encoding='utf-8') as source:
+    runs = json.load(source)['workflow_runs']
+sys.exit(not any(run['event'] == 'push' and run['head_branch'] == branch and run['head_sha'] == commit
+                 and run['conclusion'] == 'success' and run['actor']['login'].casefold() == actor.casefold()
+                 and run['triggering_actor']['login'].casefold() == actor.casefold() for run in runs))
+PY
+then
+    exit 0
+fi
 read -r tag_commit remote_tag <<< "$(remote_ref "refs/tags/$tag")"
 [[ "$tag_commit" == "$commit" && "$remote_tag" == "refs/tags/$tag" ]]
 read -r digest asset extra < "$stage/app.jar.sha256"
 [[ "$digest" =~ ^[a-f0-9]{64}$ && "$asset" == app.jar && -z "$extra" ]]
 "${fetch[@]}" --fail --max-time 300 --max-filesize 314572800 --output "$stage/app.jar" "$url/app.jar"
 [[ "$(sha256sum "$stage/app.jar" | cut -d' ' -f1)" == "$digest" ]]
+"${fetch[@]}" --fail --max-time 30 --max-filesize 1048576 --output "$stage/app.jar.attestation.jsonl" "$url/app.jar.attestation.jsonl"
+GH_PROMPT_DISABLED=1 "$gh" attestation verify "$stage/app.jar" --bundle "$stage/app.jar.attestation.jsonl" \
+    --repo "$slug" --signer-workflow "$slug/.github/workflows/vps-release.yml" \
+    --source-ref "$branch" --source-digest "$commit" --deny-self-hosted-runners
 python3 -m zipfile -t "$stage/app.jar" >/dev/null
 
 systemctl is-active --quiet "$app"

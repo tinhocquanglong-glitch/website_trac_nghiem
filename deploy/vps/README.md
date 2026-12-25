@@ -1,8 +1,8 @@
 # Triển khai tự động lên VPS
 
-Đẩy thay đổi lên nhánh `codex/vps-release-2026-12-24` để GitHub Actions chạy các kiểm thử của sổ theo dõi, chấm điểm và thư viện, đóng gói ứng dụng rồi phát hành `app.jar` cùng mã SHA-256. VPS kiểm tra nhánh này khoảng mỗi 75 giây và chỉ cài bản phát hành khớp commit mới nhất. Những nhánh khác có thể dùng để chuẩn bị và rà soát thay đổi. Chỉ cấp quyền ghi nhánh phát hành cho người được phép triển khai.
+Đẩy thay đổi lên nhánh `codex/vps-release-2026-12-24` bằng tài khoản GitHub được cấu hình trên VPS. GitHub Actions chạy các kiểm thử của sổ theo dõi, chấm điểm và thư viện, đóng gói ứng dụng rồi phát hành `app.jar` cùng mã SHA-256 và chứng thực nguồn gốc. VPS kiểm tra nhánh này khoảng mỗi 75 giây và chỉ cài bản khớp commit mới nhất sau khi xác minh tài khoản đẩy, kết quả kiểm thử và chữ ký chứng thực.
 
-Máy chủ cần `git`, `curl`, `python3`, `flock`, `mysqldump`, `gzip` và quyền kết nối GitHub qua HTTPS. Tác vụ không cần mật khẩu SSH hay token GitHub. Kịch bản và các unit được cài bởi quản trị viên VPS. Khi sửa các tệp dưới đây, quản trị viên cài lại bản đã kiểm tra.
+Máy chủ cần `git`, `curl`, `python3`, `flock`, `mysqldump`, `gzip`, GitHub CLI có lệnh `gh attestation verify` và quyền kết nối HTTPS tới GitHub và Sigstore. Tác vụ không cần mật khẩu SSH hay token GitHub. Cài nhị phân GitHub CLI đã xác minh tại `/usr/local/lib/webtn-github-release/gh`. Quản trị viên tạo tệp `/etc/webtn-github-release.conf` với nội dung `WEBTN_RELEASE_ACTOR=<tài khoản được phép đẩy bản phát hành>` và cài các tệp dưới đây.
 
 ```sh
 sudo install -m 0755 github-release-pull.sh /usr/local/sbin/webtn-github-release-pull

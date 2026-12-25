@@ -17,6 +17,8 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -33,9 +35,15 @@ jobs:
             package
           cp target/WebThiTracNghiem-0.0.1-SNAPSHOT.jar app.jar
           sha256sum app.jar > app.jar.sha256
+      - name: Attest the tested JAR
+        id: attest
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-path: app.jar
       - name: Publish verified build for VPS
         env:
           GH_TOKEN: ${{ github.token }}
+          ATTESTATION_BUNDLE: ${{ steps.attest.outputs.bundle-path }}
         shell: bash
         run: |
           set -euo pipefail
@@ -43,6 +51,7 @@ jobs:
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft -q '.isDraft == false' | grep -qx true; then
             exit 0
           fi
-          gh release create "$tag" app.jar app.jar.sha256 \
+          cp "$ATTESTATION_BUNDLE" app.jar.attestation.jsonl
+          gh release create "$tag" app.jar app.jar.sha256 app.jar.attestation.jsonl \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false \
             --title "VPS build ${GITHUB_SHA:0:12}" --notes "Built and tested by GitHub Actions for commit $GITHUB_SHA."
