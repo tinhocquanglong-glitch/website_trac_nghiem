@@ -1,0 +1,48 @@
+name: Build VPS release
+
+on:
+  push:
+    branches: [codex/vps-release-2026-12-24]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-vps-release
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Check and package application
+        shell: bash
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          bash -n deploy/vps/github-release-pull.sh
+          mvn --batch-mode --no-transfer-progress \
+            '-Dtest=StudentTrackingTemplateTest#rendersSubjectBookWithSubjectIdAndReadOnlyRoster,StudentTrackingControllerTest,StudentTrackingServiceTest#keepsAttendanceNoteAsFreeTextForEveryStatus+allowsBlankAttendanceNoteForEveryStatus+rejectsAttendanceNoteLongerThanDatabaseLimit,EssayScoreTrackingTest,TeacherEssayGradingTest,DocxTextEditorTest,SharedDocumentLifecycleTest,SharedDocumentStorageTest,DocumentSharingPolicyTest,DocumentTemplateTest,HomeControllerTest,UserServiceImplTest' \
+            package
+          cp target/WebThiTracNghiem-0.0.1-SNAPSHOT.jar app.jar
+          sha256sum app.jar > app.jar.sha256
+      - name: Publish verified build for VPS
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="vps-$GITHUB_SHA"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft -q '.isDraft == false' | grep -qx true; then
+            exit 0
+          fi
+          gh release create "$tag" app.jar app.jar.sha256 \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "VPS build ${GITHUB_SHA:0:12}" --notes "Built and tested by GitHub Actions for commit $GITHUB_SHA."

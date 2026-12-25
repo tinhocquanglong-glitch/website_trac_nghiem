@@ -1,0 +1,10 @@
+[Unit]
+Description=Deploy verified GitHub build for the school website
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/webtn-github-release-pull
+TimeoutStartSec=15min
+UMask=0077
