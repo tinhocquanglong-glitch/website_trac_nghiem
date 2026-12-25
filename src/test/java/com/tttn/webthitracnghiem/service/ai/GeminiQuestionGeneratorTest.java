@@ -8,6 +8,7 @@ import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestTemplate;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -54,6 +55,31 @@ class GeminiQuestionGeneratorTest {
         assertThat(questions.get(0).title()).isEqualTo("Câu hỏi mẫu");
         assertThat(questions.get(0).answer()).isEqualTo(2);
         assertThat(questions.get(0).level()).isEqualTo(1);
+        server.verify();
+    }
+
+    @Test
+    void retainsLatexAndGeometryWhenTheModelOmitsJsonEscaping() throws Exception {
+        RestTemplate restTemplate = new RestTemplate();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(restTemplate).build();
+        String model = """
+                [{"title":"Tính $\\sqrt{4}$ và $\\frac{1}{2}$. Dòng 1\\nDòng 2.",
+                  "optionA":"$\\\\sqrt{4}$","optionB":"B","optionC":"C","optionD":"D","answer":1,
+                  "geometry":{"kind":"PLANE","points":[{"name":"A","x":0,"y":0}]}}]
+                """;
+        String response = new ObjectMapper().writeValueAsString(Map.of("candidates", List.of(
+                Map.of("content", Map.of("parts", List.of(Map.of("text", model)))))));
+        server.expect(requestTo(containsString("/models/gemini-test:generateContent")))
+                .andRespond(withSuccess(response, MediaType.APPLICATION_JSON));
+
+        var questions = generator(restTemplate, "test-key", "gemini-test")
+                .generateFromUploadedLessonPlan("Toán", 8, "Tam giác", 1, 1, 0, 0,
+                        new QuestionDiagramRequest(QuestionDiagramRequest.Mode.PLANE, 1));
+
+        assertThat(questions).hasSize(1);
+        assertThat(questions.get(0).title()).contains("$\\sqrt{4}$", "$\\frac{1}{2}$", "Dòng 1\nDòng 2.");
+        assertThat(questions.get(0).optionA()).isEqualTo("$\\sqrt{4}$");
+        assertThat(questions.get(0).geometry().path("kind").asText()).isEqualTo("PLANE");
         server.verify();
     }
 

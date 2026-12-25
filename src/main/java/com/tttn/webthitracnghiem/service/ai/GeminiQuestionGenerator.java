@@ -215,7 +215,7 @@ public class GeminiQuestionGenerator implements QuestionGenerator {
         }
 
         String rawJson = extractJson(modelText.toString());
-        JsonNode questionsNode = objectMapper.readTree(rawJson);
+        JsonNode questionsNode = objectMapper.readTree(escapeModelMath(rawJson));
         if (questionsNode.isObject()) {
             JsonNode arrayNode = null;
             if (questionsNode.has("questions") && questionsNode.get("questions").isArray()) {
@@ -301,7 +301,7 @@ public class GeminiQuestionGenerator implements QuestionGenerator {
         }
 
         String rawJson = extractJson(modelText.toString());
-        JsonNode questionsNode = objectMapper.readTree(rawJson);
+        JsonNode questionsNode = objectMapper.readTree(escapeModelMath(rawJson));
         if (questionsNode.isObject()) {
             JsonNode arrayNode = null;
             if (questionsNode.has("questions") && questionsNode.get("questions").isArray()) {
@@ -624,6 +624,38 @@ public class GeminiQuestionGenerator implements QuestionGenerator {
             return trimmed.substring(firstBrace, lastBrace + 1).trim();
         }
         return trimmed;
+    }
+
+    /** Models occasionally write LaTeX commands into JSON strings with a single backslash. */
+    private static String escapeModelMath(String json) {
+        StringBuilder normalized = new StringBuilder(json.length());
+        boolean inString = false;
+        boolean math = false;
+        for (int i = 0; i < json.length(); i++) {
+            char current = json.charAt(i);
+            if (inString && current == '\\' && i + 1 < json.length()) {
+                char next = json.charAt(i + 1);
+                boolean literal = next == '\\' || next == '"' || next == '/';
+                boolean unicode = next == 'u' && i + 5 < json.length()
+                        && json.substring(i + 2, i + 6).chars().allMatch(c -> Character.digit(c, 16) >= 0);
+                boolean control = "bfnrt".indexOf(next) >= 0;
+                boolean mathCommand = math && i + 2 < json.length() && Character.isLetter(json.charAt(i + 2));
+                boolean latex = Character.isLetter(next) || "{}[]()!,;: $".indexOf(next) >= 0;
+                if (!literal && !unicode && latex && (!control || mathCommand)) normalized.append('\\');
+                normalized.append(current).append(next);
+                i++;
+                continue;
+            }
+            if (current == '"') {
+                inString = !inString;
+                math = false;
+            } else if (current == '$' && inString) {
+                if (i + 1 < json.length() && json.charAt(i + 1) == '$') normalized.append(json.charAt(++i));
+                math = !math;
+            }
+            normalized.append(current);
+        }
+        return normalized.toString();
     }
 
     private static String text(JsonNode node, String... fields) {

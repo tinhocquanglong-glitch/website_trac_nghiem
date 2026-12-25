@@ -44,6 +44,7 @@ public record QuestionDiagramRequest(Mode mode, int count) {
                 Trong edges, equal và parallel là mã nhóm 1–3 cho đoạn bằng nhau và song song.
                 Chỉ dùng length=true nếu độ dài đã được cho trong đề. Không vẽ đáp số cần tìm.
                 Các tọa độ và kích thước phải nhất quán với bài toán và đáp án. Trả JSON thuần.
+                Trong chuỗi JSON, viết hai dấu gạch chéo ngược cho mỗi dấu gạch chéo ngược của LaTeX.
                 """.formatted(count, formats);
     }
 }
