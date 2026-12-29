@@ -28,7 +28,8 @@
             const name = dashboard.subjects.find(item => item.id === quiz.subjectId)?.label;
             const level = dashboard.grades.find(item => item.id === quiz.gradeId)?.label;
             summary.append(node('strong', quiz.title), node('p',
-                [name, level, modeLabel(quiz.mode || 'LIVE'), quiz.count + ' câu'].filter(Boolean).join(' · '), 'quiz-subtle'));
+                [name, level, modeLabel(quiz.mode || 'LIVE'), quiz.count + ' câu', quiz.questionSeconds + ' giây/câu']
+                    .filter(Boolean).join(' · '), 'quiz-subtle'));
             const buttons = node('div', undefined, 'quiz-actions');
             buttons.append(action('Chỉnh sửa', () => edit(quiz.id)));
             const launch = action('Mở lượt', () => openDialog(quiz), false);
@@ -53,7 +54,8 @@
     function draftPayload() {
         return {
             id: draftId, title: form.elements.title.value, subjectId: Number(subject.value),
-            gradeId: Number(grade.value), mode: form.elements.mode.value, questions
+            gradeId: Number(grade.value), mode: form.elements.mode.value, questions,
+            questionSeconds: Number(form.elements.questionSeconds.value)
         };
     }
 
@@ -92,6 +94,7 @@
             option(grade, '', 'Chọn khối');
             dashboard.grades.forEach(item => option(grade, item.id, item.label, item.id === draft?.gradeId));
             form.elements.mode.value = draft?.mode || 'LIVE';
+            form.elements.questionSeconds.value = draft?.questionSeconds ?? dashboard.defaultQuestionSeconds;
             previousScope = [subject.value, grade.value];
             get('editor-title').textContent = draft ? 'Chỉnh sửa Quiz' : 'Soạn Quiz';
             setEditor(true);
@@ -228,9 +231,13 @@
         launchingDraft = draft;
         opener.reset();
         opener.elements.mode.value = quiz.mode || 'LIVE';
+        opener.elements.questionSeconds.value = quiz.questionSeconds;
+        opener.elements.questionSeconds.disabled = Boolean(draft);
+        get('open-time').hidden = Boolean(draft);
         opener.querySelector('fieldset').hidden = Boolean(draft);
         alertAt(get('open-error'));
-        get('open-title').textContent = draft ? quiz.title + ' · ' + modeLabel(draft.mode) : quiz.title;
+        get('open-title').textContent = draft
+            ? quiz.title + ' · ' + modeLabel(draft.mode) + ' · ' + draft.questionSeconds + ' giây/câu' : quiz.title;
         const list = get('class-list');
         const classes = availableClasses(quiz.gradeId);
         list.replaceChildren(...classes.map(group => {
@@ -377,7 +384,10 @@
         try {
             const round = launchingDraft
                 ? await request(api + '/drafts/open', {draft: launchingDraft, classes})
-                : await request(api + '/rounds', {quizId: selectedQuiz, mode: opener.elements.mode.value, classes});
+                : await request(api + '/rounds', {
+                    quizId: selectedQuiz, mode: opener.elements.mode.value, classes,
+                    questionSeconds: Number(opener.elements.questionSeconds.value)
+                });
             location.assign(base + '/manage/room/' + round.code);
         } catch (err) {
             alertAt(errorBox, err.message);

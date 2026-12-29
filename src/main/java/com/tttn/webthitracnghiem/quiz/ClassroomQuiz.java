@@ -14,6 +14,7 @@ public class ClassroomQuiz {
     @Column(nullable = false)
     Integer subjectId;
     Integer gradeId;
+    Integer questionSeconds;
     @Enumerated(EnumType.STRING) @Column(length = 12)
     QuizRules.Mode preferredMode;
     @Column(nullable = false, length = 160)

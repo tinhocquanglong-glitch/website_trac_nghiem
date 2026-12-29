@@ -51,12 +51,14 @@ class QuizAuthorService {
     record Choice(int id, String label) { }
     record ClassroomChoice(int id, String label, Integer grade) { }
     record GradeChoice(int id, String label, int grade) { }
-    record Summary(int id, String title, int subjectId, int count, Integer gradeId, QuizRules.Mode mode) { }
+    record Summary(int id, String title, int subjectId, int count, Integer gradeId, QuizRules.Mode mode, int questionSeconds) { }
     record History(String code, String title, QuizRules.Mode mode, QuizRules.Phase phase, long opened) { }
     record DraftItem(Integer bankId, String prompt, List<String> choices, Integer correct, boolean hasImage) { }
-    record DraftInput(Integer id, String title, Integer subjectId, List<DraftItem> questions, Integer gradeId, QuizRules.Mode mode) { }
-    record Draft(int id, String title, int subjectId, List<DraftItem> questions, Integer gradeId, QuizRules.Mode mode) { }
-    record OpenInput(Integer quizId, QuizRules.Mode mode, List<Integer> classes) { }
+    record DraftInput(Integer id, String title, Integer subjectId, List<DraftItem> questions, Integer gradeId,
+                      QuizRules.Mode mode, Integer questionSeconds) { }
+    record Draft(int id, String title, int subjectId, List<DraftItem> questions, Integer gradeId,
+                 QuizRules.Mode mode, int questionSeconds) { }
+    record OpenInput(Integer quizId, QuizRules.Mode mode, List<Integer> classes, Integer questionSeconds) { }
     record SaveAndOpenInput(DraftInput draft, List<Integer> classes) { }
     record Bank(List<DraftItem> questions, boolean next) { }
 
@@ -64,7 +66,7 @@ class QuizAuthorService {
         int school = school(owner);
         var drafts = quizzes.list(owner).stream()
                 .map(row -> new Summary((int) row[0], (String) row[1], (int) row[2], (int) row[3],
-                        (Integer) row[4], (QuizRules.Mode) row[5])).toList();
+                        (Integer) row[4], (QuizRules.Mode) row[5], secondsOrDefault((Integer) row[6]))).toList();
         var history = rounds.list(owner).stream().map(row -> new History((String) row[0], (String) row[1],
                 (QuizRules.Mode) row[2], (QuizRules.Phase) row[3], (long) row[4])).toList();
         var classChoices = teacherClasses(owner, school).stream()
@@ -72,14 +74,15 @@ class QuizAuthorService {
         var gradeChoices = grades.findAll(org.springframework.data.domain.Sort.by("grade")).stream()
                 .filter(g -> g.getGrade() != null).map(g -> new GradeChoice(g.getId(), g.getDisplayName(), g.getGrade())).toList();
         var subjectChoices = subjects.findBySchoolIdOrGlobal(school).stream().map(s -> new Choice(s.getId(), s.getName())).toList();
-        return Map.of("quizzes", drafts, "rounds", history, "classes", classChoices, "subjects", subjectChoices, "grades", gradeChoices);
+        return Map.of("quizzes", drafts, "rounds", history, "classes", classChoices, "subjects", subjectChoices, "grades", gradeChoices,
+                "defaultQuestionSeconds", QuizRules.DEFAULT_SECONDS);
     }
 
     public Draft draft(String owner, int id) {
         ClassroomQuiz quiz = ownedQuiz(owner, id, school(owner));
         return new Draft(id, quiz.title, quiz.subjectId, items(quiz.questions).stream().map(
                 item -> new DraftItem(item.bankId(), item.prompt(), item.choices(), item.correct(), item.image() != null)).toList(),
-                quiz.gradeId, quiz.preferredMode);
+                quiz.gradeId, quiz.preferredMode, secondsOrDefault(quiz.questionSeconds));
     }
 
     public Bank bank(String owner, int subjectId, Integer gradeId, Integer classroomId, String term, int page) {
@@ -122,6 +125,7 @@ class QuizAuthorService {
         quiz.schoolId = school;
         quiz.subjectId = subject;
         quiz.gradeId = grade == null ? null : grade.getId();
+        if (input.questionSeconds() != null) quiz.questionSeconds = QuizRules.validateSeconds(input.questionSeconds());
         if (input.mode() != null) quiz.preferredMode = input.mode();
         quiz.title = required(input.title(), 160, "Tên Quiz");
         quiz.questions = content;
@@ -130,7 +134,7 @@ class QuizAuthorService {
         quizzes.save(quiz);
         return new Draft(quiz.id, quiz.title, quiz.subjectId, items.stream()
                 .map(item -> new DraftItem(item.bankId(), item.prompt(), item.choices(), item.correct(), item.image() != null))
-                .toList(), quiz.gradeId, quiz.preferredMode);
+                .toList(), quiz.gradeId, quiz.preferredMode, secondsOrDefault(quiz.questionSeconds));
     }
 
     @Transactional
@@ -139,7 +143,7 @@ class QuizAuthorService {
             throw invalid("Hãy chọn khối và cách chơi.");
         }
         var saved = save(owner, input.draft());
-        return open(owner, new OpenInput(saved.id(), saved.mode(), input.classes()));
+        return open(owner, new OpenInput(saved.id(), saved.mode(), input.classes(), saved.questionSeconds()));
     }
 
     @Transactional
@@ -168,11 +172,17 @@ class QuizAuthorService {
         round.questions = quiz.questions;
         round.groups = encode(groups);
         round.mode = input.mode();
+        round.questionSeconds = input.questionSeconds() == null ? secondsOrDefault(quiz.questionSeconds)
+                : QuizRules.validateSeconds(input.questionSeconds());
         round.phase = input.mode() == QuizRules.Mode.LIVE ? QuizRules.Phase.WAITING : QuizRules.Phase.RUNNING;
         round.currentIndex = -1;
         round.openedAt = System.currentTimeMillis();
         database.persist(round);
         return round.code;
+    }
+
+    private static int secondsOrDefault(Integer seconds) {
+        return seconds == null ? QuizRules.DEFAULT_SECONDS : seconds;
     }
 
     private Item snapshot(DraftItem item, int subject, int school, Classes grade) {

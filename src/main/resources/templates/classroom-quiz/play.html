@@ -33,6 +33,9 @@
             </button>
         </article>
         <div id="quiz-options" class="quiz-options" aria-label="Phương án trả lời"></div>
+        <div class="quiz-actions" id="quiz-confirm-area" hidden>
+            <button type="button" id="quiz-confirm">Chốt đáp án</button>
+        </div>
         <p id="quiz-response" class="quiz-response" role="status"></p>
         <div id="quiz-feedback-timer" class="quiz-timer quiz-feedback-timer" hidden aria-hidden="true"><span></span></div>
     </section>
@@ -46,6 +49,6 @@
         <img id="quiz-zoom-image" alt="Hình minh họa câu hỏi phóng to">
     </dialog>
 </main>
-<script th:src="@{/js/classroom-quiz/play.js}" defer></script>
+<script th:src="@{/js/classroom-quiz/play.js(v='3')}" defer></script>
 </body>
 </html>

@@ -46,7 +46,7 @@
         get('host-phase').textContent = {WAITING: 'Phòng chờ', RUNNING: 'Đang chơi', CLOSED: 'Đã đóng'}[state.phase];
         get('host-heading').textContent = waiting ? 'Phòng chờ' : state.question
             ? 'Câu ' + (state.index + 1) + '/' + state.total : 'Chế độ tự chơi';
-        get('host-count').textContent = state.signedIn + ' học sinh đăng nhập / ' + state.roster
+        get('host-count').textContent = state.questionSeconds + ' giây/câu · ' + state.signedIn + ' học sinh đăng nhập / ' + state.roster
             + ' sĩ số · ' + state.guests + ' khách' + (live && running ? ' · Đã trả lời câu này ' + state.responded + '/' + state.eligible : '');
         get('host-question').hidden = !state.question;
         if (state.question && displayedIndex !== state.index) {

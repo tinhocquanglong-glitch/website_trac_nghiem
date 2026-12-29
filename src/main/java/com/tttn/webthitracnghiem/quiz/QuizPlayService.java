@@ -36,14 +36,14 @@ class QuizPlayService {
     record Entry(String title, Mode mode, Phase phase, List<GroupChoice> classes, boolean guest, boolean joined) { }
     record QuestionView(String prompt, List<String> choices, boolean hasImage) { }
     record PlayerView(Status status, String title, Mode mode, String name, String classLabel, int index, int total,
-                      long remaining, QuestionView question, Integer choice, Integer correct, Boolean wasCorrect,
+                      long remaining, long duration, QuestionView question, Integer choice, Integer correct, Boolean wasCorrect,
                       long revealIn, long advanceIn, Integer added, int points, long right, int answered) { }
     record Row(String name, String classLabel, boolean guest, int answered, int points,
                Integer choice, Long elapsed, Integer added, boolean eligible) { }
-    record Host(String title, Mode mode, Phase phase, int index, int total, long remaining, long roster,
+    record Host(String title, Mode mode, Phase phase, int index, int total, long remaining, int questionSeconds, long roster,
                 long signedIn, long guests, int responded, int eligible, QuestionView question, Integer correct,
                 List<Row> participants) { }
-    record Reply(int index, int choice) { }
+    record Reply(Integer index, Integer choice, boolean confirm) { }
 
     public Entry entry(String code, Identity identity) {
         var round = find(code);
@@ -100,24 +100,37 @@ class QuizPlayService {
     @Transactional
     public PlayerView answer(String code, Identity identity, Reply reply) {
         long submitted = System.currentTimeMillis();
-        if (reply == null || reply.choice() < 0 || reply.choice() > 3) throw invalid("Hãy chọn một trong bốn đáp án.");
+        if (reply == null || reply.index() == null || reply.choice() == null || reply.choice() < 0 || reply.choice() > 3) {
+            throw invalid("Hãy chọn một trong bốn đáp án.");
+        }
         var round = locked(code);
         var player = requirePlayer(round, identity);
         var history = answers(player.answers);
-        if (at(history, reply.index()) != null) return view(round, player, System.currentTimeMillis());
-        int index = round.mode == Mode.LIVE ? round.currentIndex : player.currentIndex;
+        boolean live = round.mode == Mode.LIVE;
+        int index = live ? round.currentIndex : player.currentIndex;
         if (round.phase != Phase.RUNNING || index != reply.index() || index < player.firstIndex) {
             throw conflict("Câu này đã đóng hoặc chưa đến lượt của bạn.");
         }
         var items = items(round.questions);
         if (index < 0 || index >= items.size()) throw conflict("Câu này đã kết thúc.");
-        long elapsed = submitted - (round.mode == Mode.LIVE ? round.questionAt : player.questionAt);
-        if (elapsed < 0 || (round.mode == Mode.LIVE && elapsed > QUESTION_MS)) {
+        long start = live ? round.questionAt : player.questionAt;
+        long deadline = start + round.questionDuration();
+        if (submitted < start || submitted >= deadline) {
             throw conflict("Đã hết thời gian trả lời câu này.");
         }
+        var previous = at(history, index);
+        boolean confirm = !live && reply.confirm();
+        if (previous != null && (submitted < previous.when() || (!live && submitted >= previous.finalTime())
+                || (!confirm && reply.choice() == previous.choice()))) {
+            return view(round, player, System.currentTimeMillis());
+        }
+        long chosenAt = previous != null && previous.choice() == reply.choice() ? previous.when() : submitted;
+        long elapsed = chosenAt - start;
         boolean correct = items.get(index).correct() == reply.choice();
         var saved = new ArrayList<>(history);
-        saved.add(new Answer(index, reply.choice(), submitted, elapsed, correct, score(correct, elapsed, round.mode)));
+        if (previous != null) saved.remove(previous);
+        saved.add(new Answer(index, reply.choice(), chosenAt, elapsed, correct,
+                score(correct, elapsed, round.questionDuration()), confirm ? submitted : deadline));
         player.answers = encode(saved);
         return view(round, player, System.currentTimeMillis());
     }
@@ -131,7 +144,9 @@ class QuizPlayService {
             return view(round, player, now);
         }
         var answer = at(answers(player.answers), player.currentIndex);
-        if (answer == null || now < advanceAt(answer.when())) throw conflict("Đang chờ công bố đáp án.");
+        long finalTime = answer == null ? player.questionAt + round.questionDuration() : answer.finalTime();
+        if (now < advanceAt(finalTime)) throw conflict("Đang chờ công bố đáp án.");
+        if (player.currentIndex >= items(round.questions).size()) return view(round, player, now);
         player.currentIndex++;
         player.questionAt = now;
         return view(round, player, now);
@@ -158,7 +173,7 @@ class QuizPlayService {
                 if (round.mode != Mode.LIVE || round.phase != Phase.RUNNING || !Objects.equals(expectedIndex, round.currentIndex)) {
                     throw conflict("Câu hỏi đã thay đổi.");
                 }
-                if (now <= round.questionAt + QUESTION_MS) throw conflict("Học sinh vẫn đang trả lời.");
+                if (now < round.questionAt + round.questionDuration()) throw conflict("Học sinh vẫn đang trả lời.");
                 if (round.currentIndex + 1 >= items(round.questions).size()) round.phase = Phase.CLOSED;
                 else {
                     round.currentIndex++;
@@ -200,39 +215,44 @@ class QuizPlayService {
         int points = history.stream().mapToInt(Answer::points).sum();
         long right = history.stream().filter(Answer::correct).count();
         String label = classLabel(groups(round.groups), player.classId);
+        long duration = round.questionDuration();
         int index = round.mode == Mode.LIVE ? round.currentIndex : player.currentIndex;
         if (round.phase == Phase.CLOSED || index >= content.size()) {
             return new PlayerView(Status.FINISHED, round.title, round.mode, player.displayName, label, index, content.size(),
-                    0, null, null, null, null, 0, 0, null, points, right, history.size());
+                    0, duration, null, null, null, null, 0, 0, null, points, right, history.size());
         }
         if (round.phase == Phase.WAITING || index < player.firstIndex) {
             return new PlayerView(Status.WAITING, round.title, round.mode, player.displayName, label, index, content.size(),
-                    0, null, null, null, null, 0, 0, null, points, right, history.size());
+                    0, duration, null, null, null, null, 0, 0, null, points, right, history.size());
         }
         Item item = content.get(index);
         var answer = at(history, index);
         boolean live = round.mode == Mode.LIVE;
-        long remaining = Math.max(0, (live ? round.questionAt : player.questionAt) + QUESTION_MS - now);
+        long deadline = (live ? round.questionAt : player.questionAt) + duration;
+        long remaining = Math.max(0, deadline - now);
+        boolean submitted = answer != null;
+        int priorPoints = submitted ? points - answer.points() : points;
+        long priorRight = submitted && answer.correct() ? right - 1 : right;
+        Integer choice = submitted ? answer.choice() : null;
         if (live) {
-            boolean closed = now > round.questionAt + QUESTION_MS;
-            boolean submitted = answer != null;
-            return new PlayerView(submitted || closed ? Status.SENT : Status.QUESTION, round.title, round.mode,
-                    player.displayName, label, index, content.size(), remaining, question(item),
-                    submitted ? answer.choice() : null, closed ? item.correct() : null,
+            boolean closed = now >= deadline;
+            return new PlayerView(closed ? Status.SENT : Status.QUESTION, round.title, round.mode,
+                    player.displayName, label, index, content.size(), remaining, duration, question(item),
+                    choice, closed ? item.correct() : null,
                     closed && submitted ? answer.correct() : null, 0, 0, closed && submitted ? answer.points() : null,
-                    submitted && !closed ? points - answer.points() : points,
-                    submitted && !closed && answer.correct() ? right - 1 : right, history.size());
+                    closed ? points : priorPoints, closed ? right : priorRight, history.size());
         }
-        if (answer == null) {
+        long finalTime = submitted ? answer.finalTime() : deadline;
+        if (now < finalTime) {
             return new PlayerView(Status.QUESTION, round.title, round.mode, player.displayName, label, index, content.size(),
-                    remaining, question(item), null, null, null, 0, 0, null, points, right, history.size());
+                    remaining, duration, question(item), choice, null, null, 0, 0, null, priorPoints, priorRight, history.size());
         }
-        boolean revealed = now >= revealAt(answer.when());
+        boolean revealed = now >= revealAt(finalTime);
         return new PlayerView(Status.FEEDBACK, round.title, round.mode, player.displayName, label, index, content.size(),
-                0, question(item), answer.choice(), revealed ? item.correct() : null, answer.correct(),
-                Math.max(0, revealAt(answer.when()) - now), Math.max(0, advanceAt(answer.when()) - now),
-                revealed ? answer.points() : null, revealed ? points : points - answer.points(),
-                !revealed && answer.correct() ? right - 1 : right, history.size());
+                0, duration, question(item), choice, revealed ? item.correct() : null, submitted ? answer.correct() : null,
+                Math.max(0, revealAt(finalTime) - now), Math.max(0, advanceAt(finalTime) - now),
+                revealed && submitted ? answer.points() : null, revealed ? points : priorPoints,
+                revealed ? right : priorRight, history.size());
     }
 
     private Host hostView(ClassroomQuizRound round, long now) {
@@ -241,9 +261,9 @@ class QuizPlayService {
         var participants = players.findByRoundCodeOrderById(round.code);
         long guests = participants.stream().filter(p -> p.guest).count();
         int index = round.currentIndex;
-        long remaining = round.mode == Mode.LIVE && round.phase == Phase.RUNNING
-                ? Math.max(0, round.questionAt + QUESTION_MS - now) : 0;
-        boolean showAnswers = round.phase == Phase.CLOSED || (index >= 0 && now > round.questionAt + QUESTION_MS);
+        long deadline = round.questionAt + round.questionDuration();
+        long remaining = round.mode == Mode.LIVE && round.phase == Phase.RUNNING ? Math.max(0, deadline - now) : 0;
+        boolean showAnswers = round.phase == Phase.CLOSED || (index >= 0 && now >= deadline);
         var rows = new ArrayList<Row>();
         int responded = 0;
         int eligible = 0;
@@ -253,7 +273,8 @@ class QuizPlayService {
             if (last != null) responded++;
             boolean inQuestion = index >= player.firstIndex;
             if (inQuestion) eligible++;
-            int points = history.stream().mapToInt(Answer::points).sum();
+            int points = history.stream().filter(answer -> round.mode == Mode.LIVE || round.phase == Phase.CLOSED
+                    || now >= revealAt(answer.finalTime())).mapToInt(Answer::points).sum();
             if (!showAnswers && last != null) points -= last.points();
             rows.add(new Row(player.displayName, classLabel(groups, player.classId), player.guest, history.size(),
                     points,
@@ -263,7 +284,7 @@ class QuizPlayService {
         }
         QuestionView question = index >= 0 ? question(content.get(index)) : null;
         Integer correct = showAnswers && index >= 0 ? content.get(index).correct() : null;
-        return new Host(round.title, round.mode, round.phase, index, content.size(), remaining,
+        return new Host(round.title, round.mode, round.phase, index, content.size(), remaining, round.secondsPerQuestion(),
                 groups.stream().mapToLong(Group::roster).sum(), participants.size() - guests, guests, responded, eligible,
                 question, correct, rows);
     }

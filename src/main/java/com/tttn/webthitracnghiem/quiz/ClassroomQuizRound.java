@@ -23,10 +23,15 @@ public class ClassroomQuizRound {
     QuizRules.Mode mode;
     @Enumerated(EnumType.STRING) @Column(nullable = false, length = 12)
     QuizRules.Phase phase;
+    Integer questionSeconds;
     @Column(nullable = false)
     int currentIndex;
     @Column(nullable = false)
     long questionAt;
     @Column(nullable = false)
     long openedAt;
+
+    int secondsPerQuestion() { return questionSeconds == null ? 10 : questionSeconds; }
+
+    long questionDuration() { return secondsPerQuestion() * 1000L; }
 }

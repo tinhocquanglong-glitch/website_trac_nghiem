@@ -105,6 +105,8 @@
 .quiz-question-toolbar { margin: 1rem 0 .45rem; flex-wrap: wrap; }
 .quiz-question-toolbar .quiz-actions, .quiz-dialog-footer .quiz-actions { margin: 0; }
 .quiz-mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .65rem; }
+.quiz-time-setting { max-width: 17rem; }
+#quiz-confirm { background: var(--gold); border-color: var(--gold); color: var(--navy); }
 .quiz-mode-card, .quiz-bank-row { display: flex; align-items: flex-start; gap: .65rem; cursor: pointer; }
 .quiz-mode-card { border: 1px solid var(--edge); border-radius: .65rem; padding: .75rem; }
 .quiz-mode-card:has(input:checked), .quiz-bank-row:has(input:checked) { border-color: var(--teal); background: #eef8f5; }

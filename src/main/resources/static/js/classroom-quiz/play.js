@@ -4,9 +4,8 @@
     const errorBox = get('player-error');
     const guestForm = get('guest-form');
     const options = get('options');
-    const questionTime = 10000;
     const feedbackTime = 3000;
-    let url, view, loadedAt, nextRead, busy = false;
+    let url, view, loadedAt, nextRead, busy = false, polling = false, revision = 0;
     let displayedIndex, buttons = [];
 
     function show(section) {
@@ -34,7 +33,9 @@
     }
 
     function updateButtons(state, remaining) {
-        const locked = busy || state.status !== 'QUESTION' || (state.mode === 'LIVE' && remaining <= 0);
+        const locked = busy || state.status !== 'QUESTION' || remaining <= 0;
+        get('confirm-area').hidden = state.mode !== 'SELF' || state.status !== 'QUESTION';
+        get('confirm').disabled = locked || state.choice == null;
         buttons.forEach((button, index) => {
             const selected = state.choice === index;
             const wrong = selected && state.wasCorrect === false;
@@ -53,7 +54,8 @@
     function render(state) {
         view = state;
         loadedAt = performance.now();
-        nextRead = loadedAt + (state.mode === 'LIVE' ? 950 : 2500);
+        const pollIn = state.mode === 'LIVE' ? 950 : 2500;
+        nextRead = loadedAt + (state.status === 'QUESTION' ? Math.min(pollIn, state.remaining) : pollIn);
         alertAt(errorBox);
         get('points').hidden = false;
         get('points').textContent = state.points + ' điểm Quiz';
@@ -80,9 +82,11 @@
             response.textContent = (state.choice == null ? 'Hết giờ.' : state.wasCorrect ? 'Chính xác!' : 'Chưa đúng.')
                 + ' Đáp án ' + letter(state.correct) + (state.added ? ' · +' + state.added + ' điểm' : '');
         } else if (state.status === 'FEEDBACK') {
-            response.textContent = state.wasCorrect === false ? 'Chưa đúng. Đang chờ đáp án.' : 'Đang chờ đáp án.';
+            response.textContent = state.choice == null ? 'Hết giờ. Đang chờ đáp án.'
+                : state.wasCorrect === false ? 'Chưa đúng. Đang chờ đáp án.' : 'Đang chờ đáp án.';
         } else {
-            response.textContent = state.status === 'SENT' ? 'Đã gửi đáp án.' : '';
+            response.textContent = state.status === 'QUESTION' && state.choice != null
+                ? 'Đã chọn ' + letter(state.choice) + '. Bạn có thể đổi trước khi hết giờ.' : '';
         }
         paint();
     }
@@ -93,9 +97,8 @@
         const ticking = view.mode === 'LIVE' || view.status === 'QUESTION';
         get('time').hidden = !ticking;
         get('timer').hidden = !ticking;
-        get('time').textContent = remaining > 0 ? Math.ceil(remaining / 1000) + ' giây'
-            : view.mode === 'SELF' ? 'Hết thời gian thưởng nhanh' : 'Hết giờ';
-        get('timer').firstElementChild.style.transform = 'scaleX(' + remaining / questionTime + ')';
+        get('time').textContent = remaining > 0 ? Math.ceil(remaining / 1000) + ' giây' : 'Hết giờ';
+        get('timer').firstElementChild.style.transform = 'scaleX(' + remaining / view.duration + ')';
         const feedback = view.status === 'FEEDBACK' && view.correct == null;
         const feedbackBar = get('feedback-timer');
         feedbackBar.hidden = !feedback;
@@ -106,7 +109,25 @@
 
     async function read(path = '/state', body) {
         if (busy) return;
+        if (body === undefined) {
+            if (polling) return;
+            polling = true;
+            const started = revision;
+            try {
+                const state = await request(url + path);
+                if (started === revision) render(state);
+            } catch (error) {
+                if (started === revision) {
+                    alertAt(errorBox, error.message);
+                    nextRead = performance.now() + 1200;
+                }
+            } finally {
+                polling = false;
+            }
+            return;
+        }
         busy = true;
+        revision++;
         if (view?.question) paint();
         try {
             render(await request(url + path, body));
@@ -119,10 +140,11 @@
         }
     }
 
-    function submit(choice) {
-        if (busy || view?.status !== 'QUESTION') return;
-        read('/answer', {index: view.index, choice});
+    function submit(choice, confirm = false) {
+        if (busy || view?.status !== 'QUESTION' || choice == null || performance.now() - loadedAt >= view.remaining) return;
+        read('/answer', {index: view.index, choice, confirm});
     }
+    get('confirm').addEventListener('click', () => submit(view.choice, true));
 
     async function enter(code) {
         if (busy) return;
