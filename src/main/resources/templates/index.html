@@ -595,6 +595,13 @@
                                 </ul>
                             </li>
 
+                            <li sec:authorize="hasRole('ROLE_TEACHER')">
+                                <a th:href="@{/classroom-quiz/manage}">
+                                    <i class="fa fa-bolt fas fa-bolt"></i>
+                                    <span class="menu-title">Quiz</span>
+                                </a>
+                            </li>
+
                             <!-- NGÂN HÀNG CÂU HỎI -->
                             <li sec:authorize="hasAnyRole('ROLE_SCHOOL_ADMIN', 'ROLE_TEACHER')">
                                 <a>

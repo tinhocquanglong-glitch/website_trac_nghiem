@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{classroom-quiz/layout :: head('Quản lý Quiz')}"></head>
+<body>
+<header class="quiz-top"><div class="quiz-shell quiz-row"><a th:href="@{/}">← Trang giáo viên</a><strong>Quiz</strong></div></header>
+<main class="quiz-shell" id="quiz-manage" th:data-base="@{/classroom-quiz}">
+    <div class="quiz-row"><h1>Quiz của tôi</h1><button id="quiz-create" type="button" disabled>Tạo Quiz</button></div>
+    <p id="quiz-error" class="quiz-error" role="alert" hidden></p>
+    <section id="quiz-drafts" class="quiz-list" aria-label="Quiz đã lưu"></section>
+    <section id="quiz-editor" class="quiz-panel" hidden>
+        <div class="quiz-row"><h2 id="quiz-editor-title">Tạo Quiz</h2><button type="button" class="quiz-secondary" id="quiz-editor-cancel">Đóng</button></div>
+        <form id="quiz-draft-form">
+            <div class="quiz-fields">
+                <label>Tên Quiz<input name="title" required maxlength="160"></label>
+                <label>Môn học<select name="subjectId" required></select></label>
+            </div>
+            <h3>Câu hỏi trắc nghiệm</h3>
+            <div id="quiz-question-list"></div>
+            <div class="quiz-actions">
+                <button type="button" id="quiz-manual" class="quiz-secondary">Soạn câu mới</button>
+                <button type="button" id="quiz-bank-btn" class="quiz-secondary">Chọn từ ngân hàng</button>
+                <button type="button" id="quiz-preview-btn" class="quiz-secondary">Xem trước</button>
+                <button type="submit" id="quiz-save">Lưu nháp</button>
+            </div>
+        </form>
+    </section>
+    <section class="quiz-panel" aria-labelledby="quiz-history-title">
+        <h2 id="quiz-history-title">Các lượt đã mở</h2>
+        <div id="quiz-history"></div>
+    </section>
+    <dialog id="quiz-bank">
+        <div class="quiz-row"><h2>Ngân hàng trắc nghiệm</h2><button type="button" class="quiz-secondary" data-close>Đóng</button></div>
+        <form id="quiz-bank-search" class="quiz-actions"><input name="term" type="search" maxlength="120" aria-label="Tìm câu hỏi" placeholder="Tìm theo nội dung"><button>Tìm</button></form>
+        <p id="quiz-bank-error" class="quiz-error" role="alert" hidden></p>
+        <div id="quiz-bank-results" class="quiz-list"></div>
+        <div class="quiz-actions"><button type="button" class="quiz-secondary" id="quiz-bank-prev">Trang trước</button><button type="button" class="quiz-secondary" id="quiz-bank-next">Trang sau</button></div>
+    </dialog>
+    <dialog id="quiz-preview">
+        <div class="quiz-row"><h2>Xem trước Quiz</h2><button type="button" class="quiz-secondary" data-close>Đóng</button></div>
+        <div id="quiz-preview-questions"></div>
+    </dialog>
+    <dialog id="quiz-open">
+        <div class="quiz-row"><h2>Mở lượt Quiz</h2><button type="button" class="quiz-secondary" data-close>Đóng</button></div>
+        <form id="quiz-open-form">
+            <p id="quiz-open-title"></p>
+            <fieldset>
+                <legend>Cách chơi</legend>
+                <label class="quiz-choice"><input type="radio" name="mode" value="LIVE" checked> Cả lớp cùng nhịp</label>
+                <label class="quiz-choice"><input type="radio" name="mode" value="SELF"> Tự chơi</label>
+            </fieldset>
+            <fieldset><legend>Lớp tham gia</legend><div id="quiz-class-list" class="quiz-list"></div></fieldset>
+            <p id="quiz-open-error" class="quiz-error" role="alert" hidden></p>
+            <button>Mở lượt</button>
+        </form>
+    </dialog>
+</main>
+<script th:src="@{/js/classroom-quiz/manage.js}" defer></script>
+</body>
+</html>

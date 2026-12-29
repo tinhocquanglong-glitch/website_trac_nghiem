@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{classroom-quiz/layout :: head('Tham gia Quiz')}"></head>
+<body class="quiz-player">
+<header class="quiz-top"><div class="quiz-shell quiz-row"><a th:href="@{/classroom-quiz}">Quiz</a><span id="quiz-points" hidden></span></div></header>
+<main class="quiz-play-shell" id="quiz-play" th:data-base="@{/classroom-quiz}" th:data-code="${code}">
+    <p id="quiz-player-error" class="quiz-error" role="alert" hidden></p>
+    <section id="quiz-entry" class="quiz-panel quiz-entry">
+        <h1>Tham gia Quiz</h1>
+        <form id="quiz-code-form">
+            <label>Mã tham gia<input id="quiz-code-input" name="code" type="text" inputmode="numeric" autocomplete="off" maxlength="11" required placeholder="Nhập mã 8 chữ số"></label>
+            <button>Vào Quiz</button>
+        </form>
+        <form id="quiz-guest-form" hidden>
+            <p id="quiz-guest-title"></p>
+            <label>Họ tên<input name="name" maxlength="150" required autocomplete="name"></label>
+            <label>Lớp<select name="classId" required></select></label>
+            <button>Tham gia</button>
+        </form>
+    </section>
+    <section id="quiz-waiting" class="quiz-panel quiz-entry" hidden>
+        <h1 id="quiz-waiting-title"></h1>
+        <p id="quiz-waiting-name" class="quiz-subtle"></p>
+        <p id="quiz-waiting-status" role="status"></p>
+    </section>
+    <section id="quiz-work" hidden>
+        <div class="quiz-row"><strong id="quiz-progress"></strong><span id="quiz-time" class="quiz-pill"></span></div>
+        <div id="quiz-timer" class="quiz-timer" aria-hidden="true"><span></span></div>
+        <article class="quiz-panel">
+            <h1 id="quiz-question"></h1>
+            <button id="quiz-enlarge" type="button" class="quiz-art-button" aria-label="Phóng to hình minh họa" hidden>
+                <img id="quiz-question-image" class="quiz-image" alt="Hình minh họa câu hỏi">
+            </button>
+        </article>
+        <div id="quiz-options" class="quiz-options" aria-label="Phương án trả lời"></div>
+        <p id="quiz-response" class="quiz-response" role="status"></p>
+        <div id="quiz-feedback-timer" class="quiz-timer quiz-feedback-timer" hidden aria-hidden="true"><span></span></div>
+    </section>
+    <section id="quiz-finished" class="quiz-panel quiz-entry" hidden>
+        <h1>Đã hoàn thành Quiz</h1>
+        <p id="quiz-finished-summary"></p>
+        <a class="quiz-button" th:href="@{/classroom-quiz}">Về trang tham gia</a>
+    </section>
+    <dialog id="quiz-zoom">
+        <button type="button" id="quiz-zoom-close" class="quiz-secondary">Đóng hình</button>
+        <img id="quiz-zoom-image" alt="Hình minh họa câu hỏi phóng to">
+    </dialog>
+</main>
+<script th:src="@{/js/classroom-quiz/play.js}" defer></script>
+</body>
+</html>

@@ -56,6 +56,7 @@ public class WebSecurityConfig extends WebSecurityConfigurerAdapter {
         http.headers().frameOptions().sameOrigin();
         http.csrf().requireCsrfProtectionMatcher(new AndRequestMatcher(CsrfFilter.DEFAULT_CSRF_MATCHER,
                         new OrRequestMatcher(new AntPathRequestMatcher("/tai-lieu/chia-se/**"),
+                                new AntPathRequestMatcher("/classroom-quiz/**"),
                                 new AntPathRequestMatcher("/question/ai-generate-from-file/preview"),
                                 new AntPathRequestMatcher("/question/ai-generate-from-file/save"),
                                 new AntPathRequestMatcher("/question/ai-generate-from-file/figure"))))
@@ -117,6 +118,8 @@ public class WebSecurityConfig extends WebSecurityConfigurerAdapter {
                 }, SecurityContextPersistenceFilter.class)
                 .authorizeRequests()
                 .antMatchers("/role", "/api/location/**", "/uploads/**", "/api/rank/**", "/scoreboard").permitAll()
+                .antMatchers("/classroom-quiz/manage", "/classroom-quiz/manage/**").hasRole("TEACHER")
+                .antMatchers("/classroom-quiz", "/classroom-quiz/**").permitAll()
                 .antMatchers(HttpMethod.POST, "/tai-lieu/chia-se/**").hasRole("TEACHER")
                 .antMatchers("/tai-lieu/chia-se/dang", "/tai-lieu/chia-se/cua-toi").hasRole("TEACHER")
                 .antMatchers("/tai-lieu/chia-se/thong-bao").hasRole("USER")

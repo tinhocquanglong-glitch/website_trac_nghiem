@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{classroom-quiz/layout :: head('Điều khiển Quiz')}"></head>
+<body>
+<header class="quiz-top"><div class="quiz-shell quiz-row"><a th:href="@{/classroom-quiz/manage}">← Quiz của tôi</a><strong>Điều khiển Quiz</strong></div></header>
+<main class="quiz-shell" id="quiz-host" th:data-base="@{/classroom-quiz}" th:data-code="${code}">
+    <div class="quiz-row"><h1 id="quiz-host-title">Lượt Quiz</h1><span id="quiz-host-phase" class="quiz-pill"></span></div>
+    <p id="quiz-host-error" class="quiz-error" role="alert" hidden></p>
+    <div class="quiz-host-grid">
+        <section class="quiz-panel quiz-share" id="quiz-share" aria-label="Thông tin tham gia">
+            <h2>Mã tham gia</h2>
+            <p id="quiz-code" class="quiz-code"></p>
+            <img id="quiz-qr" alt="Mã QR để tham gia Quiz" width="180" height="180">
+            <button type="button" id="quiz-copy" class="quiz-secondary">Sao chép liên kết</button>
+            <a id="quiz-share-link">Mở liên kết tham gia</a>
+            <p id="quiz-copy-status" role="status"></p>
+        </section>
+        <section class="quiz-panel">
+            <div class="quiz-row"><h2 id="quiz-host-heading">Phòng chờ</h2><span id="quiz-host-time" class="quiz-pill" hidden></span></div>
+            <p id="quiz-host-count" class="quiz-subtle"></p>
+            <div id="quiz-host-question" hidden>
+                <p id="quiz-host-prompt" class="quiz-prompt"></p>
+                <img id="quiz-host-image" class="quiz-image" alt="Hình minh họa câu hỏi" hidden>
+                <ol id="quiz-host-options" type="A"></ol>
+            </div>
+            <div class="quiz-actions">
+                <button id="quiz-start" type="button" hidden>Bắt đầu</button>
+                <button id="quiz-next" type="button" hidden>Câu tiếp theo</button>
+                <button id="quiz-close" type="button" class="quiz-secondary" hidden>Đóng lượt</button>
+            </div>
+        </section>
+    </div>
+    <section class="quiz-panel">
+        <h2>Học sinh đã vào</h2>
+        <p id="quiz-host-empty" class="quiz-subtle">Chưa có học sinh tham gia.</p>
+        <div class="quiz-scroll"><table id="quiz-host-table" hidden><thead><tr>
+            <th>Họ tên</th><th>Lớp</th><th>Đã trả lời</th><th id="quiz-answer-column" hidden>Đáp án · thời gian · điểm câu</th><th>Điểm Quiz</th>
+        </tr></thead><tbody id="quiz-host-students"></tbody></table></div>
+    </section>
+</main>
+<script th:src="@{/js/classroom-quiz/host.js}" defer></script>
+</body>
+</html>

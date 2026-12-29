@@ -450,6 +450,7 @@
                     </button>
                     <ul class="dropdown-menu shadow border-0 mt-2 p-2 rounded-3" aria-labelledby="dropdownStudent" style="min-width: 220px;">
                         <li><a class="dropdown-item py-2 px-3 rounded-2" href="/student/exams"><i class="fa-solid fa-clipboard-check text-info me-2"></i>Bài thi được giao</a></li>
+                        <li><a class="dropdown-item py-2 px-3 rounded-2" th:href="@{/classroom-quiz}"><i class="fa-solid fa-bolt text-info me-2"></i>Tham gia Quiz</a></li>
                         <li><a class="dropdown-item py-2 px-3 rounded-2" href="/practice"><i class="fa-solid fa-flask text-success me-2"></i>Thi thử &amp; Luyện đề</a></li>
                         <li><a class="dropdown-item py-2 px-3 rounded-2" href="/student/statistics"><i class="fa-solid fa-graduation-cap text-primary me-2"></i>Bảng điểm của tôi</a></li>
                         <li><a class="dropdown-item py-2 px-3 rounded-2" href="/scoreboard"><i class="fa-solid fa-trophy text-warning me-2"></i>Bảng vàng vinh danh</a></li>
@@ -586,6 +587,7 @@
 
                     <div sec:authorize="hasRole('ROLE_USER')" class="d-flex flex-column gap-2">
                         <a href="/student/exams" class="btn btn-light text-start py-2 px-3 rounded-3 text-info"><i class="fa-solid fa-clipboard-check me-2"></i>Bài thi được giao</a>
+                        <a th:href="@{/classroom-quiz}" class="btn btn-light text-start py-2 px-3 rounded-3 text-info"><i class="fa-solid fa-bolt me-2"></i>Tham gia Quiz</a>
                         <a href="/practice" class="btn btn-light text-start py-2 px-3 rounded-3 text-success"><i class="fa-solid fa-flask me-2"></i>Thi thử</a>
                         <a href="/student/statistics" class="btn btn-light text-start py-2 px-3 rounded-3 text-primary"><i class="fa-solid fa-graduation-cap me-2"></i>Bảng điểm của tôi</a>
                     </div>
