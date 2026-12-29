@@ -1,16 +1,25 @@
 <!doctype html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
-<head th:fragment="head(title)">
+<head th:fragment="head(title, staff)">
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="${title}">Quiz</title>
     <meta name="quiz-csrf-header" th:content="${_csrf.headerName}">
     <meta name="quiz-csrf-token" th:content="${_csrf.token}">
-    <link rel="stylesheet" th:href="@{/css/classroom-quiz.css}">
+    <link th:if="${staff}" rel="stylesheet" th:href="@{/vendors/bootstrap/dist/css/bootstrap.min.css}">
+    <link th:if="${staff}" rel="stylesheet" th:href="@{/vendors/font-awesome/css/font-awesome.min.css}">
+    <link th:if="${staff}" rel="stylesheet" th:href="@{/build/css/custom.min.css}">
+    <link rel="stylesheet" th:href="@{/css/classroom-quiz.css(v='2')}">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
     <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" defer></script>
     <script th:src="@{/js/classroom-quiz/common.js}" defer></script>
 </head>
-<body></body>
+<body>
+<th:block th:fragment="staffScripts">
+    <script th:src="@{/vendors/jquery/dist/jquery.min.js}"></script>
+    <script th:src="@{/vendors/bootstrap/dist/js/bootstrap.bundle.min.js}"></script>
+    <script th:src="@{/build/js/custom.min.js}"></script>
+</th:block>
+</body>
 </html>

@@ -13,6 +13,37 @@ import java.util.Optional;
 
 @Repository
 public interface QuestionRepository extends JpaRepository<Question, Integer> {
+    @Query("""
+            select q from Question q
+            left join q.subject subject
+            left join q.classes directGrade
+            left join q.lesson lesson
+            left join lesson.chapter chapter
+            left join chapter.subjectClasses course
+            left join course.subject courseSubject
+            left join course.classes courseGrade
+            left join q.lessonPlanLesson planLesson
+            left join planLesson.chapter planChapter
+            left join planChapter.lessonPlan plan
+            left join plan.subject planSubject
+            left join plan.grade planGrade
+            left join q.school school
+            where (q.status is null or q.status = 1)
+              and (q.reviewStatus is null or q.reviewStatus = 'APPROVED')
+              and (q.questionType is null or upper(q.questionType) = 'MULTIPLE_CHOICE')
+              and (q.isPublic is null or q.isPublic = true or school.id = :schoolId)
+              and coalesce(subject.id, case when plan.id is not null then planSubject.id else courseSubject.id end) = :subjectId
+              and (:grade is null or case when directGrade.id is not null then directGrade.grade
+                    when plan.id is not null then planGrade.grade else courseGrade.grade end = :grade)
+              and q.title like concat('%', :term, '%')
+              and q.ans between 1 and 4
+              and trim(q.optionA) <> '' and trim(q.optionB) <> ''
+              and trim(q.optionC) <> '' and trim(q.optionD) <> ''
+            order by q.quesId desc
+            """)
+    Page<Question> findQuizBank(@Param("subjectId") int subjectId, @Param("grade") Integer grade,
+                                @Param("term") String term, @Param("schoolId") int schoolId, Pageable pageable);
+
     @Query("SELECT COUNT(q) FROM Question q WHERE q.lesson.id = :lessonId AND (q.status IS NULL OR q.status = 1)")
     long countByLesson_Id(@Param("lessonId") int lessonId);
 

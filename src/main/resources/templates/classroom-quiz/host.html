@@ -1,9 +1,13 @@
 <!doctype html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{classroom-quiz/layout :: head('Điều khiển Quiz')}"></head>
-<body>
-<header class="quiz-top"><div class="quiz-shell quiz-row"><a th:href="@{/classroom-quiz/manage}">← Quiz của tôi</a><strong>Điều khiển Quiz</strong></div></header>
-<main class="quiz-shell" id="quiz-host" th:data-base="@{/classroom-quiz}" th:data-code="${code}">
+<head th:replace="~{classroom-quiz/layout :: head('Điều khiển Quiz', true)}"></head>
+<body class="nav-md">
+<div class="container body"><div class="main_container">
+<div th:replace="~{index :: navbarAdmin}"></div>
+<div th:replace="~{index :: topnavAdmin}"></div>
+<div class="right_col quiz-staff-content">
+<main class="quiz-app quiz-shell" id="quiz-host" th:data-base="@{/classroom-quiz}" th:data-code="${code}">
+    <a class="quiz-back" th:href="@{/classroom-quiz/manage}">← Quiz của tôi</a>
     <div class="quiz-row"><h1 id="quiz-host-title">Lượt Quiz</h1><span id="quiz-host-phase" class="quiz-pill"></span></div>
     <p id="quiz-host-error" class="quiz-error" role="alert" hidden></p>
     <div class="quiz-host-grid">
@@ -38,6 +42,10 @@
         </tr></thead><tbody id="quiz-host-students"></tbody></table></div>
     </section>
 </main>
+</div>
+<footer th:replace="~{index :: footerAdmin}"></footer>
+</div></div>
+<th:block th:replace="~{classroom-quiz/layout :: staffScripts}"></th:block>
 <script th:src="@{/js/classroom-quiz/host.js}" defer></script>
 </body>
 </html>

@@ -13,6 +13,9 @@ public class ClassroomQuiz {
     Integer schoolId;
     @Column(nullable = false)
     Integer subjectId;
+    Integer gradeId;
+    @Enumerated(EnumType.STRING) @Column(length = 12)
+    QuizRules.Mode preferredMode;
     @Column(nullable = false, length = 160)
     String title;
     @Column(nullable = false, columnDefinition = "MEDIUMTEXT")

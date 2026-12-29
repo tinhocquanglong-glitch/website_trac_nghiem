@@ -5,15 +5,19 @@
     const editor = get('editor');
     const form = get('draft-form');
     const subject = form.elements.subjectId;
+    const grade = form.elements.gradeId;
     const opener = get('open-form');
-    let dashboard, draftId, questions, selectedQuiz, bankPage, searchSequence = 0;
+    const bankForm = get('bank-search');
+    const bankSelection = new Map();
+    let dashboard, draftId, questions, savedSignature, previousScope, launchingDraft, selectedQuiz;
+    let bankPage, searchSequence = 0, editSequence = 0, previewIndex = 0, showAnswer = false, saving = false;
 
     function error(message) {
         alertAt(get('error'), message);
         if (message) get('error').scrollIntoView({block: 'nearest'});
     }
 
-    document.querySelectorAll('[data-close]').forEach(button =>
+    get('manage').querySelectorAll('[data-close]').forEach(button =>
         button.addEventListener('click', () => button.closest('dialog').close()));
 
     async function load() {
@@ -22,7 +26,9 @@
             const card = node('article', undefined, 'quiz-panel quiz-row');
             const summary = node('div');
             const name = dashboard.subjects.find(item => item.id === quiz.subjectId)?.label;
-            summary.append(node('strong', quiz.title), node('p', [name, quiz.count + ' câu'].filter(Boolean).join(' · '), 'quiz-subtle'));
+            const level = dashboard.grades.find(item => item.id === quiz.gradeId)?.label;
+            summary.append(node('strong', quiz.title), node('p',
+                [name, level, modeLabel(quiz.mode || 'LIVE'), quiz.count + ' câu'].filter(Boolean).join(' · '), 'quiz-subtle'));
             const buttons = node('div', undefined, 'quiz-actions');
             buttons.append(action('Chỉnh sửa', () => edit(quiz.id)));
             const launch = action('Mở lượt', () => openDialog(quiz), false);
@@ -44,20 +50,53 @@
         get('create').disabled = false;
     }
 
+    function draftPayload() {
+        return {
+            id: draftId, title: form.elements.title.value, subjectId: Number(subject.value),
+            gradeId: Number(grade.value), mode: form.elements.mode.value, questions
+        };
+    }
+
+    function canLeaveEditor() {
+        return !saving && (editor.hidden || savedSignature === JSON.stringify(draftPayload())
+            || window.confirm('Rời bản soạn và bỏ thay đổi chưa lưu?'));
+    }
+
+    function setEditor(visible) {
+        editor.hidden = !visible;
+        get('library').hidden = visible;
+        get('create').setAttribute('aria-expanded', String(visible));
+    }
+
     async function edit(id) {
         if (!dashboard) return;
+        if (!editor.hidden && (id == null || id === draftId)) {
+            editor.scrollIntoView({block: 'nearest'});
+            form.elements.title.focus({preventScroll: true});
+            return;
+        }
+        if (!canLeaveEditor()) return;
+        const call = ++editSequence;
         try {
             error();
+            alertAt(get('status'));
             const draft = id == null ? null : await request(api + '/drafts/' + id);
+            if (call !== editSequence) return;
             draftId = id;
             questions = draft?.questions || [];
             form.elements.title.value = draft?.title || '';
             subject.replaceChildren();
             option(subject, '', 'Chọn môn học');
             dashboard.subjects.forEach(item => option(subject, item.id, item.label, item.id === draft?.subjectId));
-            get('editor-title').textContent = draft ? 'Chỉnh sửa Quiz' : 'Tạo Quiz';
-            editor.hidden = false;
+            grade.replaceChildren();
+            option(grade, '', 'Chọn khối');
+            dashboard.grades.forEach(item => option(grade, item.id, item.label, item.id === draft?.gradeId));
+            form.elements.mode.value = draft?.mode || 'LIVE';
+            previousScope = [subject.value, grade.value];
+            get('editor-title').textContent = draft ? 'Chỉnh sửa Quiz' : 'Soạn Quiz';
+            setEditor(true);
             drawQuestions();
+            savedSignature = JSON.stringify(draftPayload());
             form.elements.title.focus();
         } catch (err) {
             error(err.message);
@@ -85,6 +124,7 @@
     }
 
     function drawQuestions() {
+        get('question-count').textContent = questions.length;
         get('question-list').replaceChildren(...questions.map((item, index) => {
             const section = node('section', undefined, 'quiz-question-edit');
             const heading = node('div', undefined, 'quiz-row');
@@ -113,6 +153,7 @@
             section.append(label);
             return section;
         }));
+        if (!questions.length) get('question-list').append(node('p', 'Thêm câu từ ngân hàng hoặc soạn câu mới.', 'quiz-subtle'));
     }
 
     function image(item) {
@@ -126,57 +167,144 @@
         const call = ++searchSequence;
         const errorBox = get('bank-error');
         alertAt(errorBox);
+        get('bank-prev').disabled = true;
+        get('bank-next').disabled = true;
+        get('bank-results').replaceChildren(node('p', 'Đang tìm câu hỏi…', 'quiz-subtle'));
         try {
-            const query = new URLSearchParams({
-                subjectId: subject.value, term: get('bank-search').elements.term.value, page
-            });
+            const query = new URLSearchParams({subjectId: subject.value, gradeId: grade.value, term: bankForm.elements.term.value, page});
+            if (bankForm.elements.classroomId.value) query.set('classroomId', bankForm.elements.classroomId.value);
             const data = await request(api + '/bank?' + query);
             if (call !== searchSequence) return;
             bankPage = page;
             get('bank-prev').disabled = page === 0;
             get('bank-next').disabled = !data.next;
+            get('bank-page').textContent = 'Trang ' + (page + 1);
             const results = get('bank-results');
             results.replaceChildren(...data.questions.map(item => {
-                const row = node('div', undefined, 'quiz-question-edit');
-                const prompt = node('p');
+                const row = node('label', undefined, 'quiz-bank-row');
+                const content = node('span');
+                const prompt = node('span', undefined, 'quiz-prompt');
                 math(prompt, item.prompt);
-                row.append(prompt);
-                if (item.hasImage) row.append(image(item));
-                row.append(action('Thêm câu này', () => {
-                    add(item);
-                    get('bank').close();
-                }));
+                const input = node('input');
+                const added = questions.some(question => question.bankId === item.bankId);
+                Object.assign(input, {type: 'checkbox', checked: added || bankSelection.has(item.bankId), disabled: added});
+                input.addEventListener('change', () => {
+                    if (!input.checked) bankSelection.delete(item.bankId);
+                    else if (questions.length + bankSelection.size < 40) bankSelection.set(item.bankId, item);
+                    else {
+                        input.checked = false;
+                        alertAt(errorBox, 'Mỗi Quiz có tối đa 40 câu hỏi.');
+                    }
+                    updateBankAction();
+                });
+                content.append(prompt);
+                if (added) content.append(node('small', ' · Đã có trong Quiz', 'quiz-subtle'));
+                if (item.hasImage) content.append(image(item));
+                row.append(input, content);
                 return row;
             }));
-            if (!data.questions.length) results.append(node('p', 'Trang này chưa có câu hỏi phù hợp.', 'quiz-subtle'));
+            if (!data.questions.length) results.append(node('p', 'Không tìm thấy câu trắc nghiệm phù hợp.', 'quiz-subtle'));
         } catch (err) {
-            if (call === searchSequence) alertAt(errorBox, err.message);
+            if (call === searchSequence) {
+                get('bank-results').replaceChildren();
+                alertAt(errorBox, err.message);
+            }
         }
     }
 
-    function openDialog(quiz) {
+    function updateBankAction() {
+        const button = get('bank-add');
+        button.disabled = !bankSelection.size;
+        button.textContent = bankSelection.size ? 'Thêm ' + bankSelection.size + ' câu đã chọn' : 'Thêm câu đã chọn';
+    }
+
+    function availableClasses(gradeId) {
+        const level = dashboard.grades.find(item => item.id === gradeId)?.grade;
+        return level == null ? dashboard.classes : dashboard.classes.filter(group => group.grade === level);
+    }
+
+    function openDialog(quiz, draft = null) {
         selectedQuiz = quiz.id;
+        launchingDraft = draft;
         opener.reset();
+        opener.elements.mode.value = quiz.mode || 'LIVE';
+        opener.querySelector('fieldset').hidden = Boolean(draft);
         alertAt(get('open-error'));
-        get('open-title').textContent = quiz.title;
+        get('open-title').textContent = draft ? quiz.title + ' · ' + modeLabel(draft.mode) : quiz.title;
         const list = get('class-list');
-        list.replaceChildren(...dashboard.classes.map(group => {
+        const classes = availableClasses(quiz.gradeId);
+        list.replaceChildren(...classes.map(group => {
             const label = node('label', undefined, 'quiz-choice');
             const input = node('input');
             Object.assign(input, {type: 'checkbox', name: 'classId', value: group.id});
             label.append(input, group.label);
             return label;
         }));
-        opener.querySelector('button[type="submit"], button:not([type])').disabled = !dashboard.classes.length;
-        if (!dashboard.classes.length) list.append(node('p', 'Chưa có lớp phụ trách.', 'quiz-subtle'));
+        opener.querySelector('button[type="submit"]').disabled = !classes.length;
+        if (!classes.length) list.append(node('p', 'Bạn chưa có lớp phụ trách thuộc khối này.', 'quiz-subtle'));
         get('open').showModal();
     }
 
+    function preview() {
+        const item = questions[previewIndex];
+        const heading = node('div', undefined, 'quiz-row');
+        heading.append(node('strong', form.elements.title.value), node('span', 'Câu ' + (previewIndex + 1) + '/' + questions.length, 'quiz-pill'));
+        const promptCard = node('article', undefined, 'quiz-panel');
+        const prompt = node('h3', undefined, 'quiz-prompt');
+        math(prompt, item.prompt);
+        promptCard.append(prompt);
+        if (item.hasImage) promptCard.append(image(item));
+        const tiles = node('div', undefined, 'quiz-options');
+        tiles.classList.toggle('quiz-options-stacked', item.choices.some(value => value.length > 34 || value.includes('\n')));
+        tiles.append(...item.choices.map((choice, index) => {
+            const answer = node('div', undefined, 'quiz-option');
+            const content = node('span', undefined, 'quiz-option-copy');
+            math(content, choice);
+            answer.append(node('span', letter(index), 'quiz-letter'), content);
+            if (showAnswer && index === item.correct) {
+                answer.classList.add('quiz-option-correct');
+                answer.append(node('strong', 'Đúng'));
+            }
+            return answer;
+        }));
+        get('preview-questions').replaceChildren(heading, promptCard, tiles);
+        get('preview-prev').disabled = previewIndex === 0;
+        get('preview-next').disabled = previewIndex === questions.length - 1;
+        get('preview-answer').setAttribute('aria-pressed', String(showAnswer));
+        get('preview-answer').textContent = showAnswer ? 'Ẩn đáp án đúng' : 'Hiện đáp án đúng';
+    }
+
+    function readyToPlay() {
+        if (!form.reportValidity()) return false;
+        if (questions.length) return true;
+        error('Hãy thêm ít nhất một câu hỏi.');
+        return false;
+    }
+
     get('create').addEventListener('click', () => edit(null));
-    get('editor-cancel').addEventListener('click', () => editor.hidden = true);
+    get('editor-cancel').addEventListener('click', () => {
+        if (canLeaveEditor()) setEditor(false);
+    });
+    [subject, grade].forEach(control => control.addEventListener('change', () => {
+        if (questions.some(question => question.bankId)
+            && !window.confirm('Đổi môn hoặc khối sẽ bỏ các câu đã chọn từ ngân hàng. Tiếp tục?')) {
+            [subject.value, grade.value] = previousScope;
+            return;
+        }
+        previousScope = [subject.value, grade.value];
+        questions = questions.filter(question => !question.bankId);
+        drawQuestions();
+    }));
     get('manual').addEventListener('click', () => add({bankId: null, prompt: '', choices: ['', '', '', ''], correct: null}));
     get('bank-btn').addEventListener('click', () => {
-        if (!subject.reportValidity()) return;
+        if (!subject.reportValidity() || !grade.reportValidity()) return;
+        bankForm.reset();
+        const classroom = bankForm.elements.classroomId;
+        classroom.replaceChildren();
+        option(classroom, '', 'Tất cả lớp trong khối');
+        availableClasses(Number(grade.value)).forEach(group => option(classroom, group.id, group.label));
+        get('bank-scope').textContent = subject.selectedOptions[0].textContent + ' · ' + grade.selectedOptions[0].textContent;
+        updateBankAction();
         get('bank').showModal();
         searchBank(0);
     });
@@ -186,39 +314,55 @@
     });
     get('bank-prev').addEventListener('click', () => searchBank(bankPage - 1));
     get('bank-next').addEventListener('click', () => searchBank(bankPage + 1));
+    bankForm.elements.classroomId.addEventListener('change', () => searchBank(0));
+    get('bank').addEventListener('close', () => {
+        searchSequence++;
+        bankSelection.clear();
+    });
+    get('bank-add').addEventListener('click', () => {
+        questions.push(...bankSelection.values());
+        drawQuestions();
+        get('bank').close();
+    });
     get('preview-btn').addEventListener('click', () => {
-        if (!form.reportValidity()) return;
-        get('preview-questions').replaceChildren(...questions.map((item, index) => {
-            const block = node('article', undefined, 'quiz-question-edit');
-            const prompt = node('h3');
-            math(prompt, (index + 1) + '. ' + item.prompt);
-            block.append(prompt);
-            if (item.hasImage) block.append(image(item));
-            item.choices.forEach((choice, i) => {
-                const field = node('p');
-                math(field, letter(i) + '. ' + choice + (item.correct === i ? ' ✓' : ''));
-                block.append(field);
-            });
-            return block;
-        }));
+        if (!readyToPlay()) return;
+        previewIndex = 0;
+        showAnswer = false;
+        preview();
         get('preview').showModal();
+    });
+    get('preview-prev').addEventListener('click', () => { previewIndex--; preview(); });
+    get('preview-next').addEventListener('click', () => { previewIndex++; preview(); });
+    get('preview-answer').addEventListener('click', () => { showAnswer = !showAnswer; preview(); });
+    get('launch').addEventListener('click', () => {
+        if (saving || !readyToPlay()) return;
+        const draft = draftPayload();
+        openDialog(draft, draft);
     });
     form.addEventListener('submit', async event => {
         event.preventDefault();
+        if (saving) return;
         const save = get('save');
+        saving = true;
         save.disabled = true;
         try {
             error();
-            const draft = await request(api + '/drafts', {
-                id: draftId, title: form.elements.title.value, subjectId: Number(subject.value), questions
-            });
+            const submitted = JSON.stringify(draftPayload());
+            const draft = await request(api + '/drafts', JSON.parse(submitted));
+            const sameContent = submitted === JSON.stringify(draftPayload());
             draftId = draft.id;
-            editor.hidden = true;
+            if (sameContent) {
+                questions = draft.questions;
+                savedSignature = JSON.stringify(draftPayload());
+                setEditor(false);
+            }
+            alertAt(get('status'), 'Đã lưu Quiz “' + draft.title + '”.');
             await load();
         } catch (err) {
             error(err.message);
         } finally {
             save.disabled = false;
+            saving = false;
         }
     });
     opener.addEventListener('submit', async event => {
@@ -231,7 +375,9 @@
         }
         event.submitter.disabled = true;
         try {
-            const round = await request(api + '/rounds', {quizId: selectedQuiz, mode: opener.elements.mode.value, classes});
+            const round = launchingDraft
+                ? await request(api + '/drafts/open', {draft: launchingDraft, classes})
+                : await request(api + '/rounds', {quizId: selectedQuiz, mode: opener.elements.mode.value, classes});
             location.assign(base + '/manage/room/' + round.code);
         } catch (err) {
             alertAt(errorBox, err.message);

@@ -61,9 +61,10 @@ public class ClassroomQuizController {
 
     @GetMapping("/manage/api/bank")
     @ResponseBody
-    public QuizAuthorService.Bank bank(@RequestParam int subjectId, @RequestParam(defaultValue = "") String term,
+    public QuizAuthorService.Bank bank(@RequestParam int subjectId, @RequestParam(required = false) Integer gradeId,
+                                       @RequestParam(required = false) Integer classroomId, @RequestParam(defaultValue = "") String term,
                                        @RequestParam(defaultValue = "0") int page, Principal principal) {
-        return author.bank(principal.getName(), subjectId, term, page);
+        return author.bank(principal.getName(), subjectId, gradeId, classroomId, term, page);
     }
 
     @GetMapping("/manage/api/bank/{id}/image")
@@ -81,6 +82,12 @@ public class ClassroomQuizController {
     @ResponseBody
     public Map<String, String> open(@RequestBody QuizAuthorService.OpenInput options, Principal principal) {
         return Map.of("code", author.open(principal.getName(), options));
+    }
+
+    @PostMapping("/manage/api/drafts/open")
+    @ResponseBody
+    public Map<String, String> saveAndOpen(@RequestBody QuizAuthorService.SaveAndOpenInput options, Principal principal) {
+        return Map.of("code", author.saveAndOpen(principal.getName(), options));
     }
 
     @GetMapping("/manage/api/rounds/{code}")

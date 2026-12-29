@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{classroom-quiz/layout :: head('Tham gia Quiz')}"></head>
-<body class="quiz-player">
+<head th:replace="~{classroom-quiz/layout :: head('Tham gia Quiz', false)}"></head>
+<body class="quiz-player quiz-app">
 <header class="quiz-top"><div class="quiz-shell quiz-row"><a th:href="@{/classroom-quiz}">Quiz</a><span id="quiz-points" hidden></span></div></header>
 <main class="quiz-play-shell" id="quiz-play" th:data-base="@{/classroom-quiz}" th:data-code="${code}">
     <p id="quiz-player-error" class="quiz-error" role="alert" hidden></p>
