@@ -182,6 +182,10 @@
         event.preventDefault();
         enter(get('code-input').value.replace(/[\s-]/g, ''));
     });
+    window.bindClassroomQuizScanner?.(code => {
+        get('code-input').value = code;
+        enter(code);
+    });
     guestForm.addEventListener('submit', event => {
         event.preventDefault();
         read('/join', {name: guestForm.elements.name.value, classId: Number(guestForm.elements.classId.value)});

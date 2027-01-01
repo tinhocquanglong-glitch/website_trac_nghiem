@@ -38,14 +38,18 @@
             <div class="quiz-row quiz-question-toolbar">
                 <h3>Câu hỏi <span id="quiz-question-count" class="quiz-pill"></span></h3>
                 <div class="quiz-actions">
-                    <button type="button" id="quiz-manual" class="quiz-secondary">Soạn câu mới</button>
+                    <div class="quiz-manual-batch">
+                        <label>Số câu soạn tay<input type="number" id="quiz-manual-count" min="1" max="40" step="1" value="1"></label>
+                        <button type="button" id="quiz-manual" class="quiz-secondary">Thêm ô soạn câu</button>
+                    </div>
                     <button type="button" id="quiz-bank-btn" class="quiz-secondary"><i class="fa fa-database" aria-hidden="true"></i> Chọn từ ngân hàng</button>
                 </div>
             </div>
             <div id="quiz-question-list" class="quiz-list"></div>
             <div class="quiz-actions">
+                <button type="button" id="quiz-manual-next" class="quiz-secondary" hidden>Thêm một câu nữa</button>
                 <button type="button" id="quiz-preview-btn" class="quiz-secondary">Xem trước</button>
-                <button type="submit" id="quiz-save" class="quiz-secondary">Lưu Quiz</button>
+                <button type="submit" id="quiz-save" class="quiz-secondary">Lưu toàn bộ Quiz</button>
                 <button type="button" id="quiz-launch">Lưu và mở lượt</button>
             </div>
         </form>
@@ -105,6 +109,6 @@
 <footer th:replace="~{index :: footerAdmin}"></footer>
 </div></div>
 <th:block th:replace="~{classroom-quiz/layout :: staffScripts}"></th:block>
-<script th:src="@{/js/classroom-quiz/manage.js(v='3')}" defer></script>
+<script th:src="@{/js/classroom-quiz/manage.js(v='4')}" defer></script>
 </body>
 </html>

@@ -6,6 +6,7 @@
     const form = get('draft-form');
     const subject = form.elements.subjectId;
     const grade = form.elements.gradeId;
+    const manualCount = get('manual-count');
     const opener = get('open-form');
     const bankForm = get('bank-search');
     const bankSelection = new Map();
@@ -106,13 +107,17 @@
         }
     }
 
-    function add(question) {
-        if (questions.length >= 40) {
+    function addManual(count) {
+        if (count > 40 - questions.length) {
             error('Mỗi Quiz có tối đa 40 câu hỏi.');
             return;
         }
-        questions.push(question);
+        const first = questions.length;
+        for (let index = 0; index < count; index++) {
+            questions.push({bankId: null, prompt: '', choices: ['', '', '', ''], correct: null});
+        }
         drawQuestions();
+        get('question-list').children[first].querySelector('textarea').focus();
     }
 
     function field(label, value, maxLength, update) {
@@ -128,6 +133,12 @@
 
     function drawQuestions() {
         get('question-count').textContent = questions.length;
+        const remaining = 40 - questions.length;
+        manualCount.max = Math.max(remaining, 1);
+        manualCount.disabled = !remaining;
+        if (manualCount.valueAsNumber > remaining) manualCount.value = Math.max(remaining, 1);
+        get('manual').disabled = !remaining;
+        get('manual-next').hidden = !questions.length || !remaining;
         get('question-list').replaceChildren(...questions.map((item, index) => {
             const section = node('section', undefined, 'quiz-question-edit');
             const heading = node('div', undefined, 'quiz-row');
@@ -302,7 +313,20 @@
         questions = questions.filter(question => !question.bankId);
         drawQuestions();
     }));
-    get('manual').addEventListener('click', () => add({bankId: null, prompt: '', choices: ['', '', '', ''], correct: null}));
+    get('manual').addEventListener('click', () => {
+        if (!manualCount.value || !manualCount.reportValidity()) {
+            manualCount.focus();
+            return;
+        }
+        addManual(manualCount.valueAsNumber);
+        manualCount.value = 1;
+    });
+    manualCount.addEventListener('keydown', event => {
+        if (event.key !== 'Enter') return;
+        event.preventDefault();
+        get('manual').click();
+    });
+    get('manual-next').addEventListener('click', () => addManual(1));
     get('bank-btn').addEventListener('click', () => {
         if (!subject.reportValidity() || !grade.reportValidity()) return;
         bankForm.reset();

@@ -3,7 +3,8 @@
 <head th:replace="~{classroom-quiz/layout :: head('Tham gia Quiz', false)}"></head>
 <body class="quiz-player quiz-app">
 <header class="quiz-top"><div class="quiz-shell quiz-row"><a th:href="@{/classroom-quiz}">Quiz</a><span id="quiz-points" hidden></span></div></header>
-<main class="quiz-play-shell" id="quiz-play" th:data-base="@{/classroom-quiz}" th:data-code="${code}">
+<main class="quiz-play-shell" id="quiz-play" th:data-base="@{/classroom-quiz}" th:data-code="${code}"
+      th:data-qr-decoder="@{/vendors/jsqr/jsQR-1.4.0.js}">
     <p id="quiz-player-error" class="quiz-error" role="alert" hidden></p>
     <section id="quiz-entry" class="quiz-panel quiz-entry">
         <h1>Tham gia Quiz</h1>
@@ -11,6 +12,7 @@
             <label>Mã tham gia<input id="quiz-code-input" name="code" type="text" inputmode="numeric" autocomplete="off" maxlength="11" required placeholder="Nhập mã 8 chữ số"></label>
             <button>Vào Quiz</button>
         </form>
+        <button type="button" id="quiz-scan" class="quiz-secondary">Quét mã QR</button>
         <form id="quiz-guest-form" hidden>
             <p id="quiz-guest-title"></p>
             <label>Họ tên<input name="name" maxlength="150" required autocomplete="name"></label>
@@ -42,13 +44,26 @@
     <section id="quiz-finished" class="quiz-panel quiz-entry" hidden>
         <h1>Đã hoàn thành Quiz</h1>
         <p id="quiz-finished-summary"></p>
-        <a class="quiz-button" th:href="@{/classroom-quiz}">Về trang tham gia</a>
+        <div class="quiz-actions quiz-finished-actions">
+            <a class="quiz-button" th:href="@{/}">Về trang chủ</a>
+            <a class="quiz-button quiz-secondary" th:href="@{/classroom-quiz}">Tham gia Quiz khác</a>
+        </div>
     </section>
+    <dialog id="quiz-scanner" aria-labelledby="quiz-scanner-title">
+        <div class="quiz-row quiz-panel-heading">
+            <h2 id="quiz-scanner-title">Quét mã QR Quiz</h2>
+            <button type="button" id="quiz-scanner-close" class="quiz-secondary">Đóng</button>
+        </div>
+        <video id="quiz-scanner-video" autoplay muted playsinline hidden aria-label="Hình từ camera"></video>
+        <p id="quiz-scanner-status" role="status"></p>
+        <label>Chọn ảnh có mã QR<input id="quiz-scanner-file" type="file" accept="image/*"></label>
+    </dialog>
     <dialog id="quiz-zoom">
         <button type="button" id="quiz-zoom-close" class="quiz-secondary">Đóng hình</button>
         <img id="quiz-zoom-image" alt="Hình minh họa câu hỏi phóng to">
     </dialog>
 </main>
-<script th:src="@{/js/classroom-quiz/play.js(v='3')}" defer></script>
+<script th:src="@{/js/classroom-quiz/scanner.js}" defer></script>
+<script th:src="@{/js/classroom-quiz/play.js(v='4')}" defer></script>
 </body>
 </html>
