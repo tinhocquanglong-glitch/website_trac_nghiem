@@ -133,7 +133,8 @@ window.bindClassroomQuizScanner = onCode => {
         }
     }
 
-    get('scan').addEventListener('click', () => {
+    const scanButton = get('scan');
+    scanButton.addEventListener('click', () => {
         dialog.showModal();
         startCamera();
     });
@@ -152,4 +153,5 @@ window.bindClassroomQuizScanner = onCode => {
         stopCamera();
         if (dialog.open) dialog.close();
     });
+    scanButton.disabled = false;
 };

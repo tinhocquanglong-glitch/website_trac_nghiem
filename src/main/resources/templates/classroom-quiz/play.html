@@ -12,7 +12,7 @@
             <label>Mã tham gia<input id="quiz-code-input" name="code" type="text" inputmode="numeric" autocomplete="off" maxlength="11" required placeholder="Nhập mã 8 chữ số"></label>
             <button>Vào Quiz</button>
         </form>
-        <button type="button" id="quiz-scan" class="quiz-secondary">Quét mã QR</button>
+        <button type="button" id="quiz-scan" class="quiz-secondary" disabled>Quét mã QR</button>
         <form id="quiz-guest-form" hidden>
             <p id="quiz-guest-title"></p>
             <label>Họ tên<input name="name" maxlength="150" required autocomplete="name"></label>
@@ -63,7 +63,7 @@
         <img id="quiz-zoom-image" alt="Hình minh họa câu hỏi phóng to">
     </dialog>
 </main>
-<script th:src="@{/js/classroom-quiz/scanner.js}" defer></script>
+<script th:src="@{/js/classroom-quiz/scanner.js(v='2')}" defer></script>
 <script th:src="@{/js/classroom-quiz/play.js(v='4')}" defer></script>
 </body>
 </html>
