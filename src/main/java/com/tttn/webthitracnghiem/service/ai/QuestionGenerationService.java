@@ -53,6 +53,13 @@ public class QuestionGenerationService {
         return generator() != null;
     }
 
+    public List<GeneratedQuestion> generateQuizQuestions(String subject, int grade, String source,
+                                                         int count, List<String> excluded) {
+        QuestionGenerator generator = generator();
+        if (generator == null) throw new IllegalStateException("Chưa cấu hình dịch vụ tạo câu hỏi bằng AI.");
+        return generator.generateQuizQuestions(subject, grade, source, count, excluded);
+    }
+
     /**
      * Sinh câu hỏi trắc nghiệm từ nội dung file KHBD được tải lên, lọc bỏ nghiệp vụ sư phạm.
      */

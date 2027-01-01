@@ -119,6 +119,8 @@
 .quiz-mode-card small { display: block; color: var(--muted); margin-top: .2rem; font-size: .875em; font-weight: 500; }
 .quiz-bank-tools { display: grid; grid-template-columns: 2fr 1.25fr auto; gap: .65rem; align-items: end; }
 .quiz-bank-tools label { margin: 0; }
+.quiz-ai-form { display: grid; grid-template-columns: minmax(0, 2fr) 1fr auto; align-items: end; gap: .65rem; }
+.quiz-ai-form label { margin: 0; }
 .quiz-bank-row { border: 1px solid var(--edge); border-radius: .65rem; padding: .75rem; margin: 0; }
 .quiz-bank-row .quiz-image { max-height: 120px; margin-inline: 0; }
 .quiz-bank-row:has(input:disabled) { cursor: default; }
@@ -132,7 +134,7 @@
 #quiz-drafts .quiz-panel { padding: .85rem; flex-wrap: wrap; align-content: start; }
 .quiz-history-row { border-top: 1px solid var(--edge); padding: .65rem 0; }
 @media (max-width: 580px) {
-    .quiz-fields, .quiz-host-grid, .quiz-mode-grid, .quiz-bank-tools { grid-template-columns: 1fr; gap: .45rem; }
+    .quiz-fields, .quiz-host-grid, .quiz-mode-grid, .quiz-bank-tools, .quiz-ai-form { grid-template-columns: 1fr; gap: .45rem; }
     .quiz-row { gap: .5rem; }
     .quiz-option { min-height: 56px; padding: .5rem; }
     .quiz-play-shell { padding-top: .7rem; }

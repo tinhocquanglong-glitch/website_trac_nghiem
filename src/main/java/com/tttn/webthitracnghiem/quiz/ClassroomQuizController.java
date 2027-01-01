@@ -9,6 +9,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -27,10 +28,12 @@ import java.util.UUID;
 public class ClassroomQuizController {
     private final QuizAuthorService author;
     private final QuizPlayService play;
+    private final QuizAiService ai;
 
-    ClassroomQuizController(QuizAuthorService author, QuizPlayService play) {
+    ClassroomQuizController(QuizAuthorService author, QuizPlayService play, QuizAiService ai) {
         this.author = author;
         this.play = play;
+        this.ai = ai;
     }
 
     @GetMapping("/manage")
@@ -76,6 +79,19 @@ public class ClassroomQuizController {
     @ResponseBody
     public QuizAuthorService.Draft save(@RequestBody QuizAuthorService.DraftInput draft, Principal principal) {
         return author.save(principal.getName(), draft);
+    }
+
+    @PostMapping(value = "/manage/api/ai/source", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseBody
+    public QuizAiService.Source aiSource(@RequestParam int subjectId, @RequestParam int gradeId,
+                                         @RequestParam MultipartFile file, Principal principal) {
+        return ai.read(principal.getName(), subjectId, gradeId, file);
+    }
+
+    @PostMapping("/manage/api/ai/questions")
+    @ResponseBody
+    public QuizAiService.Preview aiQuestions(@RequestBody QuizAiService.Request request, Principal principal) {
+        return ai.generate(principal.getName(), request);
     }
 
     @PostMapping("/manage/api/rounds")

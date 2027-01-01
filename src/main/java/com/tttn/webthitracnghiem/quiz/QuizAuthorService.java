@@ -53,7 +53,8 @@ class QuizAuthorService {
     record GradeChoice(int id, String label, int grade) { }
     record Summary(int id, String title, int subjectId, int count, Integer gradeId, QuizRules.Mode mode, int questionSeconds) { }
     record History(String code, String title, QuizRules.Mode mode, QuizRules.Phase phase, long opened) { }
-    record DraftItem(Integer bankId, String prompt, List<String> choices, Integer correct, boolean hasImage) { }
+    record DraftItem(Integer bankId, String prompt, List<String> choices, Integer correct, boolean hasImage, boolean aiGenerated) { }
+    record AiScope(String subject, int grade) { }
     record DraftInput(Integer id, String title, Integer subjectId, List<DraftItem> questions, Integer gradeId,
                       QuizRules.Mode mode, Integer questionSeconds) { }
     record Draft(int id, String title, int subjectId, List<DraftItem> questions, Integer gradeId,
@@ -80,8 +81,7 @@ class QuizAuthorService {
 
     public Draft draft(String owner, int id) {
         ClassroomQuiz quiz = ownedQuiz(owner, id, school(owner));
-        return new Draft(id, quiz.title, quiz.subjectId, items(quiz.questions).stream().map(
-                item -> new DraftItem(item.bankId(), item.prompt(), item.choices(), item.correct(), item.image() != null)).toList(),
+        return new Draft(id, quiz.title, quiz.subjectId, items(quiz.questions).stream().map(QuizAuthorService::draftItem).toList(),
                 quiz.gradeId, quiz.preferredMode, secondsOrDefault(quiz.questionSeconds));
     }
 
@@ -98,7 +98,7 @@ class QuizAuthorService {
         var result = questions.findQuizBank(subjectId, grade == null ? null : grade.getGrade(), query, school, PageRequest.of(page, 20));
         var visible = result.stream().filter(q -> canUse(q, subjectId, school)).map(q -> new DraftItem(q.getQuesId(),
                 plain(q.getTitle()), java.util.Arrays.asList(q.getOptionA(), q.getOptionB(), q.getOptionC(), q.getOptionD())
-                .stream().map(QuizAuthorService::plain).toList(), q.getAns() - 1, q.hasFigure())).toList();
+                .stream().map(QuizAuthorService::plain).toList(), q.getAns() - 1, q.hasFigure(), false)).toList();
         return new Bank(visible, result.hasNext());
     }
 
@@ -107,6 +107,13 @@ class QuizAuthorService {
         validateSubject(subjectId, school);
         return questions.findById(id).filter(q -> canUse(q, subjectId, school) && q.hasFigure())
                 .map(Question::getFigureDataUrl).orElseThrow(() -> missing("Không tìm thấy hình."));
+    }
+
+    public AiScope aiScope(String owner, Integer subjectId, Integer gradeId) {
+        int school = school(owner);
+        Subject subject = validateSubject(positive(subjectId, "môn học"), school);
+        Classes grade = resolveGrade(positive(gradeId, "khối"));
+        return new AiScope(subject.getName(), grade.getGrade());
     }
 
     @Transactional
@@ -132,8 +139,7 @@ class QuizAuthorService {
         quiz.questionCount = items.size();
         quiz.updatedAt = System.currentTimeMillis();
         quizzes.save(quiz);
-        return new Draft(quiz.id, quiz.title, quiz.subjectId, items.stream()
-                .map(item -> new DraftItem(item.bankId(), item.prompt(), item.choices(), item.correct(), item.image() != null))
+        return new Draft(quiz.id, quiz.title, quiz.subjectId, items.stream().map(QuizAuthorService::draftItem)
                 .toList(), quiz.gradeId, quiz.preferredMode, secondsOrDefault(quiz.questionSeconds));
     }
 
@@ -193,9 +199,13 @@ class QuizAuthorService {
                     .orElseThrow(() -> invalid("Có câu hỏi trong ngân hàng không còn phù hợp với môn hoặc khối đã chọn."));
             return checked(q.getQuesId(), plain(q.getTitle()),
                     java.util.Arrays.asList(q.getOptionA(), q.getOptionB(), q.getOptionC(), q.getOptionD())
-                    .stream().map(QuizAuthorService::plain).toList(), q.getAns() - 1, storeImage(q.getFigureDataUrl()));
+                    .stream().map(QuizAuthorService::plain).toList(), q.getAns() - 1, storeImage(q.getFigureDataUrl()), false);
         }
-        return checked(null, item.prompt(), item.choices(), item.correct(), null);
+        return checked(null, item.prompt(), item.choices(), item.correct(), null, item.aiGenerated());
+    }
+
+    private static DraftItem draftItem(Item item) {
+        return new DraftItem(item.bankId(), item.prompt(), item.choices(), item.correct(), item.image() != null, item.aiGenerated());
     }
 
     private Classes resolveGrade(Integer id) {
@@ -218,12 +228,13 @@ class QuizAuthorService {
         return id;
     }
 
-    private static Item checked(Integer id, String prompt, List<String> choices, Integer correct, String image) {
+    private static Item checked(Integer id, String prompt, List<String> choices, Integer correct, String image, boolean aiGenerated) {
         if (choices == null || choices.size() != 4 || correct == null || correct < 0 || correct > 3) {
             throw invalid("Mỗi câu cần bốn phương án và một đáp án đúng.");
         }
-        return new Item(id, required(prompt, 4000, "Nội dung câu hỏi"),
-                choices.stream().map(choice -> required(choice, 1200, "Phương án")).toList(), correct, image);
+        var clean = choices.stream().map(choice -> required(choice, 1200, "Phương án")).toList();
+        if (aiGenerated && !QuizAiService.distinctChoices(clean)) throw invalid("Bốn phương án của câu AI phải khác nhau.");
+        return new Item(id, required(prompt, 4000, "Nội dung câu hỏi"), clean, correct, image, aiGenerated);
     }
 
     private static boolean canUse(Question q, int subject, int school) {
@@ -235,8 +246,8 @@ class QuizAuthorService {
                         .stream().allMatch(option -> !plain(option).isBlank());
     }
 
-    private void validateSubject(int subject, int school) {
-        subjects.findById(subject).filter(s -> !Integer.valueOf(0).equals(s.getStatus()))
+    private Subject validateSubject(int subject, int school) {
+        return subjects.findById(subject).filter(s -> !Integer.valueOf(0).equals(s.getStatus()))
                 .filter(s -> s.getSchool() == null || s.getSchool().getId().equals(school))
                 .orElseThrow(() -> forbidden("Môn học không thuộc phạm vi của trường."));
     }

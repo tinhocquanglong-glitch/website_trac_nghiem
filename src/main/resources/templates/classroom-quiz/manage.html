@@ -43,6 +43,7 @@
                         <button type="button" id="quiz-manual" class="quiz-secondary">Thêm ô soạn câu</button>
                     </div>
                     <button type="button" id="quiz-bank-btn" class="quiz-secondary"><i class="fa fa-database" aria-hidden="true"></i> Chọn từ ngân hàng</button>
+                    <button type="button" id="quiz-ai-btn"><i class="fa fa-magic" aria-hidden="true"></i> Tạo câu hỏi bằng AI</button>
                 </div>
             </div>
             <div id="quiz-question-list" class="quiz-list"></div>
@@ -78,6 +79,29 @@
             <button type="button" id="quiz-bank-add">Thêm câu đã chọn</button>
         </div>
     </dialog>
+    <dialog id="quiz-ai" aria-labelledby="quiz-ai-title">
+        <div class="quiz-row quiz-panel-heading">
+            <h2 id="quiz-ai-title">Tạo câu hỏi bằng AI</h2>
+            <button type="button" class="quiz-secondary" data-close>Đóng</button>
+        </div>
+        <p id="quiz-ai-scope" class="quiz-subtle"></p>
+        <form id="quiz-ai-form" class="quiz-ai-form">
+            <label>Tài liệu bài học
+                <input type="file" name="file" accept=".doc,.docx,.pdf,.txt" aria-describedby="quiz-ai-help" required>
+            </label>
+            <label>Số câu cần tạo
+                <input type="number" name="count" min="1" max="40" step="1" required>
+            </label>
+            <button type="submit" id="quiz-ai-generate">Tạo câu hỏi</button>
+        </form>
+        <p id="quiz-ai-help" class="quiz-subtle">Word, PDF có chữ hoặc TXT, tối đa 15 MB. Chỉ gửi tài liệu bài học không chứa thông tin cá nhân.</p>
+        <p id="quiz-ai-status" class="quiz-subtle" role="status"></p>
+        <p id="quiz-ai-error" class="quiz-error" role="alert" hidden></p>
+        <div id="quiz-ai-results" class="quiz-list" aria-label="Câu hỏi AI để giáo viên xem lại"></div>
+        <div class="quiz-actions quiz-dialog-footer">
+            <button type="button" id="quiz-ai-add" hidden>Thêm vào Quiz</button>
+        </div>
+    </dialog>
     <dialog id="quiz-preview" aria-labelledby="quiz-preview-title">
         <div class="quiz-row quiz-panel-heading"><h2 id="quiz-preview-title">Giao diện học sinh</h2><button type="button" class="quiz-secondary" data-close>Đóng</button></div>
         <div id="quiz-preview-questions" class="quiz-preview-stage"></div>
@@ -109,6 +133,6 @@
 <footer th:replace="~{index :: footerAdmin}"></footer>
 </div></div>
 <th:block th:replace="~{classroom-quiz/layout :: staffScripts}"></th:block>
-<script th:src="@{/js/classroom-quiz/manage.js(v='4')}" defer></script>
+<script th:src="@{/js/classroom-quiz/manage.js(v='5')}" defer></script>
 </body>
 </html>

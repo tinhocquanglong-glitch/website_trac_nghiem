@@ -18,6 +18,11 @@ public interface QuestionGenerator {
     /** Questions for the request; may return fewer than asked. Output is validated by the caller. */
     List<GeneratedQuestion> generate(QuestionGenerationRequest request);
 
+    default List<GeneratedQuestion> generateQuizQuestions(String subject, int grade, String source,
+                                                           int count, List<String> excluded) {
+        return generateFromUploadedLessonPlan(subject, grade, source, count, count, 0, 0);
+    }
+
     /**
      * Sinh câu hỏi tự luận từ bài học/tài liệu kèm Barem chấm điểm checklist (Rubrics).
      */

@@ -16,10 +16,11 @@ window.ClassroomQuiz = (() => {
         const headers = { Accept: 'application/json' };
         const options = { headers, cache: 'no-store' };
         if (body !== undefined) {
-            headers['Content-Type'] = 'application/json';
+            const multipart = body instanceof FormData;
+            if (!multipart) headers['Content-Type'] = 'application/json';
             headers[document.querySelector('[name="quiz-csrf-header"]').content] =
                 document.querySelector('[name="quiz-csrf-token"]').content;
-            Object.assign(options, { method: 'POST', body: JSON.stringify(body) });
+            Object.assign(options, { method: 'POST', body: multipart ? body : JSON.stringify(body) });
         }
         const response = await fetch(url, options);
         const data = await response.json().catch(() => null);

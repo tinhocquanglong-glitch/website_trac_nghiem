@@ -13,7 +13,7 @@ final class QuizData {
 
     private QuizData() { }
 
-    record Item(Integer bankId, String prompt, List<String> choices, int correct, String image) { }
+    record Item(Integer bankId, String prompt, List<String> choices, int correct, String image, boolean aiGenerated) { }
     record Group(int id, String label, long roster) { }
     record Answer(int index, int choice, long when, long elapsed, boolean correct, int points, Long finalizedAt) {
         long finalTime() { return finalizedAt == null ? when : finalizedAt; }

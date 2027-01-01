@@ -40,7 +40,7 @@ class QuizPlayServiceTest {
         round.questionSeconds = 45;
         round.questionAt = System.currentTimeMillis() - 1500;
         round.groups = QuizData.encode(List.of(new Group(1, "8A", 32)));
-        round.questions = QuizData.encode(List.of(new Item(null, "Question", List.of("A", "B", "C", "D"), 1, null)));
+        round.questions = QuizData.encode(List.of(new Item(null, "Question", List.of("A", "B", "C", "D"), 1, null, false)));
         player = new ClassroomQuizPlayer();
         player.classId = 1;
         player.displayName = "Student";
